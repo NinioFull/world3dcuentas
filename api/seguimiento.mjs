@@ -1,0 +1,102 @@
+// Seguimiento para el cliente: lo consulta la página world3d.com.bo/seguimiento (el sitio, no el Manager).
+//   ?m=<código>  pedido cargado en el Manager (el código lo crea el botón "Seguimiento" y se guarda en cada trabajo)
+//   ?c=<uuid>    pedido de la web: se confirma con Supabase y se devuelve solo el avance de impresión de sus trabajos
+// Devuelve lo mínimo para el cliente: primer nombre, productos, en qué etapa está cada uno y el % real si se está
+// imprimiendo (según la impresora). Nunca teléfonos, notas internas, costos ni fechas prometidas.
+import { cuentaServicio, tokenGoogle, aObjeto } from "../alexa/datos.mjs";
+
+const SUPABASE = "https://swlmlwmjicsewwtudeah.supabase.co", SUPA_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "cache-control": "no-store" };
+const responder = (obj, status = 200) => Response.json(obj, { status, headers: CORS });
+
+const base = () => `https://firestore.googleapis.com/v1/projects/${cuentaServicio().project_id}/databases/(default)/documents`;
+async function pedir(url, op = {}) {
+  return fetch(url, { ...op, headers: { authorization: "Bearer " + (await tokenGoogle()), "content-type": "application/json" } });
+}
+async function trabajosDonde(campo, valor) {
+  const v = typeof valor === "number" ? { integerValue: String(valor) } : { stringValue: String(valor) };
+  const r = await pedir(`${base()}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: "jobs" }], where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: v } }, limit: 60,
+  } }) });
+  if (!r.ok) throw new Error("trabajos " + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => aObjeto(x.document));
+}
+async function lista(col) {
+  const r = await pedir(`${base()}/${col}?pageSize=50`);
+  return r.ok ? ((await r.json()).documents || []).map(aObjeto) : [];
+}
+
+// Etapa que ve el cliente
+const ETAPA = { pending: "recibido", paused: "en produccion", printing: "en produccion", done: "listo", shipping: "listo", shipped: "entregado" };
+const ORDEN = ["recibido", "en produccion", "listo", "entregado"];
+const primerNombre = (n) => { const x = String(n || "").trim().split(/\s+/)[0] || ""; return x ? x[0].toUpperCase() + x.slice(1) : ""; };
+
+async function armar(jobs) {
+  jobs = jobs.filter((j) => j.status && j.status !== "cancelled").sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+  if (!jobs.length) return null;
+  // % real de lo que se está imprimiendo (puente de impresoras), si está andando
+  let vivo = () => null;
+  if (jobs.some((j) => j.status === "printing")) {
+    const [maquinas, printers, config] = await Promise.all([lista("maquinas"), lista("printers"), lista("config")]);
+    const cfg = config.find((d) => d.id === "puente") || {};
+    if (Date.now() - Math.max(Number(cfg.latidoPc) || 0, Number(cfg.latidoCelu) || 0) < 6 * 60000) {
+      vivo = (pid) => {
+        const p = printers.find((x) => x.id === pid); if (!p) return null;
+        return (p.maquina && maquinas.find((m) => m.id === p.maquina)) || maquinas.find((m) => m.printer === pid && !printers.some((q) => q.maquina === m.id && q.id !== pid)) || null;
+      };
+    }
+  }
+  const items = jobs.map((j) => {
+    const etapa = ETAPA[j.status] || "recibido", it = { nombre: j.fileName || "Pedido", cant: Math.max(1, Number(j.quantity) || 1), etapa };
+    if (j.color) it.color = j.color;
+    if (j.status === "printing") {
+      const m = vivo(j.printer);
+      if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { it.progreso = Math.round(m.progreso); it.pausa = m.estado === "pausada"; }
+      else if (Number(j.duration) > 0 && j.runStart) {   // sin puente: avance estimado por tiempo
+        const total = Number(j.duration) * it.cant, resta = Math.max(0, Number(j.remaining || 0) - Math.floor((Date.now() - Number(j.runStart)) / 60000));
+        it.progreso = Math.max(0, Math.min(99, Math.round((1 - resta / Math.max(1, total)) * 100)));
+      }
+    }
+    if (j.status === "paused") it.pausa = true;
+    return it;
+  });
+  const etapa = ORDEN[Math.min(...items.map((i) => ORDEN.indexOf(i.etapa)))];
+  const momentos = (campo) => jobs.map((j) => Number(j[campo]) || 0).filter(Boolean);
+  const cuando = {
+    recibido: Math.min(...momentos("createdAt")) || null,
+    "en produccion": momentos("startedAt").length ? Math.min(...momentos("startedAt")) : null,
+    listo: etapa === "listo" || etapa === "entregado" ? Math.max(...momentos("endedAt"), 0) || null : null,
+    entregado: etapa === "entregado" ? Math.max(...momentos("shippedAt"), 0) || null : null,
+  };
+  // Lo mismo que "Por cobrar" en el Manager: precio menos adelanto; entregado sin deuda = pagado
+  const total = jobs.reduce((t, j) => t + (Number(j.price) || 0), 0);
+  const porCobrar = jobs.reduce((t, j) => { const saldo = Math.max(0, (Number(j.price) || 0) - (Number(j.deposit) || 0)); return t + (j.status === "shipped" ? (j.debe ? saldo : 0) : saldo); }, 0);
+  return {
+    numero: String(jobs[0].id).slice(-6).toUpperCase(), nombre: primerNombre(jobs[0].clientName), etapa, items, cuando,
+    total: total || null, saldo: total ? Math.round(porCobrar * 100) / 100 : null,
+  };
+}
+
+export function OPTIONS() { return new Response(null, { status: 204, headers: CORS }); }
+
+export async function GET(request) {
+  const u = new URL(request.url), m = (u.searchParams.get("m") || "").trim(), c = (u.searchParams.get("c") || "").trim().toLowerCase();
+  try {
+    if (/^[a-z0-9]{10,32}$/i.test(m)) {
+      const datos = await armar(await trabajosDonde("seguimiento", m));
+      return datos ? responder({ ok: true, ...datos }) : responder({ error: "no encontrado" }, 404);
+    }
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c)) {
+      // Se confirma con la web que el código existe y a qué pedido corresponde
+      const r = await fetch(`${SUPABASE}/rest/v1/rpc/ver_pedido`, { method: "POST", headers: { apikey: SUPA_KEY, "content-type": "application/json" }, body: JSON.stringify({ c }) });
+      const p = r.ok ? await r.json() : null;
+      if (!p || !p.id) return responder({ error: "no encontrado" }, 404);
+      const datos = await armar(await trabajosDonde("webPedido", Number(p.id)));
+      return responder({ ok: true, items: datos ? datos.items : [] });
+    }
+    return responder({ error: "código no válido" }, 400);
+  } catch (e) {
+    console.error("Seguimiento:", e);
+    return responder({ error: "no disponible" }, 500);
+  }
+}

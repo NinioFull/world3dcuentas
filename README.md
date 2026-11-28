@@ -190,3 +190,7 @@ npm start
 - El puente se actualiza solo (revisa cada hora); el arranque de la PC o del celu lo vuelve a levantar.
 - **Mantenimiento con horas reales**: cada impresión que termina o se cancela suma sus segundos reales a la máquina (`segPuente`, desde `segPuenteDesde`), contadas una sola vez. Las horas de mantenimiento usan eso desde que el puente la lee (incluye pruebas y canceladas) y lo estimado por trabajos antes.
 - **Vigilancia**: el Apps Script avisa por Telegram si en horario del taller ni la PC ni el celu laten hace más de 15 min, y avisa cuando vuelve. En el celu, con la app Termux:API (F-Droid), el instalador programa un vigilante cada 15 min que levanta el puente si Android cerró Termux. Estado rápido: `GET /api/puente?clave=…`.
+
+### Seguimiento para el cliente (en la página web)
+- Botón **Seguimiento** en cada trabajo: abre WhatsApp con el link de world3d.com.bo/seguimiento. Pedido de la web → su link de siempre (`?c=`). Pedido cargado en el Manager → un código propio (`?m=`), el mismo para todos los trabajos del pedido (campo `seguimiento`).
+- La página del sitio consulta `/api/seguimiento` (este repo): etapa de cada producto, % real de impresión (puente) y saldo. Nada de teléfonos, notas, costos ni fechas prometidas.

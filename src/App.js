@@ -1242,6 +1242,28 @@ export default function App() {
 
   const claveCliente = (j) => { const n=normNombre(j?.clientName); if(!n) return null; const t=normTel(j.clientPhone)||telDeNombre[n]||""; return t?"tel:"+t:"nom:"+n; };
   const abrirCliente = (j) => { const k=claveCliente(j); if(!k) return; setSelectedClient(k); setShowBuscar(false); setShowMas(false); setKioskMode(false); setView("clients"); };
+  // ── Link de seguimiento para el cliente: abre la página de world3d.com.bo, que consulta al Manager ──
+  // Pedido de la web: su link de siempre (?c=). Pedido cargado acá: un código propio (?m=) en todos los trabajos del pedido.
+  const linkSeguimientoDe = async (job) => {
+    const SITIO = "https://world3d.com.bo";
+    if (job.webPedido) { const p = pedidos.find(x => x.id === job.webPedido); if (p?.rastreo) return `${SITIO}/seguimiento?c=${p.rastreo}`; }
+    const grupo = job.orderId ? jobs.filter(x => x.orderId === job.orderId) : [job];
+    let cod = grupo.map(x => x.seguimiento).find(Boolean);
+    if (!cod) { const a = new Uint8Array(12); crypto.getRandomValues(a); cod = Array.from(a, b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); }
+    await Promise.all(grupo.filter(x => x.seguimiento !== cod).map(x => updateDoc(doc(db,"jobs",x.id), { seguimiento: cod })));
+    return `${SITIO}/seguimiento?m=${cod}`;
+  };
+  const enviarSeguimiento = async (job) => {
+    // En el iPad/celu, abrir WhatsApp después de esperar a la base se bloquea: se abre la ventana primero
+    const ventana = job.clientPhone ? window.open("about:blank", "_blank") : null;
+    try {
+      const link = await linkSeguimientoDe(job);
+      const nom = String(job.clientName || "").trim().split(/\s+/)[0] || "";
+      const msg = `Hola${nom ? " " + nom : ""}, te escribimos de WORLD3D. Puedes ver el avance de tu pedido acá:\n${link}`;
+      if (ventana) ventana.location.href = `https://wa.me/${job.clientPhone.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`;
+      else copiar(link, "Link de seguimiento copiado");
+    } catch (e) { if (ventana) ventana.close(); toast_("No pude crear el link: " + (e.message || e), "err"); }
+  };
   // Recordatorio por WhatsApp a quien no recogió su pedido (queda anotado cuándo se le recordó)
   const recordarRecojo = (job) => {
     if (!job.clientPhone) return;
@@ -1703,6 +1725,7 @@ export default function App() {
                   WhatsApp
                 </button>
               )}
+              {job.status !== "shipped" && <button onClick={()=>enviarSeguimiento(job)} title="Mandarle al cliente el link para ver el avance en la página web" style={{ flex:1, padding:"10px 4px", background:C.orangeBg, color:C.orange, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Seguimiento</button>}
               {!isDesign && ["printing","paused","done"].includes(job.status) && <button onClick={()=>abrirFalla(job)} style={{ flex:1, padding:"10px 4px", background:C.redBg, color:"#FF8A6B", border:`1px solid #5C1F14`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Falló</button>}
               {["done","shipping","shipped"].includes(job.status) && Number(job.price)>0 && <button onClick={()=>notaEntrega(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Nota</button>}
               <button onClick={()=>duplicateJ(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:700, cursor:"pointer" }}>Duplicar</button>
