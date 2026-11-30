@@ -4,6 +4,7 @@ import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
   deleteDoc, doc, setDoc, runTransaction, query, where,
 } from "./datos";
+import { ZONAS, zonaDeTexto, zonaPorNombre } from "./zonas";
 import { getAuth, onAuthStateChanged, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
 import { C, STATUS, COLORS, ISOTIPO, FUENTE_TEXTO, etiquetaColor } from "./tema";
 import "./estilos.css";
@@ -417,7 +418,7 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [multiMode, setMultiMode] = useState(false);
   const [orderItems, setOrderItems] = useState([]);
-  const [orderClient, setOrderClient] = useState({name:'',phone:'',deliveryAt:null,deposit:'',notes:''});
+  const [orderClient, setOrderClient] = useState({name:'',phone:'',zona:'',deliveryAt:null,deposit:'',notes:''});
   const [orderClientSugOpen, setOrderClientSugOpen] = useState(false);
   const [showPForm, setShowPForm] = useState(false);
   const [editJob, setEditJob] = useState(null);
@@ -677,7 +678,7 @@ export default function App() {
   };
   const borrarColorExtra = (nombre) => setDoc(doc(db,"config","colores"), { lista:coloresExtra.filter(c=>c.nombre!==nombre) });
 
-  const J0 = { fileName:"", printer:"", material:"", weight:"", duration:"", notes:"", status:"pending", color:"", clientName:"", clientPhone:"", price:"", quantity:"1", unitPrice:"", deliveryAt:null, deposit:"", jobType:"print" };
+  const J0 = { fileName:"", printer:"", material:"", weight:"", duration:"", notes:"", status:"pending", color:"", clientName:"", clientPhone:"", zona:"", price:"", quantity:"1", unitPrice:"", deliveryAt:null, deposit:"", jobType:"print" };
   const P0 = { name:"", type:"FDM", brand:"", connected:true, img:"", imgBg:"#1e1e1e" };
   const [form, setForm] = useState(J0);
   const [pForm, setPForm] = useState(P0);
@@ -713,7 +714,7 @@ export default function App() {
   };
   const empezarDeCero = () => {
     setBorradorAviso(null);
-    if (multiMode) { borrarBorr(BORR.pedido); setOrderItems([{...ITEM0, id:Date.now(), printer:printers[0]?.id??""}]); setOrderClient({name:'',phone:'',deliveryAt:null,deposit:'',notes:''}); }
+    if (multiMode) { borrarBorr(BORR.pedido); setOrderItems([{...ITEM0, id:Date.now(), printer:printers[0]?.id??""}]); setOrderClient({name:'',phone:'',zona:'',deliveryAt:null,deposit:'',notes:''}); }
     else if (editJob) { borrarBorr(BORR.edicion); setForm(JSON.parse(formOriginal.current)); }
     else { borrarBorr(BORR.trabajo); setForm({ ...J0, printer:printers[0]?.id??"" }); }
   };
@@ -988,10 +989,10 @@ export default function App() {
   const openMultiForm = () => {
     setMultiMode(true); setEditJob(null);
     const b = leerBorr(BORR.pedido);
-    if (b && Array.isArray(b.orderItems) && b.orderItems.length) { setOrderItems(b.orderItems); setOrderClient(b.orderClient||{name:'',phone:'',deliveryAt:null,deposit:'',notes:''}); setBorradorAviso(b.at); }
+    if (b && Array.isArray(b.orderItems) && b.orderItems.length) { setOrderItems(b.orderItems); setOrderClient(b.orderClient||{name:'',phone:'',zona:'',deliveryAt:null,deposit:'',notes:''}); setBorradorAviso(b.at); }
     else {
       setOrderItems([{...ITEM0, id:Date.now(), printer:printers[0]?.id??""}]);
-      setOrderClient({name:'',phone:'',deliveryAt:null,deposit:'',notes:''});
+      setOrderClient({name:'',phone:'',zona:'',deliveryAt:null,deposit:'',notes:''});
       setBorradorAviso(null);
     }
     setShowForm(true);
@@ -1019,6 +1020,7 @@ export default function App() {
         status: "pending",
         clientName: orderClient.name||"",
         clientPhone: orderClient.phone||"",
+        zona: orderClient.zona||"",
         deliveryAt: orderClient.deliveryAt||null,
         createdAt: Date.now(),
         startedAt: null,
@@ -1164,13 +1166,13 @@ export default function App() {
   };
   const openEJ = (job) => {
     setEditJob(job); setMultiMode(false);
-    const original = { fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", price:job.price||"", quantity:job.quantity||"1", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" };
+    const original = { fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", zona:job.zona||"", price:job.price||"", quantity:job.quantity||"1", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" };
     formOriginal.current = JSON.stringify(original);
     // Borrador de edición: solo si es de este trabajo y el trabajo no cambió de estado mientras tanto
     const b = leerBorr(BORR.edicion);
     if (b && b.jobId===job.id && b.status===job.status && b.form) { setForm(b.form); setBorradorAviso(b.at); setShowForm(true); return; }
     setBorradorAviso(null);
-    setForm({ fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", price:job.price||"", quantity:job.quantity||"1", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" });
+    setForm({ fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", zona:job.zona||"", price:job.price||"", quantity:job.quantity||"1", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" });
     setShowForm(true);
   };
   const openEP = (p) => { setEditP(p); setPForm({name:p.name,type:p.type,brand:p.brand,connected:p.connected,img:p.img||"",imgBg:p.imgBg||"#1e1e1e"}); setShowPForm(true); };
@@ -1226,6 +1228,8 @@ export default function App() {
   // Clientes: el mismo teléfono es la misma persona aunque el nombre esté escrito distinto;
   // sin teléfono, se compara el nombre sin tildes, mayúsculas ni espacios de más ("Juan Pérez" = "juan  perez")
   const normNombre = (n) => (n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+  // Zona del pedido: la anotada, o la que se saca del pedido web ("Envío a Montero", "Delivery … zona Equipetrol")
+  const zonaDeJob = (j) => { if (j.zona) return j.zona; if (j.webPedido) { const p = pedidos.find(x => x.id === j.webPedido); return p ? zonaDeTexto(p.recepcion) : null; } return null; };
   const normTel = (t) => { const d=(t||"").replace(/\D/g,""); return d.length>=7 ? d.slice(-8) : ""; };
   const telDeNombre = {};
   jobs.forEach(j=>{ const t=normTel(j.clientPhone), n=normNombre(j.clientName); if(t&&n&&!telDeNombre[n]) telDeNombre[n]=t; });
@@ -1237,9 +1241,50 @@ export default function App() {
     if(!clientMap[k]) clientMap[k]={key:k,name:j.clientName.trim(),phone:j.clientPhone||"",jobs:[]};   // nombre y teléfono del pedido más reciente
     clientMap[k].jobs.push(j);
     if(!clientMap[k].phone&&j.clientPhone) clientMap[k].phone=j.clientPhone;
+    if(!clientMap[k].zona&&zonaDeJob(j)) clientMap[k].zona=zonaDeJob(j);
   });
   const clients = Object.values(clientMap).map(c=>({...c,totalJobs:c.jobs.length,totalRevenue:c.jobs.filter(j=>j.price).reduce((s,j)=>s+Number(j.price),0),completed:c.jobs.filter(j=>j.status==="shipped").length,active:c.jobs.filter(j=>["pending","printing","paused"].includes(j.status)).length,lastJob:Math.max(...c.jobs.map(j=>j.createdAt||0))})).sort((a,b)=>b.lastJob-a.lastJob);
 
+  // ── Tarjeta de sellos: cada pedido entregado de Bs 30 o más suma un sello; el 8º tiene Bs 20 de descuento ──
+  const SELLOS = { total: 8, minimo: 30, premio: 20 };
+  const pedidosDe = (lista) => { const m = {}; lista.forEach(j => { const k = j.orderId || j.id; (m[k] = m[k] || []).push(j); }); return Object.values(m); };
+  const entregado = (ped) => ped.every(j => j.status === "shipped");
+  const totalPed = (ped) => ped.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);   // el descuento no le quita el sello
+  // Sellos de un cliente sin contar el pedido "excluir" (el que está en curso)
+  const sellosDeCliente = (clave, excluir) => {
+    const c = clave && clientMap[clave]; if (!c) return 0;
+    return pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => (ped[0].orderId || ped[0].id) !== excluir && entregado(ped) && totalPed(ped) >= SELLOS.minimo).length;
+  };
+  const sellosDeJob = (j) => {
+    const k = j.orderId || j.id, n = sellosDeCliente(claveCliente(j), k), grupo = j.orderId ? jobs.filter(x => x.orderId === j.orderId) : [j];
+    const aplicado = grupo.some(x => Number(x.descSellos) > 0);
+    return { n, enTarjeta: n % SELLOS.total, premio: n % SELLOS.total === SELLOS.total - 1, aplicado, grupo };
+  };
+  const aplicarSellos = async (j) => {
+    const s = sellosDeJob(j); if (!s.premio || s.aplicado) return;
+    const primero = s.grupo.find(x => Number(x.price) >= SELLOS.premio) || s.grupo[0];
+    await updateDoc(doc(db,"jobs",primero.id), { descSellos: SELLOS.premio, price: String(Math.max(0, (Number(primero.price) || 0) - SELLOS.premio)) });
+    toast_(`Tarjeta completa: Bs ${SELLOS.premio} de descuento aplicados`);
+  };
+  const quitarSellos = async (j) => {
+    const x = sellosDeJob(j).grupo.find(y => Number(y.descSellos) > 0); if (!x) return;
+    await updateDoc(doc(db,"jobs",x.id), { descSellos: null, price: String((Number(x.price) || 0) + Number(x.descSellos)) });
+    toast_("Descuento de la tarjeta quitado");
+  };
+  const PuntosSellos = ({ n, chico }) => (
+    <span aria-label={`${n % SELLOS.total} de ${SELLOS.total} sellos`} style={{ display:"inline-flex", gap: chico ? 3 : 4, verticalAlign:"middle" }}>
+      {Array.from({ length: SELLOS.total }, (_, i) => <span key={i} style={{ width: chico ? 8 : 12, height: chico ? 8 : 12, borderRadius:"50%", background: i < n % SELLOS.total ? C.orange : "transparent", border:`1.5px solid ${i === SELLOS.total - 1 ? C.red : C.orange}88` }} />)}
+    </span>
+  );
+  useEffect(() => {
+    if (DEMO || !fbUser || !alDia) return;
+    jobsDb.forEach(j => {
+      if (j.status === "shipped" || !j.clientName) return;
+      const n = sellosDeCliente(claveCliente(j), j.orderId || j.id);
+      if (j.sellosPrevios !== n) updateDoc(doc(db,"jobs",j.id), { sellosPrevios: n }).catch(() => {});
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobsDb, alDia, fbUser]);
   const claveCliente = (j) => { const n=normNombre(j?.clientName); if(!n) return null; const t=normTel(j.clientPhone)||telDeNombre[n]||""; return t?"tel:"+t:"nom:"+n; };
   const abrirCliente = (j) => { const k=claveCliente(j); if(!k) return; setSelectedClient(k); setShowBuscar(false); setShowMas(false); setKioskMode(false); setView("clients"); };
   // ── Link de seguimiento para el cliente: abre la página de world3d.com.bo, que consulta al Manager ──
@@ -1589,6 +1634,17 @@ export default function App() {
                     <div style={{ fontSize:14, color:C.t1, fontWeight:700 }}>{job.clientPhone}</div>
                   </div>
                 )}
+                {job.clientName && job.status !== "shipped" && (()=>{ const sl = sellosDeJob(job); return (
+                  <div>
+                    <div style={{ fontSize:12, color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:4 }}>Tarjeta de sellos</div>
+                    <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                      <PuntosSellos n={sl.n} chico />
+                      {sl.premio && !sl.aplicado && <button onClick={()=>aplicarSellos(job)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>🎁 Aplicar Bs {SELLOS.premio}</button>}
+                      {sl.aplicado && <span style={{ fontSize:12, color:C.green, fontWeight:800 }}>−Bs {SELLOS.premio} aplicado <button onClick={()=>quitarSellos(job)} style={{ background:"none", border:"none", color:C.t3, fontSize:12, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></span>}
+                      {!sl.premio && !sl.aplicado && <span style={{ fontSize:12, color:C.t3 }}>{sl.enTarjeta} de {SELLOS.total}</span>}
+                    </div>
+                  </div>
+                ); })()}
                 {job.price&&(()=>{
                   const total=Number(job.price)||0, dep=Number(job.deposit)||0, pend=porCobrarDe(job);
                   return (
@@ -1806,6 +1862,29 @@ export default function App() {
   // Impresiones registradas por el puente (solo se leen con Stats › Máquinas abierta: últimos 31 días)
   const [impresiones, setImpresiones] = useState(null);
   const [usoDias, setUsoDias] = useState(7);
+  const [zonaVista, setZonaVista] = useState("sc");   // "sc" = Santa Cruz, "bo" = Bolivia
+  // Mapa (Leaflet, se carga solo al abrir Stats › Zonas). Mapa de OpenStreetMap oscurecido con un filtro (estilos.css).
+  useEffect(() => {
+    if (view !== "stats" || statsTab !== "zonas") return;
+    let cancelado = false, mapa = null;
+    (async () => {
+      const L = (await import("leaflet")).default; await import("leaflet/dist/leaflet.css");
+      await new Promise(r => setTimeout(r, 60));
+      const el = document.getElementById("mapa-zonas"); if (cancelado || !el) return;
+      let datos; try { datos = datosZonas(); } catch (e) { return; }
+      mapa = L.map(el, { scrollWheelZoom: false });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 18, className: "w3d-mapa-oscuro" }).addTo(mapa);
+      if (zonaVista === "sc") mapa.setView([-17.775, -63.185], 12); else mapa.setView([-16.7, -64.7], 5);
+      const max = Math.max(1, ...datos.lista.map(z => z.clientes)), esc = (t) => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+      datos.lista.forEach(z => {
+        if (!z.info) return;
+        L.circleMarker([z.info.lat, z.info.lng], { radius: 7 + Math.sqrt(z.clientes / max) * 22, color: "#F1841B", weight: 2, fillColor: "#F1841B", fillOpacity: .35 })
+          .bindTooltip(`<b>${esc(z.zona)}</b><br>${z.clientes} cliente${z.clientes!==1?"s":""} · Bs ${Math.round(z.bs)}`, { direction: "top" }).addTo(mapa);
+      });
+    })();
+    return () => { cancelado = true; if (mapa) mapa.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, statsTab, zonaVista, jobsDb.length, pedidos.length]);
   useEffect(() => {
     if (!fbUser || view !== "stats" || statsTab !== "maquinas") return;
     const q = query(collection(db,"impresiones"), where("fin", ">=", Date.now() - 31*DIA));
@@ -2535,7 +2614,7 @@ export default function App() {
               </div>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:isMobile?"1fr 1fr":"repeat(4,1fr)", gap:8, marginBottom:14 }}>
-              {[["Pedidos",c.totalJobs],["Gastó en total",fmtMoney(c.totalRevenue)],["Por cobrar",totalPending>0?fmtMoney(totalPending):"Nada",totalPending>0],["Cliente desde",new Date(desde).toLocaleDateString("es-ES",{month:"short",year:"numeric"})]].map(([l,v,alerta])=>(
+              {[["Sellos",<span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><PuntosSellos n={sellosDeCliente(c.key)} chico />{sellosDeCliente(c.key) % SELLOS.total} de {SELLOS.total}</span>],...(c.zona?[["Zona",c.zona]]:[]),["Pedidos",c.totalJobs],["Gastó en total",fmtMoney(c.totalRevenue)],["Por cobrar",totalPending>0?fmtMoney(totalPending):"Nada",totalPending>0],["Cliente desde",new Date(desde).toLocaleDateString("es-ES",{month:"short",year:"numeric"})]].map(([l,v,alerta])=>(
                 <div key={l} style={{ background:alerta?C.yellowBg:C.bg3, borderRadius:C.rSm, padding:"14px 8px", textAlign:"center" }}>
                   <div style={{ fontSize:18, fontWeight:900, color:alerta?C.yellow:C.t1 }}>{v}</div>
                   <div style={{ fontSize:12, color:C.t3, marginTop:3, fontWeight:700 }}>{l}</div>
@@ -2650,6 +2729,7 @@ export default function App() {
       {/* Tab switcher */}
       <div style={{ display:"flex", gap:0, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
         <button onClick={()=>setStatsTab('stats')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='stats'?C.orange:"transparent", color:statsTab==='stats'?"#191513":C.t3, boxShadow:statsTab==='stats'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Estadísticas</button>
+        <button onClick={()=>setStatsTab('zonas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='zonas'?C.orange:"transparent", color:statsTab==='zonas'?"#191513":C.t3, boxShadow:statsTab==='zonas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Zonas</button>
         <button onClick={()=>setStatsTab('maquinas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='maquinas'?C.orange:"transparent", color:statsTab==='maquinas'?"#191513":C.t3, boxShadow:statsTab==='maquinas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Máquinas</button>
         <button onClick={()=>setStatsTab('utility')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='utility'?C.orange:"transparent", color:statsTab==='utility'?"#191513":C.t3, boxShadow:statsTab==='utility'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Utilidad</button>
       </div>
@@ -2787,6 +2867,7 @@ export default function App() {
     }
     {statsTab==='utility' && <UtilityContent />}
     {statsTab==='maquinas' && UsoMaquinas()}
+    {statsTab==='zonas' && ZonasClientes()}
     </div>
   );
   };
@@ -3804,6 +3885,50 @@ export default function App() {
     );
   };
 
+  // ── Mapa de clientes por zona (Stats › Zonas) ──
+  // Cada cliente cuenta en la zona de su pedido más reciente que la tenga (anotada o sacada del pedido web).
+  const datosZonas = () => {
+    const m = {}; let sinZona = 0;
+    clients.forEach(c => {
+      const zTxt = c.zona; if (!zTxt) { sinZona++; return; }
+      const z = zonaPorNombre(zTxt)?.n || zonaDeTexto(zTxt) || zTxt.trim();
+      const r = m[z] = m[z] || { zona: z, info: zonaPorNombre(z), clientes: 0, pedidos: 0, bs: 0 };
+      r.clientes++; r.pedidos += pedidosDe(c.jobs).length; r.bs += c.totalRevenue;
+    });
+    return { lista: Object.values(m).sort((a,b) => b.clientes - a.clientes || b.bs - a.bs), sinZona };
+  };
+  const ZonasClientes = () => {
+    const { lista, sinZona } = datosZonas(), total = lista.reduce((t,z)=>t+z.clientes,0), max = Math.max(1, ...lista.map(z=>z.clientes));
+    const enSC = lista.filter(z => z.info?.sc).reduce((t,z)=>t+z.clientes,0), fuera = lista.filter(z => z.info && !z.info.sc && !z.info.cerca).reduce((t,z)=>t+z.clientes,0);
+    return (
+      <div>
+        <div style={{ display:"flex", gap:6, marginBottom:12, background:C.bg3, borderRadius:C.r, padding:6 }}>
+          {[["sc","Santa Cruz"],["bo","Bolivia"]].map(([k,l]) => (
+            <button key={k} onClick={()=>setZonaVista(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:zonaVista===k?C.orange:"transparent", color:zonaVista===k?"#191513":C.t3 }}>{l}</button>
+          ))}
+        </div>
+        <div id="mapa-zonas" role="img" aria-label="Mapa de clientes por zona" style={{ height:380, borderRadius:C.r, overflow:"hidden", border:`1px solid ${C.bg4}`, background:C.bg2, marginBottom:14 }} />
+        {total === 0 ? (
+          <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 16px", color:C.t2, fontSize:14, lineHeight:1.6 }}>Todavía no hay pedidos con zona. Desde ahora, al cargar un pedido completá "Zona o ciudad" (se completa sola para clientes que ya la tienen) y acá vas a ver de dónde te compran más. Los pedidos web con envío o delivery se ubican solos.</div>
+        ) : (<>
+          <div style={{ fontSize:13, color:C.t3, marginBottom:10 }}>{total} cliente{total!==1?"s":""} con zona · {enSC} en la ciudad · {fuera} en otros departamentos{sinZona?` · ${sinZona} sin zona todavía`:""}</div>
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            {lista.map(z => (
+              <div key={z.zona} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rMd, padding:"10px 14px" }}>
+                <div style={{ display:"flex", justifyContent:"space-between", gap:8, alignItems:"baseline", flexWrap:"wrap" }}>
+                  <span style={{ fontSize:15, fontWeight:800, color:C.t1 }}>{z.zona}{!z.info && <span style={{ fontSize:12, color:C.t4, fontWeight:600 }}> · sin ubicar en el mapa</span>}</span>
+                  <span style={{ fontSize:13, color:C.t2 }}><b style={{ color:C.orange }}>{z.clientes}</b> cliente{z.clientes!==1?"s":""} · {z.pedidos} pedidos · {fmtMoney(z.bs)}</span>
+                </div>
+                <div style={{ height:6, background:C.bg4, borderRadius:C.rXs, marginTop:6, overflow:"hidden" }}><div style={{ height:"100%", width:`${z.clientes/max*100}%`, background:C.orange }} /></div>
+              </div>
+            ))}
+          </div>
+          <div style={{ fontSize:12, color:C.t4, marginTop:12, lineHeight:1.6 }}>Sirve para segmentar la pauta de Meta Ads por zona y para ver si vale la pena delivery propio o envíos a otros departamentos.</div>
+        </>)}
+      </div>
+    );
+  };
+
   // Cuánto tardó en abrir la última vez en este dispositivo (para saber si el iPad anda lento)
   const TextoArranque = () => {
     let a = null; try { a = JSON.parse(localStorage.getItem("w3d-arranque") || "null"); } catch (e) {}
@@ -4240,7 +4365,7 @@ export default function App() {
                     <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
                       <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Clientes anteriores</div>
                       {matches.slice(0,5).map(c=>(
-                        <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                        <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone,zona:f.zona||c.zona||""}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                           <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
                           <div>
                             <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div>
@@ -4256,6 +4381,9 @@ export default function App() {
             </FormField>
             <FormField label="Teléfono (para WhatsApp)">
               <input style={inputSt} placeholder="+591 77123456" value={form.clientPhone} onChange={e=>setForm(f=>({...f,clientPhone:e.target.value}))} />
+            </FormField>
+            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
+              <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={form.zona||""} onChange={e=>setForm(f=>({...f,zona:e.target.value}))} />
             </FormField>
 
             <FormDivider label="Fecha y hora de entrega" />
@@ -4341,7 +4469,7 @@ export default function App() {
                   return (
                     <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
                       {matches.slice(0,4).map(c=>(
-                        <div key={c.name} onMouseDown={()=>{setOrderClient(oc=>({...oc,name:c.name,phone:c.phone||oc.phone}));setOrderClientSugOpen(false);}} style={{ padding:"10px 14px", cursor:"pointer", borderBottom:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:10 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                        <div key={c.name} onMouseDown={()=>{setOrderClient(oc=>({...oc,name:c.name,phone:c.phone||oc.phone,zona:oc.zona||c.zona||""}));setOrderClientSugOpen(false);}} style={{ padding:"10px 14px", cursor:"pointer", borderBottom:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:10 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                           <div style={{ width:32, height:32, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:900, color:"#fff" }}>{initials(c.name)}</div>
                           <div><div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div><div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin tel."}</div></div>
                         </div>
@@ -4353,6 +4481,9 @@ export default function App() {
             </FormField>
             <FormField label="Teléfono">
               <input style={inputSt} placeholder="+591 77123456" value={orderClient.phone} onChange={e=>setOrderClient(c=>({...c,phone:e.target.value}))} />
+            </FormField>
+            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
+              <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={orderClient.zona||""} onChange={e=>setOrderClient(c=>({...c,zona:e.target.value}))} />
             </FormField>
 
             <FormDivider label="Fecha de entrega" />
@@ -4596,6 +4727,7 @@ export default function App() {
       {ModalFalla()}
       {ModalAsignarM()}
       {VisorCamara()}
+      <datalist id="zonas-lista">{ZONAS.map(z => <option key={z.n} value={z.n} />)}</datalist>
       {nuevoColor && (
         <div onClick={e=>{ if(e.target===e.currentTarget) setNuevoColor(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
           <div role="dialog" aria-modal="true" aria-labelledby="color-titulo" style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:380 }}>
