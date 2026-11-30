@@ -71,8 +71,15 @@ async function armar(jobs) {
   // Lo mismo que "Por cobrar" en el Manager: precio menos adelanto; entregado sin deuda = pagado
   const total = jobs.reduce((t, j) => t + (Number(j.price) || 0), 0);
   const porCobrar = jobs.reduce((t, j) => { const saldo = Math.max(0, (Number(j.price) || 0) - (Number(j.deposit) || 0)); return t + (j.status === "shipped" ? (j.debe ? saldo : 0) : saldo); }, 0);
+  // Tarjeta de sellos (la cuenta el Manager en sellosPrevios: pedidos entregados de Bs 30+ antes de este)
+  const previos = Math.max(-1, ...jobs.map((j) => (Number.isFinite(Number(j.sellosPrevios)) && j.sellosPrevios !== null ? Number(j.sellosPrevios) : -1)));
+  const totalLleno = jobs.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);
+  const sellos = previos < 0 ? null : {
+    n: previos + (etapa === "entregado" && totalLleno >= 30 ? 1 : 0), total: 8, minimo: 30, premio: 20,
+    esteConPremio: previos % 8 === 7, aplicado: jobs.some((j) => Number(j.descSellos) > 0),
+  };
   return {
-    numero: String(jobs[0].id).slice(-6).toUpperCase(), nombre: primerNombre(jobs[0].clientName), etapa, items, cuando,
+    numero: String(jobs[0].id).slice(-6).toUpperCase(), nombre: primerNombre(jobs[0].clientName), etapa, items, cuando, sellos,
     total: total || null, saldo: total ? Math.round(porCobrar * 100) / 100 : null,
   };
 }
@@ -92,7 +99,7 @@ export async function GET(request) {
       const p = r.ok ? await r.json() : null;
       if (!p || !p.id) return responder({ error: "no encontrado" }, 404);
       const datos = await armar(await trabajosDonde("webPedido", Number(p.id)));
-      return responder({ ok: true, items: datos ? datos.items : [] });
+      return responder({ ok: true, items: datos ? datos.items : [], sellos: datos ? datos.sellos : null });
     }
     return responder({ error: "código no válido" }, 400);
   } catch (e) {

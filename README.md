@@ -150,6 +150,16 @@ Las consultas solo leen. El código está en `api/alexa.mjs` (endpoint) y `alexa
 
 Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado, firma SHA-256 y hora) y con el Skill ID de `ALEXA_SKILL_ID`. La clave de Firebase queda solo en Vercel.
 
+## Zonas de clientes
+- Cada pedido tiene un campo **Zona o ciudad** (con sugerencias: Equipetrol, Norte, Plan 3000, Urubó, Montero, Cochabamba…). Si el cliente ya compró antes, se completa solo.
+- Los pedidos de la web toman la zona de la dirección de entrega o del texto de recepción («Envío a Montero», «calle Diego López» → Oeste).
+- **Stats › Zonas** muestra un mapa de Santa Cruz (o de Bolivia) con un círculo por zona según clientes y plata, más la lista ordenada. Sirve para segmentar la pauta por zona y ver si conviene delivery propio o envíos a otros departamentos.
+
+## Tarjeta de sellos
+- Cada pedido **entregado** de Bs 30 o más suma un sello. Al pedido 8 le toca **Bs 20 de descuento**.
+- En la tarjeta del pedido aparece la tarjeta de sellos; cuando es el pedido 8 sale el botón **🎁 Aplicar Bs 20** (baja el precio y queda marcado; se puede quitar).
+- La ficha del cliente muestra cuántos sellos lleva, y la página de seguimiento de la web se los muestra al cliente.
+
 ## Seguridad
 
 La cola en Firebase solo la puede leer y escribir la cuenta admin (`firestore.rules`). El Manager entra a Firebase con la misma cuenta de Google que a Supabase, usando el token que trae la sesión justo después de entrar. Si un dispositivo pierde la conexión con Firebase, aparece "Conectar con Google" una vez.

@@ -60,3 +60,9 @@ body { margin:0; }
 /* La tarjeta que cambia de etapa brilla un momento (borde interior: no lo recorta la lista liviana) */
 @keyframes w3dCambio { 0% { box-shadow: inset 0 0 0 0 rgba(241,132,27,0); } 15% { box-shadow: inset 0 0 0 3px rgba(241,132,27,.85); } 100% { box-shadow: inset 0 0 0 0 rgba(241,132,27,0); } }
 .w3d-cambio { animation: w3dCambio 1.5s ease-out; }
+
+/* Mapa de zonas: OpenStreetMap en oscuro, para que combine con el Manager */
+.w3d-mapa-oscuro { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
+#mapa-zonas .leaflet-tooltip { background:#221D1B; color:#FFF7F3; border:1px solid #473D39; font-family:inherit; }
+#mapa-zonas .leaflet-control-attribution { background:rgba(25,21,19,.75); color:#9C8E85; }
+#mapa-zonas .leaflet-control-attribution a { color:#F1841B; }

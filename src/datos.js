@@ -48,6 +48,9 @@ for (let d = 0; d < 7; d++) for (const [pid, mq, hs] of [["p1", "creality-k1max"
   memoria.impresiones[`${mq}-${d}`] = { maquina: mq, printer: pid, archivo: "demo", inicio: ini, fin: ini + hs * h, seg: hs * 3600, estado: d === 3 && pid === "p3" ? "cancelada" : "terminada" };
 }
 for (let i = 0; i < 4; i++) memoria.jobs["r" + i] = { fileName: "Soporte de mando de Pikachu", printer: "p1", material: "PLA", weight: 30, duration: 70, quantity: 2, remaining: 0, status: "shipped", finImpresora: true, minReales: 166 + i * 4, gramosReales: 70 + i, createdAt: ahora - (i + 2) * 30 * h, endedAt: ahora - (i + 2) * 28 * h, shippedAt: ahora - (i + 2) * 27 * h, price: 160, deposit: 160 };
+// Zonas de ejemplo para el mapa de clientes
+{ const zs = ["Equipetrol", "Plan 3000", "Norte (Banzer)", "Cochabamba", "Equipetrol", "Urubó / Porongo", "Centro (dentro del 2do anillo)", "Montero", "Sur (Santos Dumont)"];
+  Object.values(memoria.jobs).forEach((j, i) => { if (j.clientName && i % 4 !== 3) j.zona = zs[i % zs.length]; }); }
 let sec = 100;
 const oyentes = [];
 const avisar = (col) => oyentes.filter(o => o.col === col).forEach(o => o.cb(foto(col)));
