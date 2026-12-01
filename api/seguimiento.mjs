@@ -90,7 +90,7 @@ async function armar(jobs) {
   // Este pedido suma su sello apenas está pagado (adelanto o entregado sin deuda), si es desde el inicio de la tarjeta
   const SELLOS_DESDE = 1796140800000;   // 1/12/2026 12:00 (La Paz)
   const pagado = jobs.some((j) => Number(j.deposit) > 0) || jobs.every((j) => j.status === "shipped" && !j.debe);
-  const desdeInicio = Math.min(...jobs.map((j) => Number(j.createdAt) || 0)) >= SELLOS_DESDE;
+  const desdeInicio = Math.min(...jobs.map((j) => Number(j.createdAt) || 0)) >= SELLOS_DESDE || jobs.some((j) => j.selloAnterior);   // o pedido anterior sumado a mano
   const sellos = previos < 0 ? null : {
     n: previos + (desdeInicio && pagado && totalLleno >= 30 ? 1 : 0), total: 8, minimo: 30, pct: 10,
     esteConPremio: previos % 8 === 7, aplicado: jobs.some((j) => Number(j.descSellos) > 0),
