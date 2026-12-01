@@ -51,13 +51,13 @@ async function armar(jobs) {
     if (j.color) it.color = j.color;
     if (j.status === "printing") {
       const m = vivo(j.printer);
-      const u = Math.max(1, Number(j.quantity) || 1), porPlaca = Number(j.porPlaca) || 0, hechas = Math.min(u, Number(j.hechas) || 0);
-      if (u > 1 && hechas > 0) it.hechas = hechas;
+      const partes = Math.max(1, Number(j.partes) || 1), u = Math.max(1, Number(j.quantity) || 1) * partes, porPlaca = Number(j.porPlaca) || 0, hechas = Math.min(u, Number(j.hechas) || 0);
+      if (u > 1 && hechas > 0) { it.hechas = hechas; if (partes > 1) { it.piezas = u; } }
       if (u > 1 && porPlaca > 0) {   // por tandas: avance del pedido entero (las ya hechas + lo que va de esta placa)
         let placa = 0;
         if (j.status === "printing") {
           if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { placa = m.progreso / 100; it.pausa = m.estado === "pausada"; }
-          else if (Number(j.duration) > 0 && j.runStart) placa = 1 - Math.max(0, Number(j.remaining || 0) - Math.floor((Date.now() - Number(j.runStart)) / 60000)) / (porPlaca * Number(j.duration));
+          else if (Number(j.duration) > 0 && j.runStart) placa = 1 - Math.max(0, Number(j.remaining || 0) - Math.floor((Date.now() - Number(j.runStart)) / 60000)) / Math.max(1, porPlaca * Number(j.duration) / partes);
         }
         it.progreso = Math.max(0, Math.min(99, Math.round((hechas + porPlaca * Math.max(0, Math.min(1, placa))) / u * 100)));
       } else if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { it.progreso = Math.round(m.progreso); it.pausa = m.estado === "pausada"; }
