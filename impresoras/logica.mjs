@@ -37,7 +37,8 @@ export function gramosDe(mm, material) {
 }
 
 // Qué escribir en un trabajo "imprimiendo" de esa impresora cuando la máquina terminó.
-// null = no tocarlo. Varias unidades con mucho tiempo por delante = terminó una tanda: queda en pausa con lo que falta.
+// null = no tocarlo. Pedidos de varias unidades: cada impresión suma las piezas de esa placa ("porPlaca");
+// si todavía faltan, queda en pausa con lo que falta (una tanda más) y no pasa a "listo".
 export function cierreDe(job, m, ahora) {
   if (job.status !== "printing" || job.jobType === "design") return null;
   const inicioJob = Number(job.runStart || job.startedAt || 0);
@@ -50,6 +51,13 @@ export function cierreDe(job, m, ahora) {
   if (m.tiempoSeg > 0) reales.minReales = Math.round((Number(job.minReales) || 0) + m.tiempoSeg / 60);
   const g = gramosDe(m.usadoMm, job.material);
   if (g) reales.gramosReales = Math.round(((Number(job.gramosReales) || 0) + g) * 10) / 10;
+  if (unidades > 1 && Number(job.porPlaca) > 0) {
+    const hechas = Math.min(unidades, (Number(job.hechas) || 0) + Number(job.porPlaca));
+    if (hechas < unidades) return { status: "paused", hechas, remaining: (unidades - hechas) * (Number(job.duration) || 0), runStart: null, tandaAt: ahora, tandas: (Number(job.tandas) || 0) + 1, pausaManual: false, ...reales };
+    return { status: "done", hechas, endedAt: ahora, finAuto: ahora, remaining: 0, runStart: null, finImpresora: true, ...reales };
+  }
+  // Pedidos viejos sin "porPlaca": si es de varias unidades y no hay tiempo cargado, no se da por terminado (mejor que lo cierres vos)
+  if (unidades > 1 && !(total > 0)) return { status: "paused", remaining: 0, runStart: null, tandaAt: ahora, tandas: (Number(job.tandas) || 0) + 1, pausaManual: false, ...reales };
   if (unidades > 1 && restante > Math.max(20, total * 0.25)) {
     return { status: "paused", remaining: restante, runStart: null, tandaAt: ahora, tandas: (Number(job.tandas) || 0) + 1, ...reales };
   }

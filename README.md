@@ -150,6 +150,12 @@ Las consultas solo leen. El código está en `api/alexa.mjs` (endpoint) y `alexa
 
 Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado, firma SHA-256 y hora) y con el Skill ID de `ALEXA_SKILL_ID`. La clave de Firebase queda solo en Vercel.
 
+## Pedidos de varias unidades (por tandas)
+- Al iniciar (o al elegir qué pedido imprime una máquina) un pedido de más de una unidad, el Manager pregunta **cuántas piezas van en esa impresión**.
+- Cuando la impresora termina, suma esas piezas: si todavía faltan, el pedido queda en cola («4/20 hechas») y **no** pasa a listo. Recién con la última placa queda listo para entregar.
+- Al reanudar, vuelve a preguntar cuántas van en la próxima placa (propone las mismas que la anterior). «Marcar como listo» a mano lo da por terminado igual.
+- El cliente ve en el seguimiento cuántas van listas y el avance del pedido entero.
+
 ## Gráfica de ingresos
 - En **Stats › Estadísticas** hay una gráfica de ingresos: **Día** (por hora), **Semana** y **Mes** (por día) y **Año** (por mes).
 - **Vendido** suma el precio de los pedidos tomados; **Cobrado**, la plata que entró (adelantos el día del pedido y saldos el día que se cobraron).
