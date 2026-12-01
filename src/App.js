@@ -97,7 +97,24 @@ const fmtDateShort = (ts) => { if (!ts) return ""; return new Date(ts).toLocaleD
 // "duration" es por unidad; "remaining" guarda lo que falta para TODAS las unidades (desde esta versión).
 const unidades = (j) => Math.max(1, Number(j?.quantity) || 1);
 const minutosTotales = (j) => (Number(j?.duration) || 0) * unidades(j);
-const avanceJob = (j) => { if (j?.vivo && j.vivo.progreso != null) return Math.max(0, Math.min(100, Math.round(j.vivo.progreso)));   // lo que dice la impresora
+// Pedidos de varias unidades por tandas: "porPlaca" = piezas de la impresión que está en marcha, "hechas" = las que ya salieron
+const porTandas = (j) => unidades(j) > 1 && Number(j?.porPlaca) > 0;
+const hechasDe = (j) => Math.min(unidades(j), Number(j?.hechas) || 0);
+// Al terminar una placa: suma sus piezas y, si faltan, queda en pausa para la próxima (igual que hace el puente)
+const cierrePlaca = (j, ahora) => {
+  const u = unidades(j), hechas = Math.min(u, hechasDe(j) + Number(j.porPlaca));
+  if (hechas < u) return { status:"paused", hechas, remaining:(u - hechas) * (Number(j.duration) || 0), runStart:null, tandaAt:ahora, tandas:(Number(j.tandas) || 0) + 1, pausaManual:false };
+  return { status:"done", hechas, endedAt:ahora, finAuto:ahora, remaining:0, runStart:null };
+};
+const avanceJob = (j) => {
+  if (porTandas(j)) {   // avance del pedido entero: las ya hechas más lo que va de esta placa
+    const u = unidades(j), h = hechasDe(j);
+    if (j.status !== "printing") return Math.round(h / u * 100);
+    const placa = j?.vivo && j.vivo.progreso != null ? j.vivo.progreso / 100
+      : (Number(j.duration) > 0 ? 1 - (Number(j.remaining) || 0) / (Number(j.porPlaca) * Number(j.duration)) : 0);
+    return Math.max(0, Math.min(100, Math.round((h + Number(j.porPlaca) * Math.max(0, Math.min(1, placa))) / u * 100)));
+  }
+  if (j?.vivo && j.vivo.progreso != null) return Math.max(0, Math.min(100, Math.round(j.vivo.progreso)));   // lo que dice la impresora
   const t = minutosTotales(j); return t > 0 ? Math.max(0, Math.min(100, Math.round((1 - (Number(j.remaining) || 0) / t) * 100))) : 0; };
 // ── Entregas ──
 // Atrasado = la fecha acordada ya pasó y el trabajo todavía no está hecho (en cola, imprimiendo o en pausa).
@@ -400,7 +417,7 @@ export default function App() {
     if (m && OCUPADA_M.includes(m.estado)) {
       const fm = m.faltaSeg != null ? Math.ceil(m.faltaSeg / 60) : null;
       // Varias unidades con mucho más por delante que esta impresión = quedan más tandas: se respeta el contador
-      if (fm != null && !(unidades(j) > 1 && rem - fm > Math.max(20, minutosTotales(j) * 0.25))) rem = fm;
+      if (fm != null && (porTandas(j) || !(unidades(j) > 1 && rem - fm > Math.max(20, minutosTotales(j) * 0.25)))) rem = fm;
       return { ...j, remaining: rem, vivo: m };
     }
     return { ...j, remaining: rem };
@@ -844,6 +861,7 @@ export default function App() {
       if (dur > 0 && falta <= 0) {
         // finAuto = endedAt: marca que terminó solo (por el contador). El aviso de Telegram usa esa marca.
         const fin = Date.now();
+        if (porTandas(j)) { siSigueIgual(cierrePlaca(j, fin)); return; }   // terminó una placa: suma piezas y sigue si faltan
         siSigueIgual({ status:"done", endedAt:fin, finAuto:fin, remaining:0, runStart:null });
       }
     });
@@ -1102,7 +1120,7 @@ export default function App() {
   });
 
   // Cambio de estado con Deshacer (5 s): se guarda cómo estaba el trabajo y Deshacer lo deja igual
-  const CAMPOS_ESTADO = ["status","remaining","runStart","startedAt","endedAt","shippedAt","debe","pagoSaldo","saldoCobradoAt","finAuto","fallas"];
+  const CAMPOS_ESTADO = ["status","remaining","runStart","startedAt","endedAt","shippedAt","debe","pagoSaldo","saldoCobradoAt","finAuto","fallas","porPlaca","hechas","pausaManual"];
   const cambiarEstadoJ = (id, cambios, msg) => {
     const antes = jobsDb.find(x=>x.id===id);
     updateDoc(doc(db,"jobs",id), cambios);
@@ -1110,11 +1128,22 @@ export default function App() {
     const previo = {}; CAMPOS_ESTADO.forEach(k => { previo[k] = antes[k] ?? null; });
     toast_(msg, "ok", () => { updateDoc(doc(db,"jobs",id), previo); toast_("Se deshizo el cambio"); });
   };
-  const startJ  = (j)  => { const t=Date.now(); cambiarEstadoJ(j.id, {status:"printing",startedAt:t,runStart:t,remaining:minutosTotales(j)}, "Impresión iniciada"); };
+  // Pedidos de varias unidades: antes de cada impresión pregunta cuántas piezas van en la placa
+  const placaCambios = (j, n, t) => ({ porPlaca:n, pausaManual:false, remaining: (Number(j.duration)||0) > 0 ? n * Number(j.duration) : 0, runStart:t });
+  const startJ  = (j)  => {
+    const t=Date.now();
+    if (unidades(j) > 1 && j.jobType !== "design") { setPlaca({ j, ok:(n)=>{ const t2=Date.now(); cambiarEstadoJ(j.id, {status:"printing",startedAt:t2,...placaCambios(j,n,t2)}, `Imprimiendo ${n} de ${unidades(j)}`); } }); return; }
+    cambiarEstadoJ(j.id, {status:"printing",startedAt:t,runStart:t,remaining:minutosTotales(j)}, "Impresión iniciada");
+  };
   // Al pausar se congela lo que falta; al reanudar arranca un tramo nuevo
-  const pauseJ  = (id) => { const j=jobs.find(x=>x.id===id); cambiarEstadoJ(id, {status:"paused",remaining:j?Number(j.remaining)||0:0,runStart:null}, "Trabajo pausado"); };
-  const resumeJ = (id) => cambiarEstadoJ(id, {status:"printing",runStart:Date.now()}, "Impresión reanudada");
-  const completeJ= (id) => cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null}, "Listo para entregar");
+  const pauseJ  = (id) => { const j=jobs.find(x=>x.id===id); cambiarEstadoJ(id, {status:"paused",remaining:j?Number(j.remaining)||0:0,runStart:null,pausaManual:true}, "Trabajo pausado"); };
+  const resumeJ = (id) => {
+    const j = jobs.find(x=>x.id===id);
+    // Terminó una tanda y faltan piezas: la próxima impresión es una placa nueva
+    if (j && unidades(j) > 1 && j.jobType !== "design" && !j.pausaManual) { setPlaca({ j, ok:(n)=>cambiarEstadoJ(id, {status:"printing",...placaCambios(j,n,Date.now())}, `Imprimiendo ${n} más (${hechasDe(j)} de ${unidades(j)} hechas)`) }); return; }
+    cambiarEstadoJ(id, {status:"printing",runStart:Date.now(),pausaManual:false}, "Impresión reanudada");
+  };
+  const completeJ= (id) => { const j=jobs.find(x=>x.id===id); cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null,...(j&&unidades(j)>1?{hechas:unidades(j)}:{})}, "Listo para entregar"); };
   const toShipJ = (id) => cambiarEstadoJ(id, {status:"shipping"}, "Marcado para envío");
   // Entregar: si falta cobrar algo, primero pregunta si lo cobraste (efectivo o QR) o si queda debiendo
   const [cobro, setCobro] = useState(null);   // { job, modo: "entrega" | "deuda" }
@@ -1592,7 +1621,8 @@ export default function App() {
               {!isDesign && job.color    && <Chip bg={C.bg4} color={C.t2}>{job.color}</Chip>}
               {!isDesign && job.weight>0 && <Chip bg={C.bg4} color={C.t3}>{job.weight}g</Chip>}
               {job.duration>0 && <Chip bg={C.bg4} color={C.t3}>{fmtTime(job.duration * (qty>1?qty:1))}{qty>1&&<span style={{opacity:.6}}> (×{qty})</span>}</Chip>}
-              {qty>1 && <Chip bg={C.purpleBg} color={C.purple}>×{qty} {isDesign?"piezas":"uds."}</Chip>}
+              {qty>1 && <Chip bg={C.purpleBg} color={C.purple}>{!isDesign && hechasDe(job)>0 ? `${hechasDe(job)}/${qty} hechas` : `×${qty} ${isDesign?"piezas":"uds."}`}</Chip>}
+              {qty>1 && isPrinting && porTandas(job) && <Chip bg={C.bg4} color={C.t2}>{job.porPlaca} en la impresora</Chip>}
             </div>
 
             {/* Progress */}
@@ -3353,7 +3383,7 @@ export default function App() {
       return (
         <button key={j.id} onClick={()=>setKioskSel(j.id)} style={{ display:"block", width:"100%", textAlign:"left", background:tarde?C.redBg:C.bg3, border:`1px solid ${tarde?"#5C1F14":C.bg5}`, borderLeft:`5px solid ${tarde?"#E53212":st.dot}`, borderRadius:C.rSm, padding:"10px 10px 10px 12px", marginBottom:8, cursor:"pointer", color:"inherit", fontFamily:"inherit", opacity:entregado?.5:1 }}>
           <div style={{ fontSize:chico?14:18, fontWeight:900, color:tarde?"#FF8A6B":C.orange, fontVariantNumeric:"tabular-nums" }}>{chico ? new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"}) : hora(j.deliveryAt)}</div>
-          <div style={{ fontSize:16, fontWeight:900, color:C.t1, marginTop:4, lineHeight:1.25, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden", overflowWrap:"anywhere", textDecoration:entregado?"line-through":"none" }}>{j.fileName}{Number(j.quantity)>1 && <span style={{ color:C.purple }}> ×{j.quantity}</span>}</div>
+          <div style={{ fontSize:16, fontWeight:900, color:C.t1, marginTop:4, lineHeight:1.25, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden", overflowWrap:"anywhere", textDecoration:entregado?"line-through":"none" }}>{j.fileName}{Number(j.quantity)>1 && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? `${hechasDe(j)} de ${j.quantity} hechas` : `×${j.quantity}`}</span>}</div>
           {j.clientName && <div style={{ fontSize:14, color:C.t2, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.clientName}</div>}
           <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, fontSize:13, fontWeight:800, color:entregado?C.teal:tarde?"#FF8A6B":st.color }}>
             {entregado ? <CheckCircle2 size={15} aria-hidden="true" /> : <span style={{ width:8, height:8, borderRadius:"50%", background:tarde?"#E53212":st.dot, flexShrink:0 }} />}
@@ -3445,7 +3475,7 @@ export default function App() {
         <div role="dialog" aria-modal="true" aria-labelledby="kiosco-det" style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"22px", width:"100%", maxWidth:480 }}>
           <div style={{ display:"flex", alignItems:"flex-start", gap:12 }}>
             <div style={{ flex:1, minWidth:0 }}>
-              <div id="kiosco-det" style={{ fontSize:24, fontWeight:900, color:C.t1, lineHeight:1.2 }}>{j.fileName}{Number(j.quantity)>1 && <span style={{ color:C.purple }}> ×{j.quantity}</span>}</div>
+              <div id="kiosco-det" style={{ fontSize:24, fontWeight:900, color:C.t1, lineHeight:1.2 }}>{j.fileName}{Number(j.quantity)>1 && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? `${hechasDe(j)} de ${j.quantity} hechas` : `×${j.quantity}`}</span>}</div>
               <div style={{ fontSize:16, fontWeight:800, color:st.color, marginTop:6 }}>{st.label}{esAtrasado(j)?" · atrasado":""}</div>
             </div>
             <button onClick={cerrar} aria-label="Cerrar" style={{ width:48, height:48, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", flexShrink:0 }}><X size={22} aria-hidden="true" /></button>
@@ -3483,6 +3513,9 @@ export default function App() {
     setIgnoradosM(n); try { localStorage.setItem("w3d-maq-ignorados", JSON.stringify(n)); } catch (e) {}
   };
   const [asignarM, setAsignarM] = useState(null);   // { m, pid }: elegir qué pedido está imprimiendo esa máquina
+  const [placa, setPlaca] = useState(null);         // { j, ok(n) }: cuántas piezas van en esta impresión (pedidos de varias unidades)
+  const [placaN, setPlacaN] = useState(1);
+  useEffect(() => { if (placa) { const j = placa.j, falta = unidades(j) - hechasDe(j); setPlacaN(Math.max(1, Math.min(falta, Number(j.porPlaca) || 1))); } }, [placa]);
   const [verInstalarPuente, setVerInstalarPuente] = useState(false);
   // ── Cámara en vivo: el puente manda cuadros por un canal de Supabase con nombre secreto (sale de la clave) ──
   const [camVer, setCamVer] = useState(null);       // id de la máquina que se está mirando
@@ -3578,6 +3611,11 @@ export default function App() {
       .sort((a,b) => b.s - a.s || (Number(a.j.priority||a.j.createdAt) - Number(b.j.priority||b.j.createdAt))).slice(0, 10);
     const asignar = (j) => {
       const t = Date.now(), ini = Number(m.inicio) > 0 && Number(m.inicio) < t ? Number(m.inicio) : t;
+      if (unidades(j) > 1 && !(j.status === "paused" && j.pausaManual)) {   // varias unidades: cuántas van en esta placa
+        setAsignarM(null);
+        setPlaca({ j, ok:(n)=>{ if (j.printer !== pid) updateDoc(doc(db,"jobs",j.id), { printer: pid }); cambiarEstadoJ(j.id, { status:"printing", startedAt: j.startedAt || ini, ...placaCambios(j, n, ini) }, `«${j.fileName}»: ${n} de ${unidades(j)} en la ${nom}`); } });
+        return;
+      }
       if (j.printer !== pid) updateDoc(doc(db,"jobs",j.id), { printer: pid });
       cambiarEstadoJ(j.id, { status:"printing", startedAt: j.startedAt || ini, runStart: ini, remaining: j.status === "paused" ? (Number(j.remaining) || minutosTotales(j)) : minutosTotales(j) }, `«${j.fileName}» imprimiendo en la ${nom}`);
       setAsignarM(null);
@@ -3594,13 +3632,43 @@ export default function App() {
               <button key={j.id} onClick={()=>asignar(j)} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"12px 14px", minHeight:56, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:15, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
-                  <div style={{ fontSize:12, color:C.t3 }}>{[j.clientName, j.status==="paused"?"en pausa":"en cola", j.printer!==pid ? `estaba en ${printers.find(p=>p.id===j.printer)?.name||"otra"}` : null].filter(Boolean).join(" · ")}</div>
+                  <div style={{ fontSize:12, color:C.t3 }}>{[j.clientName, unidades(j)>1&&hechasDe(j)>0 ? `${hechasDe(j)} de ${unidades(j)} hechas` : j.status==="paused"?"en pausa":"en cola", j.printer!==pid ? `estaba en ${printers.find(p=>p.id===j.printer)?.name||"otra"}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <Play size={18} color={C.green} aria-hidden="true" />
               </button>
             ))}
           </div>
           <button onClick={()=>setAsignarM(null)} style={{ width:"100%", marginTop:12, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+        </div>
+      </div>
+    );
+  };
+  const ModalPlaca = () => {
+    if (!placa) return null;
+    const j = placa.j, u = unidades(j), h = hechasDe(j), falta = u - h, n = Math.max(1, Math.min(falta, Number(placaN) || 1));
+    const dur = Number(j.duration) || 0, cerrar = () => setPlaca(null);
+    const rapidas = [...new Set([1, Number(j.porPlaca) || 0, falta].filter(x => x >= 1 && x <= falta))].sort((a,b)=>a-b);
+    const btnPaso = { width:56, height:56, borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg3, color:C.t1, fontSize:26, fontWeight:900, cursor:"pointer" };
+    return (
+      <div onClick={e=>{ if(e.target===e.currentTarget) cerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:75, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="placa-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}` }}>
+          <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}</div>
+          <div id="placa-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1 }}>¿Cuántas van en esta impresión?</div>
+          <div style={{ fontSize:14, color:C.t3, marginTop:6 }}>Pedido de <b style={{ color:C.t1 }}>{u}</b>{h>0 ? <> · ya hechas <b style={{ color:C.t1 }}>{h}</b></> : null} · faltan <b style={{ color:C.orange }}>{falta}</b></div>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, margin:"20px 0 14px" }}>
+            <button aria-label="Una menos" onClick={()=>setPlacaN(Math.max(1, n-1))} style={btnPaso}>−</button>
+            <input type="number" inputMode="numeric" min={1} max={falta} value={placaN} aria-label="Piezas en esta impresión" onChange={e=>setPlacaN(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ placa.ok(n); cerrar(); } }}
+              style={{ width:96, height:64, textAlign:"center", fontSize:34, fontWeight:900, color:C.t1, background:C.bg3, border:`2px solid ${C.orange}`, borderRadius:C.rMd }} />
+            <button aria-label="Una más" onClick={()=>setPlacaN(Math.min(falta, n+1))} style={btnPaso}>+</button>
+          </div>
+          {rapidas.length > 1 && <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:14 }}>
+            {rapidas.map(x => <button key={x} onClick={()=>setPlacaN(x)} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:13, fontWeight:800, cursor:"pointer" }}>{x===falta && x>1 ? `Todas (${x})` : x===Number(j.porPlaca) && x>1 ? `${x} (como la anterior)` : x}</button>)}
+          </div>}
+          <div style={{ fontSize:13, color:C.t3, textAlign:"center", marginBottom:14 }}>
+            {n < falta ? `Cuando termine quedan ${falta-n} y el pedido sigue en cola, no pasa a listo.` : "Cuando termine, el pedido queda listo para entregar."}{dur>0 ? ` Unos ${fmtTime(n*dur)}.` : ""}
+          </div>
+          <button onClick={()=>{ placa.ok(n); cerrar(); }} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}>Imprimir {n} {n===1?"pieza":"piezas"}</button>
+          <button onClick={cerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
         </div>
       </div>
     );
@@ -4155,7 +4223,7 @@ export default function App() {
   };
 
   return (
-    kioskMode ? <>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{VisorCamara()}</> :
+    kioskMode ? <>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{VisorCamara()}</> :
     <div style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
@@ -4811,6 +4879,7 @@ export default function App() {
       {ModalCobro()}
       {ModalFalla()}
       {ModalAsignarM()}
+      {ModalPlaca()}
       {VisorCamara()}
       <datalist id="zonas-lista">{ZONAS.map(z => <option key={z.n} value={z.n} />)}</datalist>
       {nuevoColor && (

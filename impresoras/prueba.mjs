@@ -19,6 +19,14 @@ const job = { status: "printing", duration: 120, quantity: 1, remaining: 120, ru
 assert.equal(cierreDe(job, { estado: "terminada", antes: "imprimiendo" }, ahora).status, "done");
 assert.equal(cierreDe({ ...job, quantity: 4, remaining: 480 }, { estado: "terminada", antes: "imprimiendo" }, ahora).status, "paused", "tanda");
 assert.equal(cierreDe(job, { estado: "terminada", antes: null, inicio: ahora - 10 * 3600000 }, ahora), null, "impresión vieja no cierra");
+// Por tandas: 20 medalleros, 1 por placa → suma 1 y queda en pausa; la última placa lo deja listo
+const fin = { estado: "terminada", antes: "imprimiendo" };
+const t20 = cierreDe({ ...job, quantity: 20, porPlaca: 1, duration: 60 }, fin, ahora);
+assert.equal(t20.status, "paused", "20 unidades, salió 1: no está listo"); assert.equal(t20.hechas, 1); assert.equal(t20.remaining, 19 * 60);
+const t20b = cierreDe({ ...job, quantity: 20, porPlaca: 4, hechas: 16, duration: 60 }, fin, ahora);
+assert.equal(t20b.status, "done", "con la última placa queda listo"); assert.equal(t20b.hechas, 20);
+assert.equal(cierreDe({ ...job, quantity: 20, porPlaca: 6, hechas: 16 }, fin, ahora).hechas, 20, "no pasa del total");
+assert.equal(cierreDe({ ...job, quantity: 20, duration: 0, remaining: 0 }, fin, ahora).status, "paused", "viejo sin tiempo cargado: no se da por listo");
 assert.equal(cierreDe(job, { estado: "terminada", antes: null, inicio: ahora - 80 * 60000 }, ahora).status, "done");
 
 assert.equal(gramosDe(1000, "PLA"), 3);   // 1 m de PLA 1,75 ≈ 3 g
