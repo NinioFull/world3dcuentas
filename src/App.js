@@ -197,7 +197,6 @@ const haceDias = (ts) => { const d = Math.floor((Date.now() - Number(ts)) / DIA)
 const fmtMoney = (n) => `Bs. ${Number(n||0).toFixed(2)}`;
 const startOfDay = (d=new Date()) => { const x=new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
 const startOfMonth = (d=new Date()) => new Date(d.getFullYear(),d.getMonth(),1).getTime();
-const monthLabel = (d) => d.toLocaleDateString("es-ES",{month:"short",year:"2-digit"});
 const initials = (n) => n.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("");
 const todayMidnight = () => { const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
 
@@ -471,6 +470,7 @@ export default function App() {
   const [gruposCerrados, setGruposCerrados] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem("w3d-grupos-cerrados")||"[]")); } catch (e) { return new Set(); } });
   const alternarTarjeta = (id) => setAbiertas(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const [statPeriod, setStatPeriod] = useState("month");
+  const [graf, setGraf] = useState({ p:"month", o:0, sel:null, m:"vendido" }); // gráfica de ingresos: período, cuántos para atrás, barra elegida, vendido/cobrado
   const [matCosts, setMatCosts] = useState({});
   const [operacion, setOperacion] = useState(OP0);
   const [recontactos, setRecontactos] = useState({});
@@ -1194,8 +1194,6 @@ export default function App() {
   const filtered = jobs.filter(j=>(fPrinter==="all"||j.printer===fPrinter)&&(fStatus==="all"||(fStatus==="design"?j.jobType==="design":j.status===fStatus))).sort((a,b)=>a.status==="pending"&&b.status==="pending"?(a.priority??a.createdAt??0)-(b.priority??b.createdAt??0):0);
   const pActive  = (pid) => jobs.find(j=>j.printer===pid&&j.status==="printing");
   const pPend    = (pid) => jobs.filter(j=>j.printer===pid&&j.status==="pending").length;
-  const last6 = Array.from({length:6},(_,i)=>{ const hoy=new Date(); const d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1); const ms=startOfMonth(d),me=startOfMonth(new Date(d.getFullYear(),d.getMonth()+1,1)),mj=jobs.filter(j=>j.price&&(j.createdAt||0)>=ms&&(j.createdAt||0)<me); return {label:monthLabel(d),jobs:mj.length,rev:mj.reduce((s,j)=>s+Number(j.price),0)}; }).reverse();
-  const maxRev = Math.max(...last6.map(m=>m.rev),1);
   // ── Cobrado: la plata que entró de verdad ──
   // El adelanto se cuenta el día que se tomó el pedido; el saldo (precio − adelanto), el día que se entregó.
   const cobradoEntre = (desde, hasta = Infinity) => jobs.reduce((s,j) => {
@@ -2722,6 +2720,104 @@ export default function App() {
     );
   };
 
+  // ─── GRÁFICA DE INGRESOS (Stats) ─────────────────────────────────────────
+  // Día por hora, semana y mes por día, año por mes. Flechas para ir a períodos anteriores;
+  // tocar una barra muestra el detalle y deja abrir ese mes o ese día.
+  const MESES_G = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const MESES_L = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  const DIAS_G = ["Lu","Ma","Mi","Ju","Vi","Sá","Do"];
+  const DIAS_L = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+  const rangoGraf = (p, o) => {
+    const n = new Date(), dsem = (d) => DIAS_L[(d.getDay()+6)%7];
+    if (p === "day") {
+      const a = new Date(n.getFullYear(), n.getMonth(), n.getDate()-o);
+      return { cortes: Array.from({length:25}, (_,h) => new Date(a.getFullYear(), a.getMonth(), a.getDate(), h).getTime()),
+        etiq: (i) => i%3===0 ? `${i}h` : "", largo: (i) => `${i}:00 a ${i+1}:00`,
+        nombre: o===0 ? "Hoy" : o===1 ? "Ayer" : `${dsem(a)} ${a.getDate()} ${MESES_G[a.getMonth()]}${a.getFullYear()!==n.getFullYear()?" "+a.getFullYear():""}` };
+    }
+    if (p === "week") {
+      const l = new Date(n.getFullYear(), n.getMonth(), n.getDate()-((n.getDay()+6)%7)-7*o);
+      return { cortes: Array.from({length:8}, (_,i) => new Date(l.getFullYear(), l.getMonth(), l.getDate()+i).getTime()),
+        etiq: (i) => DIAS_G[i], largo: (i) => { const d = new Date(l.getFullYear(), l.getMonth(), l.getDate()+i); return `${dsem(d)} ${d.getDate()} ${MESES_G[d.getMonth()]}`; },
+        nombre: o===0 ? "Esta semana" : o===1 ? "Semana pasada" : `Semana del ${l.getDate()} ${MESES_G[l.getMonth()]}`, abrir: (i) => ({ p:"day", d:new Date(l.getFullYear(), l.getMonth(), l.getDate()+i) }) };
+    }
+    if (p === "month") {
+      const a = new Date(n.getFullYear(), n.getMonth()-o, 1), dias = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate();
+      return { cortes: Array.from({length:dias+1}, (_,i) => new Date(a.getFullYear(), a.getMonth(), i+1).getTime()),
+        etiq: (i) => (i===0 || (i+1)%5===0) ? String(i+1) : "", largo: (i) => { const d = new Date(a.getFullYear(), a.getMonth(), i+1); return `${dsem(d)} ${i+1} ${MESES_G[a.getMonth()]}`; },
+        nombre: `${MESES_L[a.getMonth()]} ${a.getFullYear()}`, abrir: (i) => ({ p:"day", d:new Date(a.getFullYear(), a.getMonth(), i+1) }) };
+    }
+    const y = n.getFullYear()-o;
+    return { cortes: Array.from({length:13}, (_,i) => new Date(y, i, 1).getTime()),
+      etiq: (i) => MESES_G[i], largo: (i) => `${MESES_L[i]} ${y}`, nombre: String(y), abrir: (i) => ({ p:"month", o:(n.getFullYear()-y)*12 + n.getMonth() - i }) };
+  };
+  const valoresGraf = (cortes, m) => cortes.slice(0,-1).map((a,i) => {
+    const b = cortes[i+1];
+    if (m === "cobrado") return { v: cobradoEntre(a,b), n: jobs.filter(j => j.price && (j.createdAt||0)>=a && (j.createdAt||0)<b).length };
+    const js = jobs.filter(j => j.price && (j.createdAt||0)>=a && (j.createdAt||0)<b);
+    return { v: js.reduce((t,j) => t + (Number(j.price)||0), 0), n: js.length };
+  });
+  const GraficaIngresos = () => {
+    const { p, o, sel, m } = graf, r = rangoGraf(p, o), vals = valoresGraf(r.cortes, m);
+    const total = vals.reduce((t,x) => t+x.v, 0), pedidosT = vals.reduce((t,x) => t+x.n, 0);
+    const antes = valoresGraf(rangoGraf(p, o+1).cortes, m).reduce((t,x) => t+x.v, 0);
+    const cambio = antes > 0 ? Math.round((total-antes)/antes*100) : null;
+    const max = Math.max(...vals.map(x => x.v), 1), ahora = Date.now(), alto = 150;
+    const ir = (cambios) => setGraf(g => ({ ...g, sel:null, ...cambios }));
+    const abrir = (i) => { const d = r.abrir && r.abrir(i); if (!d) return; if (d.d) ir({ p:"day", o: Math.round((startOfDay() - d.d.getTime())/864e5) }); else ir({ p:d.p, o:d.o }); };
+    const pill = (activo) => ({ padding:"7px 12px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:12, fontWeight:800, background: activo?C.orange:"transparent", color: activo?"#191513":C.t3 });
+    const flecha = (dis) => ({ width:36, height:36, borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, color: dis?C.t4:C.t1, fontSize:18, fontWeight:900, cursor: dis?"default":"pointer", opacity: dis?.4:1 });
+    const xs = vals[sel];
+    return (
+      <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 18px 14px", marginBottom:16 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, flexWrap:"wrap", marginBottom:12 }}>
+          <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.9 }}>Gráfica de ingresos</div>
+          <div style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
+            {[["vendido","Vendido"],["cobrado","Cobrado"]].map(([k,l]) => <button key={k} onClick={()=>ir({ m:k })} style={pill(m===k)}>{l}</button>)}
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:4, background:C.bg3, borderRadius:C.rMd, padding:4, marginBottom:14 }}>
+          {[["day","Día"],["week","Semana"],["month","Mes"],["year","Año"]].map(([k,l]) => <button key={k} onClick={()=>ir({ p:k, o:0 })} style={{ ...pill(p===k), flex:1, borderRadius:C.rSm }}>{l}</button>)}
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
+          <button aria-label="Período anterior" onClick={()=>ir({ o:o+1 })} style={flecha(false)}>‹</button>
+          <div style={{ flex:1, minWidth:0, textAlign:"center" }}>
+            <div style={{ fontSize:13, color:C.t3, fontWeight:700, textTransform: p==="day"&&o>1?"capitalize":undefined }}>{r.nombre}</div>
+            <div style={{ fontSize:28, fontWeight:900, color:C.t1, letterSpacing:-.5, lineHeight:1.15 }}>{fmtMoney(total)}</div>
+            <div style={{ fontSize:12, color:C.t3, marginTop:2 }}>
+              {pedidosT} pedido{pedidosT!==1?"s":""}
+              {cambio!==null && <> · <b style={{ color: cambio>=0?C.green:C.red }}>{cambio>=0?"▲":"▼"} {Math.abs(cambio)}%</b> vs. el anterior</>}
+            </div>
+          </div>
+          <button aria-label="Período siguiente" disabled={o===0} onClick={()=>o>0&&ir({ o:o-1 })} style={flecha(o===0)}>›</button>
+        </div>
+        <div style={{ position:"relative", height:alto+20, marginTop:22 }}>
+          <div style={{ position:"absolute", left:0, right:0, top:0, borderTop:`1px dashed ${C.bg5}` }} />
+          <div style={{ position:"absolute", right:0, top:-16, fontSize:11, color:C.t4 }}>{max>1?`máx. ${fmtMoney(max)}`:""}</div>
+          <div style={{ position:"absolute", left:0, right:0, bottom:20, borderTop:`1px solid ${C.bg5}` }} />
+          <div role="list" style={{ position:"absolute", inset:"0 0 0 0", display:"flex", alignItems:"flex-end", gap: vals.length>20?2:vals.length>10?4:8 }}>
+            {vals.map((x,i) => {
+              const futuro = r.cortes[i] > ahora, h = x.v>0 ? Math.max(4, x.v/max*alto) : 2, elegida = sel===i;
+              return (
+                <div key={i} role="listitem" onClick={()=>!futuro&&setGraf(g=>({ ...g, sel: g.sel===i?null:i }))} title={`${r.largo(i)}: ${fmtMoney(x.v)}`}
+                  style={{ flex:1, minWidth:0, height:"100%", display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center", cursor: futuro?"default":"pointer" }}>
+                  <div style={{ width:"100%", maxWidth:44, height:h, borderRadius:"4px 4px 0 0", background: x.v>0 ? `linear-gradient(180deg,${C.orange},${C.orangeD})` : C.bg5, opacity: futuro ? .25 : sel===null||elegida ? 1 : .45, outline: elegida?`2px solid ${C.yellow}`:"none", outlineOffset:1 }} />
+                  <div style={{ height:20, lineHeight:"20px", fontSize:11, color: elegida?C.t1:C.t3, fontWeight: elegida?800:500, whiteSpace:"nowrap" }}>{r.etiq(i)}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div style={{ minHeight:40, marginTop:8, display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, background: xs?C.bg3:"transparent", borderRadius:C.rSm, padding: xs?"8px 12px":"8px 0" }}>
+          {xs ? <>
+            <div style={{ fontSize:13, color:C.t2 }}><b style={{ color:C.t1, textTransform:"capitalize" }}>{r.largo(sel)}</b> · <b style={{ color:C.orange }}>{fmtMoney(xs.v)}</b> · {xs.n} pedido{xs.n!==1?"s":""}</div>
+            {r.abrir && <button onClick={()=>abrir(sel)} style={{ minHeight:32, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer", whiteSpace:"nowrap" }}>Ver {p==="year"?"el mes":"el día"} ›</button>}
+          </> : <div style={{ fontSize:12, color:C.t4 }}>{m==="vendido" ? "Vendido: precio de los pedidos tomados en cada momento." : "Cobrado: adelantos el día del pedido y saldos el día que se cobraron."} Tocá una barra para ver el detalle.</div>}
+        </div>
+      </div>
+    );
+  };
+
   // ─── STATS VIEW ───────────────────────────────────────────────────────────
   const StatsView = () => {
     return (
@@ -2754,6 +2850,7 @@ export default function App() {
           </div>
         ))}
       </div>
+      {GraficaIngresos()}
       {periodByPrinter.length>0 && showDetail && (
         <>
           {SectionLabel({color:C.t3, children:<>Por impresora — {periodLabels[statPeriod]}</>})}
@@ -2850,18 +2947,6 @@ export default function App() {
           </div>
         </div>
       )}
-      {SectionLabel({color:C.t3, children:<>Ingresos últimos 6 meses</>})}
-      <div style={{ background:C.bg2, borderRadius:C.r, padding:"16px 14px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
-        <div style={{ display:"flex", alignItems:"flex-end", gap:8, height:110 }}>
-          {last6.map((m,i)=>(
-            <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:4 }}>
-              <div style={{ fontSize:12, color:C.t3, fontWeight:600 }}>{m.rev>0?m.rev.toFixed(0):""}</div>
-              <div style={{ width:"100%", background:`linear-gradient(180deg,${C.orange},${C.orangeD})`, borderRadius:"5px 5px 0 0", height:`${Math.max(4,(m.rev/maxRev)*88)}px`, opacity:i===5?1:0.2+i*.15 }} />
-              <div style={{ fontSize:12, color:i===5?C.t1:C.t3, fontWeight:i===5?800:400 }}>{m.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
       </>}
     </>
     }
