@@ -27,6 +27,11 @@ const t20b = cierreDe({ ...job, quantity: 20, porPlaca: 4, hechas: 16, duration:
 assert.equal(t20b.status, "done", "con la última placa queda listo"); assert.equal(t20b.hechas, 20);
 assert.equal(cierreDe({ ...job, quantity: 20, porPlaca: 6, hechas: 16 }, fin, ahora).hechas, 20, "no pasa del total");
 assert.equal(cierreDe({ ...job, quantity: 20, duration: 0, remaining: 0 }, fin, ahora).status, "paused", "viejo sin tiempo cargado: no se da por listo");
+// Un producto de 2 partes (porta audífonos): sale la primera parte → sigue en cola; con la segunda, listo
+const pa = cierreDe({ ...job, quantity: 1, partes: 2, porPlaca: 1, duration: 120 }, fin, ahora);
+assert.equal(pa.status, "paused", "falta la otra parte"); assert.equal(pa.hechas, 1); assert.equal(pa.remaining, 60);
+assert.equal(cierreDe({ ...job, quantity: 1, partes: 2, porPlaca: 1, hechas: 1, duration: 120 }, fin, ahora).status, "done");
+assert.equal(cierreDe({ ...job, quantity: 1, partes: 2, porPlaca: 2, duration: 120 }, fin, ahora).status, "done", "las 2 partes en la misma placa");
 assert.equal(cierreDe(job, { estado: "terminada", antes: null, inicio: ahora - 80 * 60000 }, ahora).status, "done");
 
 assert.equal(gramosDe(1000, "PLA"), 3);   // 1 m de PLA 1,75 ≈ 3 g
