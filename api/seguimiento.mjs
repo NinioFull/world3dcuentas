@@ -49,6 +49,10 @@ async function armar(jobs) {
   const items = jobs.map((j) => {
     const etapa = ETAPA[j.status] || "recibido", it = { nombre: j.fileName || "Pedido", cant: Math.max(1, Number(j.quantity) || 1), etapa };
     if (j.color) it.color = j.color;
+    if (j.status === "paused") {   // entre tandas o pausa: se sigue mostrando cuántas van listas, nunca "en pausa"
+      const partes = Math.max(1, Number(j.partes) || 1), u = Math.max(1, Number(j.quantity) || 1) * partes, hechas = Math.min(u, Number(j.hechas) || 0);
+      if (u > 1 && hechas > 0) { it.hechas = hechas; if (partes > 1) it.piezas = u; it.progreso = Math.max(1, Math.min(99, Math.round(hechas / u * 100))); }
+    }
     if (j.status === "printing") {
       const m = vivo(j.printer);
       const partes = Math.max(1, Number(j.partes) || 1), u = Math.max(1, Number(j.quantity) || 1) * partes, porPlaca = Number(j.porPlaca) || 0, hechas = Math.min(u, Number(j.hechas) || 0);
@@ -56,20 +60,20 @@ async function armar(jobs) {
       if (u > 1 && porPlaca > 0) {   // por tandas: avance del pedido entero (las ya hechas + lo que va de esta placa)
         let placa = 0;
         if (j.status === "printing") {
-          if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { placa = m.progreso / 100; it.pausa = m.estado === "pausada"; }
+          if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { placa = m.progreso / 100; }
           else if (Number(j.duration) > 0 && j.runStart) placa = 1 - Math.max(0, Number(j.remaining || 0) - Math.floor((Date.now() - Number(j.runStart)) / 60000)) / Math.max(1, porPlaca * Number(j.duration) / partes);
         }
         it.progreso = Math.max(0, Math.min(99, Math.round((hechas + porPlaca * Math.max(0, Math.min(1, placa))) / u * 100)));
-      } else if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { it.progreso = Math.round(m.progreso); it.pausa = m.estado === "pausada"; }
+      } else if (m && ["imprimiendo", "preparando", "pausada"].includes(m.estado) && m.progreso != null) { it.progreso = Math.round(m.progreso); }
       else if (Number(j.duration) > 0 && j.runStart) {   // sin puente: avance estimado por tiempo
         const total = Number(j.duration) * it.cant, resta = Math.max(0, Number(j.remaining || 0) - Math.floor((Date.now() - Number(j.runStart)) / 60000));
         it.progreso = Math.max(0, Math.min(99, Math.round((1 - resta / Math.max(1, total)) * 100)));
       }
     }
-    if (j.status === "paused") it.pausa = true;
     return it;
   });
-  const etapa = ORDEN[Math.min(...items.map((i) => ORDEN.indexOf(i.etapa)))];
+  const idx = items.map((i) => ORDEN.indexOf(i.etapa)), menor = Math.min(...idx);
+  const etapa = menor === 0 && idx.some((x) => x > 0) ? "en produccion" : ORDEN[menor];
   const momentos = (campo) => jobs.map((j) => Number(j[campo]) || 0).filter(Boolean);
   const cuando = {
     recibido: Math.min(...momentos("createdAt")) || null,
