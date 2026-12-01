@@ -80,11 +80,15 @@ async function armar(jobs) {
   // Lo mismo que "Por cobrar" en el Manager: precio menos adelanto; entregado sin deuda = pagado
   const total = jobs.reduce((t, j) => t + (Number(j.price) || 0), 0);
   const porCobrar = jobs.reduce((t, j) => { const saldo = Math.max(0, (Number(j.price) || 0) - (Number(j.deposit) || 0)); return t + (j.status === "shipped" ? (j.debe ? saldo : 0) : saldo); }, 0);
-  // Tarjeta de sellos, premio: 10% en el pedido 8 (la cuenta el Manager en sellosPrevios: pedidos entregados de Bs 30+ antes de este)
+  // Tarjeta de sellos, premio: 10% en el pedido 8 (la cuenta el Manager en sellosPrevios: pedidos pagados de Bs 30+ antes de este)
   const previos = Math.max(-1, ...jobs.map((j) => (Number.isFinite(Number(j.sellosPrevios)) && j.sellosPrevios !== null ? Number(j.sellosPrevios) : -1)));
   const totalLleno = jobs.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);
+  // Este pedido suma su sello apenas está pagado (adelanto o entregado sin deuda), si es desde el inicio de la tarjeta
+  const SELLOS_DESDE = 1796140800000;   // 1/12/2026 12:00 (La Paz)
+  const pagado = jobs.some((j) => Number(j.deposit) > 0) || jobs.every((j) => j.status === "shipped" && !j.debe);
+  const desdeInicio = Math.min(...jobs.map((j) => Number(j.createdAt) || 0)) >= SELLOS_DESDE;
   const sellos = previos < 0 ? null : {
-    n: previos + (etapa === "entregado" && totalLleno >= 30 ? 1 : 0), total: 8, minimo: 30, pct: 10,
+    n: previos + (desdeInicio && pagado && totalLleno >= 30 ? 1 : 0), total: 8, minimo: 30, pct: 10,
     esteConPremio: previos % 8 === 7, aplicado: jobs.some((j) => Number(j.descSellos) > 0),
     descuento: Math.round(jobs.reduce((t, j) => t + (Number(j.descSellos) || 0), 0) * 100) / 100 || null,
   };

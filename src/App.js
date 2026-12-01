@@ -1280,15 +1280,17 @@ export default function App() {
   });
   const clients = Object.values(clientMap).map(c=>({...c,totalJobs:c.jobs.length,totalRevenue:c.jobs.filter(j=>j.price).reduce((s,j)=>s+Number(j.price),0),completed:c.jobs.filter(j=>j.status==="shipped").length,active:c.jobs.filter(j=>["pending","printing","paused"].includes(j.status)).length,lastJob:Math.max(...c.jobs.map(j=>j.createdAt||0))})).sort((a,b)=>b.lastJob-a.lastJob);
 
-  // ── Tarjeta de sellos: cada pedido entregado de Bs 30 o más suma un sello; el 8º tiene 10% de descuento ──
-  const SELLOS = { total: 8, minimo: 30, pct: 10 };
+  // ── Tarjeta de sellos: desde el 1/12/2026 12:00, cada pedido pagado (aunque sea el adelanto) de Bs 30 o más suma un sello; el 8º tiene 10% de descuento ──
+  const SELLOS = { total: 8, minimo: 30, pct: 10, desde: 1796140800000 };
   const pedidosDe = (lista) => { const m = {}; lista.forEach(j => { const k = j.orderId || j.id; (m[k] = m[k] || []).push(j); }); return Object.values(m); };
-  const entregado = (ped) => ped.every(j => j.status === "shipped");
+  // Pagado: dio un adelanto, o se entregó sin quedar debiendo. Los pedidos anteriores al inicio de la tarjeta no cuentan.
+  const pagado = (ped) => ped.some(j => Number(j.deposit) > 0) || ped.every(j => j.status === "shipped" && !j.debe);
+  const desdeInicio = (ped) => Math.min(...ped.map(j => Number(j.createdAt) || 0)) >= SELLOS.desde;
   const totalPed = (ped) => ped.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);   // el descuento no le quita el sello
   // Sellos de un cliente sin contar el pedido "excluir" (el que está en curso)
   const sellosDeCliente = (clave, excluir) => {
     const c = clave && clientMap[clave]; if (!c) return 0;
-    return pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => (ped[0].orderId || ped[0].id) !== excluir && entregado(ped) && totalPed(ped) >= SELLOS.minimo).length;
+    return pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => (ped[0].orderId || ped[0].id) !== excluir && desdeInicio(ped) && pagado(ped) && totalPed(ped) >= SELLOS.minimo).length;
   };
   const sellosDeJob = (j) => {
     const k = j.orderId || j.id, n = sellosDeCliente(claveCliente(j), k), grupo = j.orderId ? jobs.filter(x => x.orderId === j.orderId) : [j];
