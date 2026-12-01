@@ -1280,8 +1280,8 @@ export default function App() {
   });
   const clients = Object.values(clientMap).map(c=>({...c,totalJobs:c.jobs.length,totalRevenue:c.jobs.filter(j=>j.price).reduce((s,j)=>s+Number(j.price),0),completed:c.jobs.filter(j=>j.status==="shipped").length,active:c.jobs.filter(j=>["pending","printing","paused"].includes(j.status)).length,lastJob:Math.max(...c.jobs.map(j=>j.createdAt||0))})).sort((a,b)=>b.lastJob-a.lastJob);
 
-  // ── Tarjeta de sellos: cada pedido entregado de Bs 30 o más suma un sello; el 8º tiene Bs 20 de descuento ──
-  const SELLOS = { total: 8, minimo: 30, premio: 20 };
+  // ── Tarjeta de sellos: cada pedido entregado de Bs 30 o más suma un sello; el 8º tiene 10% de descuento ──
+  const SELLOS = { total: 8, minimo: 30, pct: 10 };
   const pedidosDe = (lista) => { const m = {}; lista.forEach(j => { const k = j.orderId || j.id; (m[k] = m[k] || []).push(j); }); return Object.values(m); };
   const entregado = (ped) => ped.every(j => j.status === "shipped");
   const totalPed = (ped) => ped.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);   // el descuento no le quita el sello
@@ -1297,9 +1297,13 @@ export default function App() {
   };
   const aplicarSellos = async (j) => {
     const s = sellosDeJob(j); if (!s.premio || s.aplicado) return;
-    const primero = s.grupo.find(x => Number(x.price) >= SELLOS.premio) || s.grupo[0];
-    await updateDoc(doc(db,"jobs",primero.id), { descSellos: SELLOS.premio, price: String(Math.max(0, (Number(primero.price) || 0) - SELLOS.premio)) });
-    toast_(`Tarjeta completa: Bs ${SELLOS.premio} de descuento aplicados`);
+    // 10% del total del pedido (todos sus productos), redondeado; se descuenta del producto más caro
+    const totalGrupo = s.grupo.reduce((t, x) => t + (Number(x.price) || 0), 0);
+    const desc = Math.round(totalGrupo * SELLOS.pct / 100 * 100) / 100; if (!(desc > 0)) return;
+    const primero = s.grupo.reduce((a, x) => (Number(x.price) || 0) > (Number(a.price) || 0) ? x : a, s.grupo[0]);
+    const aplicar = Math.min(desc, Number(primero.price) || 0);
+    await updateDoc(doc(db,"jobs",primero.id), { descSellos: aplicar, price: String(Math.round(((Number(primero.price) || 0) - aplicar) * 100) / 100) });
+    toast_(`Tarjeta completa: ${SELLOS.pct}% de descuento (Bs ${aplicar}) aplicado`);
   };
   const quitarSellos = async (j) => {
     const x = sellosDeJob(j).grupo.find(y => Number(y.descSellos) > 0); if (!x) return;
@@ -1676,8 +1680,8 @@ export default function App() {
                     <div style={{ fontSize:12, color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:4 }}>Tarjeta de sellos</div>
                     <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
                       <PuntosSellos n={sl.n} chico />
-                      {sl.premio && !sl.aplicado && <button onClick={()=>aplicarSellos(job)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>🎁 Aplicar Bs {SELLOS.premio}</button>}
-                      {sl.aplicado && <span style={{ fontSize:12, color:C.green, fontWeight:800 }}>−Bs {SELLOS.premio} aplicado <button onClick={()=>quitarSellos(job)} style={{ background:"none", border:"none", color:C.t3, fontSize:12, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></span>}
+                      {sl.premio && !sl.aplicado && <button onClick={()=>aplicarSellos(job)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>🎁 Aplicar {SELLOS.pct}%</button>}
+                      {sl.aplicado && <span style={{ fontSize:12, color:C.green, fontWeight:800 }}>−Bs {sl.grupo.reduce((t, x) => t + (Number(x.descSellos) || 0), 0)} ({SELLOS.pct}%) aplicado <button onClick={()=>quitarSellos(job)} style={{ background:"none", border:"none", color:C.t3, fontSize:12, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></span>}
                       {!sl.premio && !sl.aplicado && <span style={{ fontSize:12, color:C.t3 }}>{sl.enTarjeta} de {SELLOS.total}</span>}
                     </div>
                   </div>
