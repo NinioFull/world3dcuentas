@@ -1286,11 +1286,18 @@ export default function App() {
   // Pagado: dio un adelanto, o se entregó sin quedar debiendo. Los pedidos anteriores al inicio de la tarjeta no cuentan.
   const pagado = (ped) => ped.some(j => Number(j.deposit) > 0) || ped.every(j => j.status === "shipped" && !j.debe);
   const desdeInicio = (ped) => Math.min(...ped.map(j => Number(j.createdAt) || 0)) >= SELLOS.desde;
+  // Pedidos de antes del inicio que se le pueden regalar como sellos a un cliente (botón en su ficha)
+  const anterioresDe = (c) => pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => !desdeInicio(ped) && pagado(ped) && totalPed(ped) >= SELLOS.minimo);
+  const contarAnteriores = async (c, si) => {
+    const peds = anterioresDe(c); if (!peds.length) return;
+    await Promise.all(peds.flat().map(j => updateDoc(doc(db,"jobs",j.id), { selloAnterior: si ? true : null })));
+    toast_(si ? `${peds.length} pedido${peds.length>1?"s":""} anterior${peds.length>1?"es":""} sumado${peds.length>1?"s":""} a la tarjeta` : "Pedidos anteriores quitados de la tarjeta");
+  };
   const totalPed = (ped) => ped.reduce((t, j) => t + (Number(j.price) || 0) + (Number(j.descSellos) || 0), 0);   // el descuento no le quita el sello
   // Sellos de un cliente sin contar el pedido "excluir" (el que está en curso)
   const sellosDeCliente = (clave, excluir) => {
     const c = clave && clientMap[clave]; if (!c) return 0;
-    return pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => (ped[0].orderId || ped[0].id) !== excluir && desdeInicio(ped) && pagado(ped) && totalPed(ped) >= SELLOS.minimo).length;
+    return pedidosDe(c.jobs.filter(j => j.jobType !== "design" || Number(j.price) > 0)).filter(ped => (ped[0].orderId || ped[0].id) !== excluir && (desdeInicio(ped) || ped.some(j => j.selloAnterior)) && pagado(ped) && totalPed(ped) >= SELLOS.minimo).length;
   };
   const sellosDeJob = (j) => {
     const k = j.orderId || j.id, n = sellosDeCliente(claveCliente(j), k), grupo = j.orderId ? jobs.filter(x => x.orderId === j.orderId) : [j];
@@ -2664,6 +2671,9 @@ export default function App() {
                 </div>
               ))}
             </div>
+            {(()=>{ const ant = anterioresDe(c); if (!ant.length) return null; const ya = ant.every(p => p.some(j => j.selloAnterior)); return ya
+              ? <div style={{ fontSize:13, color:C.t3, marginBottom:14 }}>🎁 La tarjeta incluye sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""}. <button onClick={()=>contarAnteriores(c,false)} style={{ background:"none", border:"none", color:C.t3, fontSize:13, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></div>
+              : <button onClick={()=>contarAnteriores(c,true)} style={{ width:"100%", minHeight:40, marginBottom:14, background:C.bg3, color:C.orange, border:`1px dashed ${C.orange}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer" }}>🎁 Contar sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""} en la tarjeta de sellos</button>; })()}
             {favoritos.length>0 && <div style={{ fontSize:13, color:C.t2, marginBottom:14 }}><b style={{ color:C.t3 }}>Lo que más pide:</b> {favoritos.map(([n,k])=>`${n} ×${k}`).join(" · ")}</div>}
             <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
               <button onClick={nuevoPedido} style={{ flex:1, minWidth:150, display:"flex", alignItems:"center", justifyContent:"center", gap:8, minHeight:46, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}><Plus size={18} aria-hidden="true" />Nuevo pedido</button>
