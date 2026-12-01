@@ -150,6 +150,11 @@ Las consultas solo leen. El código está en `api/alexa.mjs` (endpoint) y `alexa
 
 Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado, firma SHA-256 y hora) y con el Skill ID de `ALEXA_SKILL_ID`. La clave de Firebase queda solo en Vercel.
 
+## Gráfica de ingresos
+- En **Stats › Estadísticas** hay una gráfica de ingresos: **Día** (por hora), **Semana** y **Mes** (por día) y **Año** (por mes).
+- **Vendido** suma el precio de los pedidos tomados; **Cobrado**, la plata que entró (adelantos el día del pedido y saldos el día que se cobraron).
+- Con ‹ › vas a períodos anteriores y ves cuánto subió o bajó contra el anterior. Tocando una barra ves el detalle y podés abrir ese mes o ese día.
+
 ## Zonas de clientes
 - Cada pedido tiene un campo **Zona o ciudad** (con sugerencias: Equipetrol, Norte, Plan 3000, Urubó, Montero, Cochabamba…). Si el cliente ya compró antes, se completa solo.
 - Los pedidos de la web toman la zona de la dirección de entrega o del texto de recepción («Envío a Montero», «calle Diego López» → Oeste).
