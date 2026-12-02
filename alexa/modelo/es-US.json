@@ -373,42 +373,29 @@
           "name": "HechasIntent",
           "slots": [
             {
-              "name": "cantidad",
-              "type": "AMAZON.NUMBER"
-            },
-            {
-              "name": "cliente",
-              "type": "AMAZON.Person"
-            },
-            {
               "name": "busqueda",
               "type": "AMAZON.SearchQuery"
             }
           ],
           "samples": [
-            "van {cantidad} de {busqueda}",
-            "van {cantidad} del {busqueda}",
-            "ya van {cantidad} de {busqueda}",
-            "ya van {cantidad} del {busqueda}",
-            "llevo {cantidad} de {busqueda}",
-            "llevamos {cantidad} de {busqueda}",
-            "ya hay {cantidad} de {busqueda}",
-            "hay {cantidad} hechas de {busqueda}",
-            "anota {cantidad} hechas de {busqueda}",
-            "anote {cantidad} hechas de {busqueda}",
-            "que anote {cantidad} hechas de {busqueda}",
-            "anota que van {cantidad} de {busqueda}",
-            "anote que van {cantidad} de {busqueda}",
-            "marca {cantidad} hechas de {busqueda}",
-            "marque {cantidad} hechas de {busqueda}",
-            "van {cantidad} hechas de {busqueda}",
-            "terminé {cantidad} de {busqueda}",
-            "ya terminé {cantidad} de {busqueda}",
-            "salieron {cantidad} de {busqueda}",
-            "ya salieron {cantidad} de {busqueda}",
-            "van {cantidad} de lo de {cliente}",
-            "llevo {cantidad} de lo de {cliente}",
-            "anota {cantidad} hechas de lo de {cliente}"
+            "van {busqueda}",
+            "ya van {busqueda}",
+            "llevo {busqueda}",
+            "llevamos {busqueda}",
+            "ya llevo {busqueda}",
+            "ya hay {busqueda}",
+            "salieron {busqueda}",
+            "ya salieron {busqueda}",
+            "anota que van {busqueda}",
+            "anote que van {busqueda}",
+            "que anote que van {busqueda}",
+            "anota que llevo {busqueda}",
+            "anote que llevo {busqueda}",
+            "anota hechas {busqueda}",
+            "anote hechas {busqueda}",
+            "marca hechas {busqueda}",
+            "marque hechas {busqueda}",
+            "terminé {busqueda} piezas"
           ]
         },
         {

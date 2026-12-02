@@ -164,6 +164,31 @@ function preguntaCual(c, printers) {
   }).join(". ") + (c.length > 4 ? ". Hay más; si no está, decí el nombre." : ".");
 }
 
+// "cuarenta y cinco del bore" / "45 hechas de lo de mario" → { n: 45, resto: "bore" | "lo de mario" }
+const UNIDADES = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15,
+  dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25,
+  veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100,
+  doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600,
+  setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900, mil: 1000 };
+export function cantidadYResto(texto) {
+  const w = normal(texto).split(" ").filter(Boolean);
+  let i = 0, n = null;
+  if (/^\d+$/.test(w[0] || "")) { n = Number(w[0]); i = 1; }
+  else {
+    let total = 0, vio = false;
+    while (i < w.length && (w[i] in UNIDADES || (vio && w[i] === "y" && w[i + 1] in UNIDADES))) {
+      if (w[i] === "y") { i++; continue; }
+      const v = UNIDADES[w[i]];
+      total = v === 1000 ? (total || 1) * 1000 : total + v; vio = true; i++;
+    }
+    if (vio) n = total;
+  }
+  if (n == null) return { n: null, resto: texto };
+  while (["hechas", "hechos", "piezas", "unidades", "listas", "listos", "ya"].includes(w[i])) i++;
+  if (["de", "del"].includes(w[i])) i++;
+  return { n, resto: w.slice(i).join(" ") };
+}
+
 export function confirmar(tipo, js, printers, ahora = Date.now(), n) {
   const j = js[0], p = printers.find((x) => x.id === j.printer), enImp = p ? ` en la ${nombreImp(p)}` : "";
   const accion = { tipo, trabajos: js.map(foto), ...(tipo === "hechas" ? { n: num(n) } : {}) };

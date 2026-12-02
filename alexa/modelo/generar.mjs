@@ -59,12 +59,10 @@ const intents = [
     "marca como listo para envío lo de {cliente}", "marque como listo para envío lo de {cliente}", "lo de {cliente} está listo para envío",
     "marca como listo para envío lo de la {impresora}", "marque como listo para envío lo de la {impresora}", "{trabajo} está listo para envío",
     "marca para enviar {busqueda}", "marque para enviar {busqueda}", "marca como listo para enviar", "marque como listo para enviar", "que marque como listo para envío" ] },
-  { name: "HechasIntent", slots: [{ name: "cantidad", type: "AMAZON.NUMBER" }, { name: "cliente", type: "AMAZON.Person" }, { name: "busqueda", type: "AMAZON.SearchQuery" }], samples: [
-    "van {cantidad} de {busqueda}", "van {cantidad} del {busqueda}", "ya van {cantidad} de {busqueda}", "ya van {cantidad} del {busqueda}", "llevo {cantidad} de {busqueda}",
-    "llevamos {cantidad} de {busqueda}", "ya hay {cantidad} de {busqueda}", "hay {cantidad} hechas de {busqueda}", "anota {cantidad} hechas de {busqueda}", "anote {cantidad} hechas de {busqueda}",
-    "que anote {cantidad} hechas de {busqueda}", "anota que van {cantidad} de {busqueda}", "anote que van {cantidad} de {busqueda}", "marca {cantidad} hechas de {busqueda}", "marque {cantidad} hechas de {busqueda}",
-    "van {cantidad} hechas de {busqueda}", "terminé {cantidad} de {busqueda}", "ya terminé {cantidad} de {busqueda}", "salieron {cantidad} de {busqueda}", "ya salieron {cantidad} de {busqueda}",
-    "van {cantidad} de lo de {cliente}", "llevo {cantidad} de lo de {cliente}", "anota {cantidad} hechas de lo de {cliente}" ] },
+  { name: "HechasIntent", slots: [{ name: "busqueda", type: "AMAZON.SearchQuery" }], samples: [
+    "van {busqueda}", "ya van {busqueda}", "llevo {busqueda}", "llevamos {busqueda}", "ya llevo {busqueda}", "ya hay {busqueda}", "salieron {busqueda}", "ya salieron {busqueda}",
+    "anota que van {busqueda}", "anote que van {busqueda}", "que anote que van {busqueda}", "anota que llevo {busqueda}", "anote que llevo {busqueda}",
+    "anota hechas {busqueda}", "anote hechas {busqueda}", "marca hechas {busqueda}", "marque hechas {busqueda}", "terminé {busqueda} piezas" ] },
   { name: "IniciarIntent", slots: [{ name: "impresora", type: "IMPRESORA" }, { name: "cliente", type: "AMAZON.Person" }, { name: "trabajo", type: "PRODUCTO" }, { name: "busqueda", type: "AMAZON.SearchQuery" }], samples: [
     "inicia la impresión de {busqueda}", "inicie la impresión de {busqueda}", "empieza a imprimir el {busqueda}", "ponte a imprimir {busqueda}", "arranca con {busqueda}", "arranque con {busqueda}", "reanuda la impresión de {busqueda}",
     "inicia lo siguiente en la {impresora}", "inicia la {impresora}", "arranca la {impresora}", "arranca lo siguiente en la {impresora}", "pon a imprimir la {impresora}",

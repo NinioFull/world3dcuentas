@@ -78,7 +78,11 @@ async function accionCola(tipo, intent) {
     const resto = busqueda.replace(/^.*?\bpara (el |un )?env[ií]o\b\s*/i, "").trim();
     Object.assign(objetivo, { impresora: "", cliente: "", trabajo: "" }, resto ? A.interpretar(resto, cola.jobs, cola.printers) : {});
   }
-  if (tipo === "hechas") objetivo.n = Number(slot(intent, "cantidad")) || 0;
+  if (tipo === "hechas") {
+    const { n, resto } = A.cantidadYResto(busqueda);
+    if (n == null) return decir("¿Cuántas van? Decí, por ejemplo, van cuarenta del bore.");
+    Object.assign(objetivo, { impresora: "", cliente: "", trabajo: "" }, resto ? A.interpretar(resto, cola.jobs, cola.printers) : {}, { n });
+  }
   console.log("acción", tipo, JSON.stringify({ busqueda, ...objetivo }));
   return preguntar(A.proponer(tipo, cola, objetivo), cola.printers);
 }
