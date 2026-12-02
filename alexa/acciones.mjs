@@ -20,7 +20,8 @@ export const nombreTrabajo = (j) => (j.fileName || "un trabajo").trim() + (num(j
 export function coincideCliente(j, dicho) {
   const d = normal(dicho), n = normal(j.clientName);
   if (!d || !n) return false;
-  return n === d || n.startsWith(d + " ") || n.split(" ")[0] === d;
+  // "Boré" encuentra "Perfumería Boré": vale cualquier palabra del nombre (de 4 letras o más)
+  return n === d || n.startsWith(d + " ") || n.split(" ")[0] === d || (d.length >= 4 && !d.includes(" ") && n.split(" ").includes(d));
 }
 // Parecido entre lo dicho y el nombre del trabajo (0 a 1): cuántas palabras dichas aparecen en el nombre,
 // tolerando plurales, palabras pegadas o separadas ("porta lapiceros" / "portalapiceros") y errores chicos de Alexa.
