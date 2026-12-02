@@ -361,6 +361,38 @@ const DateTimePicker = ({ value, onChange }) => {
 };
 
 // ─── STATUS BADGE ─────────────────────────────────────────────────────────────
+// ¿Cuántas piezas van hechas? (pedidos de varias unidades). Todas = listo; menos = sigue en cola con lo que falta.
+const CuantasVan = ({ j, u, h, listo, sugerido, partes, onGuardar, onCerrar }) => {
+  const [v, setV] = useState(String(sugerido));
+  const n = Math.max(0, Math.min(u, Math.round(Number(v) || 0)));
+  const palabra = partes > 1 ? "piezas" : "hechas";
+  const rapidas = [...new Set([h, listo && Number(j.porPlaca) > 0 ? Math.min(u, h + Number(j.porPlaca)) : null, u].filter(x => x != null && x >= 0))].sort((a,b)=>a-b);
+  const btnPaso = { width:56, height:56, borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg3, color:C.t1, fontSize:26, fontWeight:900, cursor:"pointer" };
+  return (
+    <div onClick={e=>{ if(e.target===e.currentTarget) onCerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:76, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="cuantas-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}` }}>
+        <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}{j.clientName ? ` · ${j.clientName}` : ""}</div>
+        <div id="cuantas-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1 }}>¿Cuántas van {partes > 1 ? "piezas hechas" : "hechas"}?</div>
+        <div style={{ fontSize:14, color:C.t3, marginTop:6 }}>Pedido de <b style={{ color:C.t1 }}>{u}</b>{h>0 ? <> · hasta ahora {h}</> : null}{listo && Number(j.porPlaca) > 0 ? <> · esta impresión tenía {j.porPlaca}</> : null}</div>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, margin:"20px 0 14px" }}>
+          <button aria-label="Una menos" onClick={()=>setV(String(Math.max(0, n-1)))} style={btnPaso}>−</button>
+          <input type="number" inputMode="numeric" min={0} max={u} value={v} aria-label={`Piezas ${palabra}`} onChange={e=>setV(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") onGuardar(n); }} autoFocus
+            style={{ width:110, height:64, textAlign:"center", fontSize:34, fontWeight:900, color:C.t1, background:C.bg3, border:`2px solid ${C.orange}`, borderRadius:C.rMd }} />
+          <button aria-label="Una más" onClick={()=>setV(String(Math.min(u, n+1)))} style={btnPaso}>+</button>
+        </div>
+        {rapidas.length > 1 && <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:14 }}>
+          {rapidas.map(x => <button key={x} onClick={()=>setV(String(x))} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:13, fontWeight:800, cursor:"pointer" }}>{x===u ? `Todas (${u})` : x===h ? `${x} (como estaba)` : `${x} (+ esta impresión)`}</button>)}
+        </div>}
+        <div style={{ fontSize:13, color:C.t3, textAlign:"center", marginBottom:14 }}>
+          {n >= u ? "Queda listo para entregar." : j.status === "printing" ? `Sigue imprimiendo; después faltan ${u-n}.` : `Faltan ${u-n}: el pedido sigue en cola, no pasa a listo.`}
+        </div>
+        <button onClick={()=>onGuardar(n)} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}>Guardar: {n} de {u}</button>
+        <button onClick={onCerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+      </div>
+    </div>
+  );
+};
+
 const StatusBadge = ({ status, pulse=false }) => {
   const st = STATUS[status] || STATUS.pending;
   return (
@@ -1151,7 +1183,27 @@ export default function App() {
     if (j && piezasDe(j) > 1 && j.jobType !== "design" && !j.pausaManual) { setPlaca({ j, ok:(n)=>cambiarEstadoJ(id, {status:"printing",...placaCambios(j,n,Date.now())}, `Imprimiendo ${n} más (${hechasDe(j)} de ${piezasDe(j)} hechas)`) }); return; }
     cambiarEstadoJ(id, {status:"printing",runStart:Date.now(),pausaManual:false}, "Impresión reanudada");
   };
-  const completeJ= (id) => { const j=jobs.find(x=>x.id===id); cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null,...(j&&piezasDe(j)>1?{hechas:piezasDe(j)}:{})}, "Listo para entregar"); };
+  const completeJ= (id) => {
+    const j=jobs.find(x=>x.id===id);
+    // Pedido de varias piezas: no se da todo por hecho de una; se pregunta cuántas van (por defecto, lo de esta impresión)
+    if (j && piezasDe(j)>1 && j.jobType!=="design") { setCuantas({ j, listo:true }); return; }
+    cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null,...(j&&piezasDe(j)>1?{hechas:piezasDe(j)}:{})}, "Listo para entregar");
+  };
+  // Cuántas piezas van hechas (a mano: sin puente, o para corregir). Todas → listo; menos → queda en pausa con lo que falta.
+  const [cuantas, setCuantas] = useState(null);   // { j, listo }
+  const guardarHechas = (j, n) => {
+    const u = piezasDe(j), h = Math.max(0, Math.min(u, Math.round(Number(n) || 0))), t = Date.now();
+    if (h >= u) {
+      const yaListo = ["done","shipping","shipped"].includes(j.status);
+      cambiarEstadoJ(j.id, yaListo ? { hechas:u } : { status:"done", hechas:u, endedAt:t, remaining:0, runStart:null }, `${u} de ${u} hechas · listo para entregar`);
+      return;
+    }
+    const falta = Math.round((u - h) * minPieza(j));
+    const cambios = j.status === "printing"
+      ? { hechas:h, ...(Number(j.porPlaca) > u - h ? { porPlaca:u - h } : {}) }
+      : { status: j.status === "pending" && h === 0 ? "pending" : "paused", hechas:h, remaining:falta, runStart:null, endedAt:null, pausaManual:false };
+    cambiarEstadoJ(j.id, cambios, `${h} de ${u} hechas${j.status === "printing" ? "" : ` · faltan ${u - h}`}`);
+  };
   const toShipJ = (id) => cambiarEstadoJ(id, {status:"shipping"}, "Marcado para envío");
   // Entregar: si falta cobrar algo, primero pregunta si lo cobraste (efectivo o QR) o si queda debiendo
   const [cobro, setCobro] = useState(null);   // { job, modo: "entrega" | "deuda" }
@@ -1642,7 +1694,9 @@ export default function App() {
               {!isDesign && job.color    && <Chip bg={C.bg4} color={C.t2}>{job.color}</Chip>}
               {!isDesign && job.weight>0 && <Chip bg={C.bg4} color={C.t3}>{job.weight}g</Chip>}
               {job.duration>0 && <Chip bg={C.bg4} color={C.t3}>{fmtTime(job.duration * (qty>1?qty:1))}{qty>1&&<span style={{opacity:.6}}> (×{qty})</span>}</Chip>}
-              {qty>1 && <Chip bg={C.purpleBg} color={C.purple}>{!isDesign && hechasDe(job)>0 ? txtHechas(job) : `×${qty} ${isDesign?"piezas":"uds."}`}</Chip>}
+              {qty>1 && (!isDesign && job.status!=="shipped"
+                ? <button onClick={(e)=>{ e.stopPropagation(); setCuantas({ j:job }); }} aria-label="Corregir cuántas van hechas" title="Tocá para corregir cuántas van" style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:C.purple, background:C.purpleBg, border:`1px dashed ${C.purple}`, borderRadius:C.rPill, padding:"3px 9px", minHeight:0, cursor:"pointer" }}>{hechasDe(job)>0 ? txtHechas(job) : `0/${piezasDe(job)} hechas`} ✎</button>
+                : <Chip bg={C.purpleBg} color={C.purple}>{!isDesign && hechasDe(job)>0 ? txtHechas(job) : `×${qty} ${isDesign?"piezas":"uds."}`}</Chip>)}
               {!isDesign && partesDe(job)>1 && <Chip bg={C.purpleBg} color={C.purple}>{hechasDe(job)>0 && qty===1 ? txtHechas(job) : `${partesDe(job)} partes c/u`}</Chip>}
               {isPrinting && porTandas(job) && <Chip bg={C.bg4} color={C.t2}>{job.porPlaca} en la impresora</Chip>}
             </div>
@@ -3698,6 +3752,12 @@ export default function App() {
       </div>
     );
   };
+  const ModalCuantas = () => {
+    if (!cuantas) return null;
+    const j = jobs.find(x => x.id === cuantas.j.id) || cuantas.j, u = piezasDe(j), h = hechasDe(j);
+    return <CuantasVan key={j.id} j={j} u={u} h={h} listo={!!cuantas.listo} sugerido={cuantas.listo ? (porTandas(j) ? Math.min(u, h + Number(j.porPlaca)) : u) : h}
+      partes={partesDe(j)} onGuardar={(n)=>{ setCuantas(null); guardarHechas(j, n); }} onCerrar={()=>setCuantas(null)} />;
+  };
   const VisorCamara = () => {
     if (!camVer) return null;
     const m = maquinas.find(x => x.id === camVer), pid = m ? pidDeMaq(m) : null, nom = nombreImp(pid, m), e = m ? (ESTADO_M[m.estado] || ESTADO_M.libre) : null;
@@ -4248,7 +4308,7 @@ export default function App() {
   };
 
   return (
-    kioskMode ? <>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{VisorCamara()}</> :
+    kioskMode ? <>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</> :
     <div style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
@@ -4913,6 +4973,7 @@ export default function App() {
       {ModalFalla()}
       {ModalAsignarM()}
       {ModalPlaca()}
+      {ModalCuantas()}
       {VisorCamara()}
       <datalist id="zonas-lista">{ZONAS.map(z => <option key={z.n} value={z.n} />)}</datalist>
       {nuevoColor && (

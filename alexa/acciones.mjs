@@ -10,6 +10,11 @@ const saldoDe = (j) => Math.max(0, num(j.price) - num(j.deposit));
 const porPrioridad = (a, b) => num(a.priority || a.createdAt) - num(b.priority || b.createdAt);
 const nombreImp = (p) => (p?.name || "").replace(/^Creality\s+|^Elegoo\s+/i, "") || "la impresora";
 const esDiseno = (j) => j.jobType === "design";
+// Pedidos de varias piezas por tandas (igual que el Manager: piezasDe, hechasDe, minPieza, porTandas)
+const piezas = (j) => Math.max(1, num(j.quantity) || 1) * Math.max(1, num(j.partes) || 1);
+const hechasDe = (j) => Math.min(piezas(j), num(j.hechas));
+const minPieza = (j) => num(j.duration) / Math.max(1, num(j.partes) || 1);
+const porTandas = (j) => piezas(j) > 1 && num(j.porPlaca) > 0;
 export const nombreTrabajo = (j) => (j.fileName || "un trabajo").trim() + (num(j.quantity) > 1 ? ` por ${num(j.quantity)}` : "");
 
 export function coincideCliente(j, dicho) {
@@ -69,6 +74,7 @@ function filtrar(jobs, { impresora, cliente, trabajo }, printers) {
 
 // Lo que se guarda en la sesión para hacerlo después de la confirmación
 export const foto = (j) => ({ id: j.id, upd: j._upd, printer: j.printer, _faltaVivo: j._faltaVivo ?? null, fileName: j.fileName, quantity: j.quantity, remaining: j.remaining, runStart: j.runStart,
+  partes: j.partes ?? null, porPlaca: j.porPlaca ?? null, hechas: j.hechas ?? null, jobType: j.jobType ?? null,
   duration: j.duration, price: j.price, deposit: j.deposit, status: j.status, clientName: j.clientName });
 
 // Respuesta: { decir } (no hay nada que hacer), { elegir: [...] } (hay que preguntar cuál) o { accion, pregunta } (confirmar)
@@ -117,6 +123,13 @@ export function proponer(tipo, { jobs, printers = [] }, objetivo = {}, ahora = D
     if (c.length > 1) return { elegir: c.slice(0, 4).map(foto), tipo, permiteTodos: true, pregunta: preguntaCual(c, printers) };
     return confirmar(tipo, [c[0]], printers, ahora);
   }
+  if (tipo === "hechas") {
+    const c = filtrar(jobs.filter((j) => ["pending", "printing", "paused", "done", "shipping"].includes(j.status) && !esDiseno(j) && piezas(j) > 1), objetivo, printers);
+    if (!objetivo.cliente && !objetivo.trabajo && !imp) return { decir: "¿De qué trabajo? Decí, por ejemplo, van cuarenta del bore." };
+    if (!c.length) return { decir: `No encontré ${dichoDe(objetivo)} entre los pedidos de varias unidades.` };
+    if (c.length > 1) return { elegir: c.slice(0, 4).map(foto), tipo, n: objetivo.n, pregunta: preguntaCual(c, printers) };
+    return confirmar(tipo, [c[0]], printers, ahora, objetivo.n);
+  }
   if (tipo === "entregar") {
     const listos = filtrar(jobs.filter((j) => ["done", "shipping"].includes(j.status)), objetivo, printers);
     if (!objetivo.cliente && !objetivo.trabajo && !listos.length) return { decir: "No hay nada listo para entregar." };
@@ -151,9 +164,17 @@ function preguntaCual(c, printers) {
   }).join(". ") + (c.length > 4 ? ". Hay más; si no está, decí el nombre." : ".");
 }
 
-export function confirmar(tipo, js, printers, ahora = Date.now()) {
+export function confirmar(tipo, js, printers, ahora = Date.now(), n) {
   const j = js[0], p = printers.find((x) => x.id === j.printer), enImp = p ? ` en la ${nombreImp(p)}` : "";
-  const accion = { tipo, trabajos: js.map(foto) };
+  const accion = { tipo, trabajos: js.map(foto), ...(tipo === "hechas" ? { n: num(n) } : {}) };
+  if (tipo === "listo" && js.length === 1 && porTandas(j) && !esDiseno(j)) {
+    const u = piezas(j), h = Math.min(u, hechasDe(j) + num(j.porPlaca));
+    return { accion, pregunta: h < u ? `¿Terminó la impresión de ${j.porPlaca} de ${(j.fileName || "").trim()}? Quedarían ${h} de ${u} hechas y el resto sigue en cola.` : `¿Marco ${(j.fileName || "").trim()} como listo? Con esta impresión están las ${u}.` };
+  }
+  if (tipo === "hechas") {
+    const u = piezas(j), n = Math.min(u, accion.n ?? 0);
+    return { accion, pregunta: n >= u ? `¿Anoto que están las ${u} de ${(j.fileName || "").trim()} y lo marco como listo?` : `¿Anoto ${n} de ${u} hechas de ${(j.fileName || "").trim()}${j.clientName ? " de " + j.clientName.trim() : ""}?` };
+  }
   if (tipo === "listo") return { accion, pregunta: js.length > 1 ? `¿Marco como listos ${lista(js.map(nombreTrabajo), 4)}?` : `¿Marco ${nombreTrabajo(j)}${j.clientName ? " de " + j.clientName.trim() : ""} como listo?` };
   if (tipo === "envio") return { accion, pregunta: js.length > 1 ? `¿Marco ${lista(js.map(nombreTrabajo), 4)} como listos para envío?`
     : `¿Marco ${nombreTrabajo(j)}${j.clientName ? " de " + j.clientName.trim() : ""} como listo para envío?${["printing", "paused", "pending"].includes(j.status) ? " Todavía figura sin terminar." : ""}` };
@@ -173,7 +194,20 @@ export function confirmar(tipo, js, printers, ahora = Date.now()) {
 
 // Campos que cambian en Firestore para un trabajo (igual que el Manager)
 export function cambios(tipo, j, ahora = Date.now(), metodo) {
-  if (tipo === "listo") return { status: "done", endedAt: ahora, remaining: 0, runStart: null };
+  if (tipo === "listo") {
+    if (porTandas(j) && !esDiseno(j)) {   // como cierrePlaca del Manager: suma esta impresión y, si faltan, queda en pausa
+      const u = piezas(j), h = Math.min(u, hechasDe(j) + num(j.porPlaca));
+      if (h < u) return { status: "paused", hechas: h, remaining: Math.round((u - h) * minPieza(j)), runStart: null, tandaAt: ahora, tandas: num(j.tandas) + 1, pausaManual: false };
+      return { status: "done", hechas: u, endedAt: ahora, remaining: 0, runStart: null };
+    }
+    return { status: "done", endedAt: ahora, remaining: 0, runStart: null, ...(piezas(j) > 1 && !esDiseno(j) ? { hechas: piezas(j) } : {}) };
+  }
+  if (tipo === "hechas") {   // como guardarHechas del Manager
+    const u = piezas(j), h = Math.max(0, Math.min(u, Math.round(num(metodo))));
+    if (h >= u) return ["done", "shipping", "shipped"].includes(j.status) ? { hechas: u } : { status: "done", hechas: u, endedAt: ahora, remaining: 0, runStart: null };
+    if (j.status === "printing") return { hechas: h, ...(num(j.porPlaca) > u - h ? { porPlaca: u - h } : {}) };
+    return { status: j.status === "pending" && h === 0 ? "pending" : "paused", hechas: h, remaining: Math.round((u - h) * minPieza(j)), runStart: null, endedAt: null, pausaManual: false };
+  }
   if (tipo === "envio") return j.status === "done" ? { status: "shipping" } : { status: "shipping", endedAt: ahora, remaining: 0, runStart: null };
   if (tipo === "pausar") return { status: "paused", remaining: Math.max(0, faltan(j, ahora)), runStart: null };
   if (tipo === "iniciar") return j.status === "paused"
@@ -190,8 +224,13 @@ export function cambios(tipo, j, ahora = Date.now(), metodo) {
 
 export function hecho(tipo, js, metodo, saldo) {
   const que = lista(js.map(nombreTrabajo), 3);
+  if (tipo === "listo" && js.length === 1 && porTandas(js[0]) && !esDiseno(js[0])) {
+    const j = js[0], u = piezas(j), h = Math.min(u, hechasDe(j) + num(j.porPlaca));
+    if (h < u) return `Anotado: van ${h} de ${u}. ${(j.fileName || "").trim()} quedó en pausa para la próxima impresión.`;
+  }
   if (tipo === "listo") return `Listo, ${que} ${js.length > 1 ? "quedaron listos" : "quedó listo"} para entregar.`;
   if (tipo === "envio") return `Listo, ${que} ${js.length > 1 ? "quedaron" : "quedó"} para envío.`;
+  if (tipo === "hechas") { const j = js[0], u = piezas(j), n = Math.min(u, Math.round(num(metodo))); return n >= u ? `Listo, ${que} quedó listo: ${u} de ${u}.` : `Anotado: ${n} de ${u} hechas de ${que}.`; }
   if (tipo === "pausar") return `Pausé ${que}.`;
   if (tipo === "iniciar") return `Listo, ${que} está imprimiendo.`;
   if (tipo === "entregar") {

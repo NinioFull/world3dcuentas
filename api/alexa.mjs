@@ -58,11 +58,11 @@ const slot = (intent, nombre) => {
 };
 
 // ── Acciones sobre la cola (listo, iniciar, pausar, entregar): proponer → elegir si hay varios → confirmar → guardar ──
-const TIPO = { ListoIntent: "listo", EnvioIntent: "envio", IniciarIntent: "iniciar", PausarIntent: "pausar", EntregadoIntent: "entregar" };
+const TIPO = { ListoIntent: "listo", EnvioIntent: "envio", HechasIntent: "hechas", IniciarIntent: "iniciar", PausarIntent: "pausar", EntregadoIntent: "entregar" };
 
 function preguntar(r, printers) {
   if (r.decir) return decir(r.decir);
-  if (r.elegir) return decir(r.pregunta, { seguir: true, reprompt: "Decí el número. " + r.pregunta, sesion: { eleccion: { tipo: r.tipo, opciones: r.elegir, permiteTodos: !!r.permiteTodos, porCliente: !!r.porCliente } } });
+  if (r.elegir) return decir(r.pregunta, { seguir: true, reprompt: "Decí el número. " + r.pregunta, sesion: { eleccion: { tipo: r.tipo, opciones: r.elegir, permiteTodos: !!r.permiteTodos, porCliente: !!r.porCliente, n: r.n ?? null } } });
   const pendiente = { ...r.accion, pago: !!r.pago };
   return decir(r.pregunta, { seguir: true, reprompt: r.pago ? "¿Efectivo, QR, o queda debiendo?" : "¿Sí o no?", sesion: { pendiente } });
 }
@@ -78,6 +78,7 @@ async function accionCola(tipo, intent) {
     const resto = busqueda.replace(/^.*?\bpara (el |un )?env[ií]o\b\s*/i, "").trim();
     Object.assign(objetivo, { impresora: "", cliente: "", trabajo: "" }, resto ? A.interpretar(resto, cola.jobs, cola.printers) : {});
   }
+  if (tipo === "hechas") objetivo.n = Number(slot(intent, "cantidad")) || 0;
   console.log("acción", tipo, JSON.stringify({ busqueda, ...objetivo }));
   return preguntar(A.proponer(tipo, cola, objetivo), cola.printers);
 }
@@ -103,7 +104,7 @@ async function elegir(sesion, intent) {
   if (!o) return decir(`No te entendí. Decí el número del 1 al ${e.opciones.length}, o el nombre.`, { seguir: true, sesion });
   if (e.porCliente) return preguntar(A.proponer("entregar", cola, { cliente: o.clientName }), cola.printers);
   if (e.tipo === "falla") return seguirFalla(o.id, e.motivo);
-  return preguntar(A.confirmar(e.tipo, [o], cola.printers), cola.printers);
+  return preguntar(A.confirmar(e.tipo, [o], cola.printers, Date.now(), e.n), cola.printers);
 }
 
 async function ejecutar(p, metodo) {
@@ -118,14 +119,14 @@ async function ejecutar(p, metodo) {
   }
   const ahora = Date.now(), fallaron = [];
   for (const j of p.trabajos) {
-    const ok = await actualizarTrabajo(j.id, A.cambios(p.tipo, j, ahora, metodo), j.upd);
+    const ok = await actualizarTrabajo(j.id, A.cambios(p.tipo, j, ahora, p.tipo === "hechas" ? p.n : metodo), j.upd);
     if (!ok) fallaron.push(j);
   }
   const hechos = p.trabajos.filter((j) => !fallaron.includes(j));
   if (!hechos.length) return decir("No toqué nada: ese trabajo cambió en el Manager mientras hablábamos. Pedímelo de nuevo.");
   const aviso = fallaron.length ? ` Pero ${A.nombreTrabajo(fallaron[0])} cambió en el Manager y no lo toqué.` : "";
   const saldo = hechos.reduce((s, j) => s + Math.max(0, (Number(j.price) || 0) - (Number(j.deposit) || 0)), 0);
-  return decir(A.hecho(p.tipo, hechos, metodo, saldo) + aviso);
+  return decir(A.hecho(p.tipo, hechos, p.tipo === "hechas" ? p.n : metodo, saldo) + aviso);
 }
 
 // ── Falla: elegir trabajo → motivo → confirmar → guardar (como el botón Falló del Manager) ──

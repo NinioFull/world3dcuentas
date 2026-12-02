@@ -112,6 +112,7 @@ Consultar el Manager por voz desde el parlante: *"Alexa, abre mi taller"* (resum
 
 | marca como listo lo de la ka uno · terminó la ender · ya está listo lo de Linda | pasa a *Listo* (como el botón del Manager) |
 | marca como listo para envío el llavero · marca para envío lo de Linda | pasa a *Envío* (botón *Listo para envío*); si todavía figuraba imprimiéndose, lo avisa y lo pasa igual |
+| van cuarenta del bore · llevo setenta de lo de Mario | pedidos de varias unidades: anota cuántas van hechas (todas = listo; menos = sigue en cola con lo que falta). *Marca como listo* en un pedido por tandas suma solo esa impresión |
 | inicia lo siguiente en la ka uno · reanuda la hi | reanuda lo pausado o arranca el próximo de la cola de esa impresora (si está ocupada, avisa) |
 | pausa la ender · pausa lo de Linda | pausa y congela lo que falta |
 | Linda ya recogió · entregué lo de Linda · marca como entregado | entrega todo lo listo de ese cliente; si hay saldo pregunta efectivo, QR o queda debiendo (igual que el Manager) |
