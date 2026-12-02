@@ -364,29 +364,33 @@ const DateTimePicker = ({ value, onChange }) => {
 // ¿Cuántas piezas van hechas? (pedidos de varias unidades). Todas = listo; menos = sigue en cola con lo que falta.
 const CuantasVan = ({ j, u, h, listo, sugerido, partes, onGuardar, onCerrar }) => {
   const [v, setV] = useState(String(sugerido));
-  const n = Math.max(0, Math.min(u, Math.round(Number(v) || 0)));
+  // Antes se recortaba a u sin avisar: al tocar el campo y escribir "40" quedaba "10040" → 100. Ahora se selecciona todo al tocar y se avisa si se pasa.
+  const crudo = Math.round(Number(v) || 0), pasado = crudo > u;
+  const n = Math.max(0, Math.min(u, crudo));
   const palabra = partes > 1 ? "piezas" : "hechas";
   const rapidas = [...new Set([h, listo && Number(j.porPlaca) > 0 ? Math.min(u, h + Number(j.porPlaca)) : null, u].filter(x => x != null && x >= 0))].sort((a,b)=>a-b);
-  const btnPaso = { width:56, height:56, borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg3, color:C.t1, fontSize:26, fontWeight:900, cursor:"pointer" };
+  const btnPaso = { width:48, height:56, borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg3, color:C.t1, fontSize:26, fontWeight:900, cursor:"pointer" };
   return (
     <div onClick={e=>{ if(e.target===e.currentTarget) onCerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:76, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
       <div role="dialog" aria-modal="true" aria-labelledby="cuantas-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}` }}>
         <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}{j.clientName ? ` · ${j.clientName}` : ""}</div>
         <div id="cuantas-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1 }}>¿Cuántas van {partes > 1 ? "piezas hechas" : "hechas"}?</div>
         <div style={{ fontSize:14, color:C.t3, marginTop:6 }}>Pedido de <b style={{ color:C.t1 }}>{u}</b>{h>0 ? <> · hasta ahora {h}</> : null}{listo && Number(j.porPlaca) > 0 ? <> · esta impresión tenía {j.porPlaca}</> : null}</div>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, margin:"20px 0 14px" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, margin:"20px 0 14px" }}>
+          <button aria-label="Diez menos" onClick={()=>setV(String(Math.max(0, n-10)))} style={{ ...btnPaso, width:42, fontSize:14 }}>−10</button>
           <button aria-label="Una menos" onClick={()=>setV(String(Math.max(0, n-1)))} style={btnPaso}>−</button>
-          <input type="number" inputMode="numeric" min={0} max={u} value={v} aria-label={`Piezas ${palabra}`} onChange={e=>setV(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") onGuardar(n); }} autoFocus
-            style={{ width:110, height:64, textAlign:"center", fontSize:34, fontWeight:900, color:C.t1, background:C.bg3, border:`2px solid ${C.orange}`, borderRadius:C.rMd }} />
+          <input type="text" inputMode="numeric" pattern="[0-9]*" value={v} aria-label={`Piezas ${palabra}`} onChange={e=>setV(e.target.value.replace(/\D/g, ""))} onFocus={e=>{ const el=e.target; setTimeout(()=>{ try { el.setSelectionRange(0, el.value.length); } catch(_){} }, 0); }} onKeyDown={e=>{ if(e.key==="Enter" && !pasado) onGuardar(n); }} autoFocus
+            style={{ width:96, height:64, textAlign:"center", fontSize:34, fontWeight:900, color:C.t1, background:C.bg3, border:`2px solid ${C.orange}`, borderRadius:C.rMd }} />
           <button aria-label="Una más" onClick={()=>setV(String(Math.min(u, n+1)))} style={btnPaso}>+</button>
+          <button aria-label="Diez más" onClick={()=>setV(String(Math.min(u, n+10)))} style={{ ...btnPaso, width:42, fontSize:14 }}>+10</button>
         </div>
         {rapidas.length > 1 && <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:14 }}>
           {rapidas.map(x => <button key={x} onClick={()=>setV(String(x))} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:13, fontWeight:800, cursor:"pointer" }}>{x===u ? `Todas (${u})` : x===h ? `${x} (como estaba)` : `${x} (+ esta impresión)`}</button>)}
         </div>}
         <div style={{ fontSize:13, color:C.t3, textAlign:"center", marginBottom:14 }}>
-          {n >= u ? "Queda listo para entregar." : j.status === "printing" ? `Sigue imprimiendo; después faltan ${u-n}.` : `Faltan ${u-n}: el pedido sigue en cola, no pasa a listo.`}
+          {pasado ? <b style={{ color:C.red }}>El pedido es de {u}: revisá el número.</b> : n >= u ? "Queda listo para entregar." : j.status === "printing" ? `Sigue imprimiendo; después faltan ${u-n}.` : `Faltan ${u-n}: el pedido sigue en cola, no pasa a listo.`}
         </div>
-        <button onClick={()=>onGuardar(n)} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}>Guardar: {n} de {u}</button>
+        <button onClick={()=>{ if (!pasado) onGuardar(n); }} disabled={pasado} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:pasado?"not-allowed":"pointer", opacity:pasado?.5:1 }}>Guardar: {pasado ? crudo : n} de {u}</button>
         <button onClick={onCerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
       </div>
     </div>
