@@ -103,6 +103,8 @@ export async function POST(request) {
         const printer = impresoraDe(m, lista);
         const { antes, id, ...datos } = m;
         await escribir(`maquinas/${id}`, { ...datos, printer, at: ahora, fuente, ...(antes !== m.estado ? { cambioAt: ahora, estadoAntes: antes } : {}) });
+        // Lo que sigue no tumba toda la respuesta: si fallara, el puente reenviaría y volvería a escribir la máquina
+        try {
         let jobId = null;
         let trabajos = [];
         if (printer && terminoAhora(m)) {
@@ -127,11 +129,13 @@ export async function POST(request) {
         // Aviso hablado en el parlante (Voice Monkey), si está configurado
         const texto = avisoDeCambio(m, lista.find((p) => p.id === printer), trabajos);
         if (texto) avisos.push(texto);
+        } catch (e) { console.error("Puente (después de guardar " + id + "):", e); }
       }
     }
     if (avisos.length) await Promise.all(avisos.map((t) => avisar(t)));
     return Response.json({ ok: true, espera: false, cerrados });
   } catch (e) {
+    if (/\b429\b|RESOURCE_EXHAUSTED/.test(String(e?.message))) { console.error("Puente: cuota de Firestore agotada"); return Response.json({ error: "cuota de Firestore agotada" }, { status: 503 }); }
     console.error("Puente:", e);
     return Response.json({ error: "No pude guardar: " + e.message }, { status: 500 });
   }

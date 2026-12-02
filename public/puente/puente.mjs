@@ -23,7 +23,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const VERSION = "1.3.1";
+const VERSION = "1.3.2";
 // Clave pública del sitio (la misma que usa la web): solo sirve para el canal de la cámara
 const SUPABASE_RT = "wss://swlmlwmjicsewwtudeah.supabase.co/realtime/v1/websocket";
 const SUPABASE_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
@@ -632,8 +632,10 @@ async function enviar(latido) {
   if (!enEspera) for (const p of impresoras.values()) {
     if (!p.vivo && !enviado.has(p.id) && !p.d.model && !p.sn) continue;   // nunca respondió
     const r = p.datos(), a = enviado.get(r.id);
-    const cambio = !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.ip !== r.ip || a.camara !== r.camara
-      || a.progreso !== r.progreso || Math.abs((a.faltaSeg ?? 0) - (r.faltaSeg ?? 0)) >= 120;
+    // Cambio de estado: al toque. Solo avance (% o tiempo): como mucho cada 3 min por máquina (cuota gratis de Firestore)
+    const importante = !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.ip !== r.ip || a.camara !== r.camara;
+    const avance = a && (a.progreso !== r.progreso || Math.abs((a.faltaSeg ?? 0) - (r.faltaSeg ?? 0)) >= 120) && Date.now() - (a._at || 0) >= 180000;
+    const cambio = importante || avance;
     if (cambio) maquinas.push({ ...r, antes: a ? a.estado : null });
   }
   if (!maquinas.length && !latido) return;
@@ -645,9 +647,14 @@ async function enviar(latido) {
     });
     const j = await resp.json().catch(() => ({}));
     if (resp.status === 401) { log("El Manager no reconoce la clave. Copiala de nuevo desde Impresoras → Conexión."); return; }
-    if (!resp.ok) { log("El Manager respondió " + resp.status + (j.error ? ": " + j.error : "")); return; }
+    if (!resp.ok) {
+      // No insistir cada 1,5 s si el Manager falla (cada intento puede volver a escribir): esperar 30 s
+      ultimoFallo = Date.now();
+      if (Date.now() - avisoFallo > 600000) { avisoFallo = Date.now(); log("El Manager respondió " + resp.status + (j.error ? ": " + j.error : "") + ". Reintento en un rato."); }
+      return;
+    }
     ultimoFallo = 0;
-    for (const r of maquinas) { const { antes, ...resto } = r; enviado.set(r.id, resto); }
+    for (const r of maquinas) { const { antes, ...resto } = r; enviado.set(r.id, { ...resto, _at: Date.now() }); }
     if (latido) ultimoLatido = Date.now();
     if (j.espera && !enEspera) {
       enEspera = true; log("La PC está prendida: este aparato queda de respaldo, sin conectarse a las impresoras.");
@@ -684,7 +691,7 @@ if (PROBAR) {
   setTimeout(() => enviar(true), 8000);
   setTimeout(actualizar, 60000);
   setInterval(actualizar, 3600000);   // revisa cada hora si hay versión nueva
-  setInterval(() => enviar(Date.now() - ultimoLatido > (enEspera ? 55000 : 110000)), 30000);
+  setInterval(() => enviar(Date.now() - ultimoLatido > (enEspera ? 230000 : 110000)), 30000);
   setInterval(() => buscar(), 5 * 60000);
   process.on("SIGINT", () => process.exit(0));
   // Un error raro no apaga el puente: se anota y sigue
