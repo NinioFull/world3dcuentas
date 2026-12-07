@@ -7,7 +7,9 @@ import { cuentaServicio, tokenGoogle, aObjeto } from "../alexa/datos.mjs";
 
 const SUPABASE = "https://swlmlwmjicsewwtudeah.supabase.co", SUPA_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "cache-control": "no-store" };
-const responder = (obj, status = 200) => Response.json(obj, { status, headers: CORS });
+// Vercel guarda la respuesta 1 min: si el cliente recarga o la abren varios, no se vuelve a leer Firestore cada vez
+const responder = (obj, status = 200, cache = status === 200 ? "public, s-maxage=60, stale-while-revalidate=300" : "no-store") =>
+  Response.json(obj, { status, headers: { ...CORS, "cache-control": cache } });
 
 const base = () => `https://firestore.googleapis.com/v1/projects/${cuentaServicio().project_id}/databases/(default)/documents`;
 async function pedir(url, op = {}) {
@@ -122,6 +124,8 @@ export async function GET(request) {
     return responder({ error: "código no válido" }, 400);
   } catch (e) {
     console.error("Seguimiento:", e);
-    return responder({ error: "no disponible" }, 500);
+    // Cuota gratis de Firestore agotada: se avisa como "no disponible por un rato" (y no como pedido inexistente)
+    if (/ 429$/.test(String(e && e.message))) return responder({ error: "no disponible", cuota: true }, 503, "public, s-maxage=300");
+    return responder({ error: "no disponible" }, 503);
   }
 }
