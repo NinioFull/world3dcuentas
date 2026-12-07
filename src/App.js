@@ -812,6 +812,15 @@ export default function App() {
   // (iPad días en kiosco, la app suspendida por iOS), la pantalla queda mostrando datos viejos sin avisar.
   // alDia = el último aviso de la cola vino del servidor. Si no, se reconecta y, si hace falta, se recarga la página.
   const [reintentoFs, setReintentoFs] = useState(0);
+  // Cuota gratis de Firestore (50.000 lecturas por día): si se acaba, Google rechaza todo hasta las 00:00 de California
+  // (04:00 en Bolivia en invierno de allá, 03:00 en verano). Reintentar antes no sirve y solo gasta: se espera hasta esa hora.
+  const [cuotaAgotada, setCuotaAgotada] = useState(null);   // null o la hora (ms) en que vuelve
+  const cuotaRef = useRef(null), fallosFs = useRef(0);
+  const vuelveCuota = () => {
+    const ahoraLA = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+    const medianoche = new Date(ahoraLA); medianoche.setHours(24, 3, 0, 0);   // 3 min de margen
+    return Date.now() + (medianoche - ahoraLA);
+  };
   const [alDia, setAlDia] = useState(false);
   const [sinDiaDesde, setSinDiaDesde] = useState(Date.now());
   const alDiaRef = useRef(false), sinDiaDesdeRef = useRef(Date.now()), ultimaVezVisible = useRef(Date.now());
@@ -821,9 +830,12 @@ export default function App() {
     if (!fbUser || DEMO) return;
     const revisar = () => {
       if (alDiaRef.current || !navigator.onLine) return;
+      if (cuotaRef.current) { if (Date.now() > cuotaRef.current) { cuotaRef.current = null; setCuotaAgotada(null); setReintentoFs(n => n + 1); } return; }
       const min = (Date.now() - sinDiaDesdeRef.current) / 60000;
-      if (min > 6 && !showFormRef.current) window.location.reload();   // nada volvió a conectar: empezar de cero
-      else if (min > 1.5) setReintentoFs(n => n + 1);                    // reconectar la cola
+      // Recargar la página vuelve a bajar todo: como mucho una vez cada 30 min (antes era cada 6 y gastaba la cuota del día)
+      let ultimaRecarga = 0; try { ultimaRecarga = Number(localStorage.getItem("w3d-recarga") || 0); } catch (e) {}
+      if (min > 6 && !showFormRef.current && Date.now() - ultimaRecarga > 30 * 60000) { try { localStorage.setItem("w3d-recarga", String(Date.now())); } catch (e) {} window.location.reload(); }
+      else if (min > 1.5 && fallosFs.current === 0) setReintentoFs(n => n + 1);   // reconectar la cola (si hubo error, ya reintenta con espera creciente)
     };
     const t = setInterval(revisar, 45000);
     const alVolver = () => {
@@ -831,7 +843,8 @@ export default function App() {
       const fuera = (Date.now() - ultimaVezVisible.current) / 60000;
       // Al volver a la app se reconecta (sin recargar: así abre al instante). Si en 6 min no quedó al día, el control
       // de arriba recarga la página. Mientras tanto nada escribe con datos viejos (el cierre automático exige alDia).
-      if (fuera > 2) { setReintentoFs(n => n + 1); if (!alDiaRef.current) { sinDiaDesdeRef.current = Date.now(); } }
+      // Solo si quedó desactualizada: reconectar estando al día vuelve a leer todo sin necesidad
+      if (fuera > 2 && !alDiaRef.current && !cuotaRef.current) { setReintentoFs(n => n + 1); sinDiaDesdeRef.current = Date.now(); }
     };
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("online", alVolver);
@@ -843,10 +856,21 @@ export default function App() {
     const unsubJ = onSnapshot(collection(db,"jobs"), { includeMetadataChanges:true }, (snap) => {
       setJobs(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
       const srv = !(snap.metadata && snap.metadata.fromCache);
+      if (srv) { fallosFs.current = 0; if (cuotaRef.current) { cuotaRef.current = null; setCuotaAgotada(null); } }
       marcarAlDia(srv);
       if (arranque.current.ui === null) arranque.current.ui = Math.round(performance.now());
       if (srv && arranque.current.vivo === null) { arranque.current.vivo = Math.round(performance.now()); try { localStorage.setItem("w3d-arranque", JSON.stringify({ ...arranque.current, at: Date.now() })); } catch (e) {} }
-    }, (e) => { console.error("Cola desconectada:", e); marcarAlDia(false); setLoading(false); setTimeout(()=>setReintentoFs(n=>n+1), 15000); });
+    }, (e) => {
+      console.error("Cola desconectada:", e); marcarAlDia(false); setLoading(false);
+      if (e && e.code === "resource-exhausted") {   // cuota del día agotada: no insistir hasta que se renueve
+        const v = vuelveCuota(); cuotaRef.current = v; setCuotaAgotada(v);
+        setTimeout(() => { cuotaRef.current = null; setCuotaAgotada(null); setReintentoFs(n => n + 1); }, Math.min(v - Date.now(), 2147000000));
+        return;
+      }
+      // Otros errores: esperar cada vez más (15 s, 30 s, 1 min… hasta 10 min) en vez de reintentar cada 15 s para siempre
+      const espera = Math.min(15000 * 2 ** fallosFs.current, 600000); fallosFs.current++;
+      setTimeout(()=>setReintentoFs(n=>n+1), espera);
+    });
     const unsubProd = onSnapshot(collection(db,"products"),(snap)=>{ setProducts(snap.docs.map(d=>({id:d.id,...d.data()}))); });
     const unsubStock = onSnapshot(collection(db,"stock"),(snap)=>{ const s={}; snap.docs.forEach(d=>{s[d.id]=d.data();}); setStock(s); });
     const unsubF = onSnapshot(collection(db,"fallas"),(snap)=>setFallas(snap.docs.map(d=>({id:d.id,...d.data()}))));
@@ -878,13 +902,14 @@ export default function App() {
     return () => clearTimeout(t);
   }, [jobsDb]);
   const cerrando = useRef(new Set());
+  const cierreEspera = useRef({});   // id -> hasta cuándo no reintentar (cada intento es una lectura en el servidor)
   // Cerrar solo lo que terminó: SOLO con datos al día, y con una transacción que vuelve a leer del servidor y
   // escribe únicamente si el trabajo sigue imprimiendo igual. Así una pantalla con datos viejos nunca pisa
   // un trabajo que ya se entregó (pasó el 18/11 con el iPad: volvió a "Listo" dos máscaras ya entregadas).
   useEffect(() => {
     if (!alDia && !DEMO) return;
     jobsDb.forEach(j => {
-      if (j.status !== "printing" || j.jobType === "design" || cerrando.current.has(j.id)) return;
+      if (j.status !== "printing" || j.jobType === "design" || cerrando.current.has(j.id) || (cierreEspera.current[j.id] || 0) > Date.now()) return;
       const ref = doc(db,"jobs",j.id);
       const siSigueIgual = (cambios) => {
         cerrando.current.add(j.id);
@@ -893,7 +918,7 @@ export default function App() {
           const d = s.data();
           if (d.status !== "printing" || Number(d.runStart||0) !== Number(j.runStart||0)) return;
           tx.update(ref, cambios);
-        }).catch(e => console.warn("No se cerró (sin conexión o cambió):", e)).finally(()=>cerrando.current.delete(j.id));
+        }).catch(e => console.warn("No se cerró (sin conexión o cambió):", e)).finally(()=>{ cerrando.current.delete(j.id); cierreEspera.current[j.id] = Date.now() + 120000; });
       };
       // Trabajos que ya imprimían con la versión anterior: arrancan a contar desde ahora con lo que les quedaba
       if (!j.runStart) { siSigueIgual({ runStart:Date.now() }); return; }
@@ -3580,7 +3605,12 @@ export default function App() {
   };
 
   // Aviso cuando la pantalla no recibe datos nuevos (con internet). Botón para recargar a mano.
-  const AvisoDesactualizado = (grande) => (
+  const AvisoDesactualizado = (grande) => cuotaAgotada ? (
+    <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.redBg||C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?16:13, fontWeight:800, padding:grande?"12px 20px":"8px 16px", textAlign:"center" }}>
+      <AlertTriangle size={grande?20:16} color={C.red} aria-hidden="true" />
+      Se acabó la cuota gratis de Firestore de hoy: el Manager no puede leer ni guardar hasta las {new Date(cuotaAgotada).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}. Lo que ves es de las {new Date(sinDiaDesde).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}.
+    </div>
+  ) : (
     <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?16:13, fontWeight:800, padding:grande?"12px 20px":"8px 14px", textAlign:"center" }}>
       <AlertTriangle size={grande?20:16} color={C.yellow} aria-hidden="true" />
       Reconectando… lo que ves puede no estar actualizado (desde las {new Date(sinDiaDesde).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})})
