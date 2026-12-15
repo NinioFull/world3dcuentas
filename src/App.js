@@ -3666,6 +3666,8 @@ export default function App() {
     setIgnoradosM(n); try { localStorage.setItem("w3d-maq-ignorados", JSON.stringify(n)); } catch (e) {}
   };
   const [asignarM, setAsignarM] = useState(null);   // { m, pid }: elegir qué pedido está imprimiendo esa máquina
+  const [asignarBusca, setAsignarBusca] = useState("");
+  useEffect(() => { setAsignarBusca(""); }, [asignarM]);
   const [placa, setPlaca] = useState(null);         // { j, ok(n) }: cuántas piezas van en esta impresión (pedidos de varias unidades)
   const [placaN, setPlacaN] = useState(1);
   useEffect(() => { if (placa) { const j = placa.j, falta = piezasDe(j) - hechasDe(j); setPlacaN(Math.max(1, Math.min(falta, Number(j.porPlaca) || 1))); } }, [placa]);
@@ -3761,7 +3763,10 @@ export default function App() {
     const { m, pid } = asignarM, nom = nombreImp(pid, m), tipoDe = (j) => printers.find(p=>p.id===j.printer)?.type || "FDM";
     const cands = jobs.filter(j => ["pending","paused"].includes(j.status) && j.jobType !== "design" && tipoDe(j) !== "Resina")
       .map(j => ({ j, s: parecido(j.fileName, m.archivo) + (j.printer === pid ? .3 : 0) + (j.status === "paused" ? .2 : 0) }))
-      .sort((a,b) => b.s - a.s || (Number(a.j.priority||a.j.createdAt) - Number(b.j.priority||b.j.createdAt))).slice(0, 10);
+      .sort((a,b) => b.s - a.s || (Number(a.j.priority||a.j.createdAt) - Number(b.j.priority||b.j.createdAt)));
+    // Antes se mostraban solo 10: ahora están todos, con buscador (los más parecidos al archivo, arriba)
+    const bq = normNombre(asignarBusca);
+    const lista = bq ? cands.filter(({ j }) => normNombre(`${j.fileName} ${j.clientName||""}`).includes(bq)) : cands;
     const asignar = (j) => {
       const t = Date.now(), ini = Number(m.inicio) > 0 && Number(m.inicio) < t ? Number(m.inicio) : t;
       if (piezasDe(j) > 1 && !(j.status === "paused" && j.pausaManual)) {   // varias piezas: cuántas van en esta placa
@@ -3779,9 +3784,12 @@ export default function App() {
           <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{nom}</div>
           <div id="asignar-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1 }}>¿Qué pedido está imprimiendo?</div>
           {m.archivo && <div style={{ fontSize:13, color:C.t3, marginTop:4 }}>Archivo en la impresora: «{m.archivo}»{m.progreso!=null?` · ${m.progreso}%`:""}</div>}
-          <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:16 }}>
+          {cands.length > 6 && <input type="search" value={asignarBusca} onChange={e=>setAsignarBusca(e.target.value)} placeholder={`Buscar entre los ${cands.length} pedidos (trabajo o cliente)`} aria-label="Buscar pedido"
+            style={{ width:"100%", marginTop:14, minHeight:44, padding:"0 14px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, color:C.t1, fontSize:15 }} />}
+          <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:12 }}>
             {cands.length === 0 && <div style={{ fontSize:14, color:C.t3, padding:"12px 0" }}>No hay pedidos en cola. Anotalo primero y después elegilo acá.</div>}
-            {cands.map(({ j }) => (
+            {cands.length > 0 && lista.length === 0 && <div style={{ fontSize:14, color:C.t3, padding:"12px 0" }}>Ningún pedido en cola coincide con «{asignarBusca}».</div>}
+            {lista.map(({ j }) => (
               <button key={j.id} onClick={()=>asignar(j)} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"12px 14px", minHeight:56, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:15, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
