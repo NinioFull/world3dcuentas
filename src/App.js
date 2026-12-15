@@ -12,7 +12,7 @@ import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupab
 import WebView from "./WebView";
 import LoginView from "./LoginView";
 import Icono from "./Icono";
-import { WifiOff, Undo2, ChevronDown, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
+import { Bell, WifiOff, Undo2, ChevronDown, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
 import { desbloquearSonido, sonarCampana, ponerNumerito, leerAvisados, guardarAvisados } from "./aviso";
 
 const firebaseConfig = {
@@ -1969,40 +1969,59 @@ export default function App() {
   };
 
   // ─── PRINTER CARD ─────────────────────────────────────────────────────────
+  // Tarjeta de impresora: nombre en una línea, estado, % grande con barra, lo que falta y botones (cámara, vincular).
+  // El nombre del archivo se corta con "…" (completo al pasar el mouse) para que nunca se salga de la tarjeta.
   const PrinterCard = ({ p, showActions=false }) => {
     const active = pActive(p.id);
-    const pct = active ? avanceJob(active) : 0;
     // Con el puente andando, "En línea" y lo que hace salen de la impresora misma
     const mq = maqDe(p.id), viva = vivaDe(p.id), est = viva ? (ESTADO_M[viva.estado] || ESTADO_M.libre) : null;
     const enLinea = mq && puenteVivo ? !!viva : p.connected;
+    const sinPedido = !active && viva && OCUPADA_M.includes(viva.estado);
+    const pct = active ? avanceJob(active) : sinPedido && viva.progreso != null ? Math.round(viva.progreso) : null;
+    const falta = active ? (Number(active.remaining) > 0 ? fmtTime(active.remaining) : null) : sinPedido && Number(viva.faltaSeg) > 0 ? fmtTime(Math.round(viva.faltaSeg / 60)) : null;
+    const estadoTxt = est ? est.t : mq && puenteVivo ? "Apagada" : enLinea ? "En línea" : "Sin conexión";
+    const colorEst = est ? est.c : enLinea ? C.green : C.t4;
+    const material = active ? [active.material, active.color].filter(Boolean).join(" ") : "";
+    const archivo = active ? active.fileName : sinPedido ? (viva.archivo || "sin nombre") : null;
+    const pend = pPend(p.id);
     return (
-      <div style={{ background:C.bg2, borderRadius:C.r, padding:"14px 16px", marginBottom:10, border:`1px solid ${active?STATUS.printing.border:C.bg4}`, display:"flex", alignItems:"center", gap:14 }}>
-        <div style={{ width:56, height:56, borderRadius:C.rMd, background:p.imgBg||C.bg3, border:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", justifyContent:"center", overflow:"hidden", flexShrink:0 }}>
-          {p.img ? <img src={p.img} alt={p.name} style={{ width:50, height:50, objectFit:"contain" }} onError={e=>{e.target.style.display="none"}} /> : <span style={{ color:C.t3 }}><Icono e={p.type==="FDM"?"🖨":"🧪"} size={26} /></span>}
-        </div>
-        <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:3 }}>
-            <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{p.name}</div>
-            <div style={{ width:7, height:7, borderRadius:"50%", background:est?est.c:enLinea?C.green:C.bg5, boxShadow:enLinea?`0 0 6px ${est?est.c:C.green}`:undefined }} />
-            <span style={{ fontSize:12, color:est?est.c:enLinea?C.green:C.t4, fontWeight:700 }}>{est ? `${est.t}${viva.estado==="imprimiendo"&&viva.progreso!=null?` ${viva.progreso}%`:""}` : mq && puenteVivo ? "Apagada" : enLinea?"En línea":"Offline"}</span>
+      <div style={{ background:C.bg2, borderRadius:C.r, padding:"14px 14px 12px", marginBottom:10, border:`1px solid ${active?STATUS.printing.border:sinPedido?`${C.orange}66`:C.bg4}`, minWidth:0, overflow:"hidden" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:12, minWidth:0 }}>
+          <div style={{ width:44, height:44, borderRadius:C.rSm, background:p.imgBg||C.bg3, border:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", justifyContent:"center", overflow:"hidden", flexShrink:0 }}>
+            {p.img ? <img src={p.img} alt="" style={{ width:40, height:40, objectFit:"contain" }} onError={e=>{e.target.style.display="none"}} /> : <span style={{ color:C.t3 }}><Icono e={p.type==="FDM"?"🖨":"🧪"} size={22} /></span>}
           </div>
-          <div style={{ fontSize:12, color:C.t3, marginBottom:active?6:0 }}>{p.brand} · {p.type}</div>
-          {active ? (
-            <>
-              <div style={{ fontSize:12, color:C.green, fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", marginBottom:4 }}>{active.fileName} — quedan {fmtTime(active.remaining)}{active.vivo ? " · según la impresora" : ""}</div>
-              <div style={{ height:4, background:C.bg4, borderRadius:4 }}><div style={{ height:"100%", width:`${pct}%`, background:`linear-gradient(90deg,${C.green},#F1841B)`, borderRadius:4 }} /></div>
-            </>
-          ) : (
-            <div style={{ fontSize:12, color:C.t4 }}>{viva && OCUPADA_M.includes(viva.estado) ? <span style={{ color:C.orange, fontWeight:700 }}>Imprimiendo «{viva.archivo||"sin nombre"}» sin pedido en el Manager · </span> : null}{pPend(p.id)>0?`${pPend(p.id)} trabajo${pPend(p.id)>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>
-          )}
-        </div>
-        {viva?.camara && (camTema || DEMO) && (
-          <button onClick={()=>abrirCamara(viva.id)} aria-label={`Ver la cámara de ${p.name}`} style={{ minHeight:44, minWidth:44, padding:"0 10px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", gap:6, fontSize:13, fontWeight:800, flexShrink:0 }}><Video size={18} color={C.orange} aria-hidden="true" />{isDesktop?"Cámara":""}</button>
-        )}
-        {showActions && (
-          <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div title={p.name} style={{ fontSize:15, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
+            <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, color:C.t3, minWidth:0 }}>
+              <span aria-hidden="true" style={{ width:8, height:8, borderRadius:"50%", background:colorEst, flexShrink:0 }} />
+              <span style={{ color:colorEst, fontWeight:800, flexShrink:0 }}>{estadoTxt}</span>
+              <span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>· {material || p.type}</span>
+            </div>
+          </div>
+          {showActions && (
+            <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
             <button onClick={()=>openEP(p)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", fontSize:13, color:C.t2 }}><Icono e="✏️" /></button>
             <button onClick={()=>deleteP(p.id)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid #4A1A10`, background:C.redBg, cursor:"pointer", fontSize:13, color:C.red }}><Icono e="🗑" /></button>
+          </div>
+        )}
+        </div>
+        {archivo && (
+          <div title={archivo} style={{ fontSize:13, color: active ? C.t1 : C.orange, fontWeight:700, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+            {sinPedido ? "Sin pedido vinculado · " : ""}{archivo}
+          </div>
+        )}
+        {pct != null && (
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:6 }}>
+            <span style={{ fontSize:20, fontWeight:900, color:C.t1, minWidth:52 }}>{pct}%</span>
+            <div style={{ flex:1, height:6, background:C.bg4, borderRadius:4 }}><div style={{ height:"100%", width:`${pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>
+          </div>
+        )}
+        {falta && <div style={{ fontSize:12, color:C.t3, marginTop:4 }}>Quedan {falta}{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>}
+        {!archivo && <div style={{ fontSize:12, color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
+        {((viva?.camara && (camTema || DEMO)) || sinPedido) && (
+          <div style={{ display:"flex", gap:8, marginTop:10, flexWrap:"wrap" }}>
+            {viva?.camara && (camTema || DEMO) && <button onClick={()=>abrirCamara(viva.id)} aria-label={`Ver la cámara de ${p.name}`} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", justifyContent:"center", gap:6, fontSize:13, fontWeight:800 }}><Video size={16} aria-hidden="true" />Ver cámara</button>}
+            {sinPedido && <button onClick={()=>setAsignarM({ m:viva, pid:p.id })} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:"none", background:C.orange, color:"#191513", cursor:"pointer", fontSize:13, fontWeight:900 }}>Vincular pedido</button>}
           </div>
         )}
       </div>
@@ -2028,6 +2047,8 @@ export default function App() {
   // ─── DASHBOARD ────────────────────────────────────────────────────────────
   // Estado de cada pantalla (vive acá arriba porque solo se arma la pantalla que estás viendo)
   const [verFiltros, setVerFiltros] = useState(false);
+  const [planHoras, setPlanHoras] = useState(24);     // planificador: cuántas horas se ven (12, 24 o 72)
+  const [planSel, setPlanSel] = useState(null);       // bloque elegido en el planificador
   const [shipFilter, setShipFilter] = useState("pending");
   const [shipSearch, setShipSearch] = useState("");
   const [clientSearch, setClientSearch] = useState("");
@@ -2073,6 +2094,50 @@ export default function App() {
       bT && bT.form && { k:"t", titulo:bT.form.fileName||"Trabajo sin nombre", sub:bT.form.clientName, at:bT.at, seguir:()=>abrirNuevoTrabajo(), borrar:()=>{ borrarBorr(BORR.trabajo); setAhora(Date.now()); toast_("Borrador descartado"); } },
       bP && bP.orderItems && { k:"p", titulo:`Pedido de ${bP.orderItems.filter(i=>i.fileName).length||1} producto${bP.orderItems.filter(i=>i.fileName).length>1?"s":""}`, sub:bP.orderClient?.name, at:bP.at, seguir:openMultiForm, borrar:()=>{ borrarBorr(BORR.pedido); setAhora(Date.now()); toast_("Borrador descartado"); } },
     ].filter(Boolean);
+    // Inicio, en este orden: lo urgente (web, atrasados, hoy) → producción → impresoras → próximas entregas → plata → seguimiento.
+    // En la compu las impresoras y la cola van en la columna derecha.
+    const proximas = jobs.filter(j => j.deliveryAt && j.status !== "shipped" && !esAtrasado(j) && !esParaHoy(j) && j.deliveryAt - Date.now() < 4 * DIA)
+      .sort((a,b) => a.deliveryAt - b.deliveryAt);
+    const seccionProximas = proximas.length > 0 && (<>
+      {SectionLabel({color:C.t3, children:<>Próximas entregas</>})}
+      <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:16 }}>
+        {proximas.slice(0,5).map(j => { const d = new Date(j.deliveryAt); return (
+          <button key={j.id} onClick={()=>{ abrirCola("all"); setQueueSort("delivery"); }} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 12px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, cursor:"pointer", color:"inherit", textAlign:"left", minWidth:0 }}>
+            <div style={{ width:46, flexShrink:0, textAlign:"center", lineHeight:1.1 }}>
+              <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"capitalize" }}>{d.toLocaleDateString("es-ES",{ weekday:"short" }).replace(".","")}</div>
+              <div style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{d.getDate()}</div>
+            </div>
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:14, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
+              <div style={{ fontSize:12, color:C.t3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.clientName||"Sin cliente"} · {STATUS[j.status]?.label || j.status}</div>
+            </div>
+            <span style={{ fontSize:12, color:C.t3, flexShrink:0 }}>{d.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" })}</span>
+          </button>
+        ); })}
+        {proximas.length > 5 && <div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"4px 0" }}>y {proximas.length-5} más esta semana</div>}
+      </div>
+    </>);
+    const seccionImpresoras = (<>
+        {SectionLabel({color:C.t3, children:<>Impresoras</>})}
+        {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p})}</Fragment>)}
+        <button onClick={()=>setView("plan")} style={{ width:"100%", minHeight:40, background:"transparent", border:`1px dashed ${C.bg5}`, borderRadius:C.rSm, color:C.t2, fontSize:13, fontWeight:800, cursor:"pointer", marginBottom:6 }}>Ver planificador de las máquinas ›</button>
+    </>);
+    const seccionCola = (<>
+        {pending.length>0 && (<>
+          {SectionLabel({color:C.yellow, style:{ marginTop:20 }, children:<>Cola de trabajo</>})}
+          {pending.slice(0,8).map(j=>(
+            <div key={j.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", background:C.bg2, borderRadius:C.rSm, marginBottom:6, border:`1px solid ${C.bg4}`, cursor:"pointer" }} onClick={()=>setView("queue")}>
+              <div style={{ width:7, height:7, borderRadius:"50%", background:C.yellow, flexShrink:0 }} />
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
+                <div style={{ fontSize:12, color:C.t3 }}>{j.clientName||"Sin cliente"}{j.deliveryAt?` · ${new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"})}`:""}</div>
+              </div>
+              {j.price&&<span style={{ fontSize:12, color:C.green, fontWeight:800, flexShrink:0 }}>Bs.{Number(j.price).toFixed(0)}</span>}
+            </div>
+          ))}
+          {pending.length>8&&<div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"6px 0", cursor:"pointer" }} onClick={()=>setView("queue")}>+{pending.length-8} más →</div>}
+        </>)}
+    </>);
     const statsLeft = (
       <div>
         {borradores.map(d=>(
@@ -2086,23 +2151,8 @@ export default function App() {
             <button onClick={d.seguir} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer", flexShrink:0 }}>Seguir</button>
           </div>
         ))}
-        {/* Las etapas en el mismo orden que la cola: En cola → Imprimiendo → Listos → Para entregar */}
-        <div className="stats-row-4" style={{ marginBottom:8 }}>
-          {(() => { const listosL = done.filter(j=>j.jobType!=="design"), envL = shipping.filter(j=>j.jobType!=="design"); return [
-            { status:"pending",  Icon:Hourglass,    label:"En cola",       count:enCola.length,   sub:enCola[0]&&`Sigue: ${enCola[0].fileName}`, color:C.yellow },
-            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:enMarcha.length, sub:enMarcha[0]&&`${enMarcha[0].fileName} · ${enMarcha[0].status==="paused"?"en pausa":`quedan ${fmtTime(enMarcha[0].remaining)}`}`, color:C.green },
-            { status:"done",     Icon:CheckCircle2, label:"Listos",        count:listosL.length,  sub:listosL[0]&&listosL[0].fileName, color:C.blue },
-            { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
-          ]; })().map(({ status, Icon, label, count, sub, color }) => (
-            <button key={status} onClick={()=>abrirCola(status)} style={{ textAlign:"left", background:STATUS[status].bg, border:`1px solid ${STATUS[status].border}`, borderRadius:C.r, padding:"16px", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
-              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7 }} aria-hidden="true" /></div>
-              <div style={{ fontSize:36, fontWeight:900, color:C.t1, lineHeight:1 }}>{count}</div>
-              {sub && <div style={{ fontSize:13, color, marginTop:8, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{sub}</div>}
-            </button>
-          ))}
-        </div>
-        {/* Al final, lo que pide atención: web, atrasados y lo de hoy */}
-        <div className="stats-row-sm" style={{ marginBottom:16, gridTemplateColumns:"repeat(3,1fr)" }}>
+        {/* Primero lo urgente: web por atender, atrasados y lo que se entrega hoy */}
+        <div className="stats-row-sm" style={{ marginBottom:12, gridTemplateColumns:"repeat(3,1fr)" }}>
           {(() => {
             const hoy = jobs.filter(esParaHoy);
             const atrasados = jobs.filter(esAtrasado);
@@ -2119,6 +2169,23 @@ export default function App() {
             ));
           })()}
         </div>
+        {/* Las etapas en el mismo orden que la cola: En cola → Imprimiendo → Listos → Para entregar */}
+        <div className="stats-row-4" style={{ marginBottom:16 }}>
+          {(() => { const listosL = done.filter(j=>j.jobType!=="design"), envL = shipping.filter(j=>j.jobType!=="design"); return [
+            { status:"pending",  Icon:Hourglass,    label:"En cola",       count:enCola.length,   sub:enCola[0]&&`Sigue: ${enCola[0].fileName}`, color:C.yellow },
+            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:enMarcha.length, sub:enMarcha[0]&&`${enMarcha[0].fileName} · ${enMarcha[0].status==="paused"?"en pausa":`quedan ${fmtTime(enMarcha[0].remaining)}`}`, color:C.green },
+            { status:"done",     Icon:CheckCircle2, label:"Listos",        count:listosL.length,  sub:listosL[0]&&listosL[0].fileName, color:C.blue },
+            { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
+          ]; })().map(({ status, Icon, label, count, sub, color }) => (
+            <button key={status} onClick={()=>abrirCola(status)} style={{ textAlign:"left", background:STATUS[status].bg, border:`1px solid ${STATUS[status].border}`, borderRadius:C.r, padding:"16px", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7 }} aria-hidden="true" /></div>
+              <div style={{ fontSize:36, fontWeight:900, color:C.t1, lineHeight:1 }}>{count}</div>
+              {sub && <div style={{ fontSize:13, color, marginTop:8, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{sub}</div>}
+            </button>
+          ))}
+        </div>
+        {!isDesktop && seccionImpresoras}
+        {seccionProximas}
         <div style={{ background:C.bg2, borderRadius:C.r, padding:"18px 20px", marginBottom:16, border:`1px solid ${C.bg4}`, position:"relative" }}>
           {/* Eye toggle */}
           <button onClick={()=>setShowRevenue(v=>!v)} style={{ position:"absolute", top:14, right:14, background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:C.rSm, width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:2 }} aria-label={showRevenue?"Ocultar ingresos":"Mostrar ingresos"} title={showRevenue?"Ocultar":"Mostrar"}>
@@ -2196,26 +2263,13 @@ export default function App() {
             </button>
           </div>
         )}
+        {!isDesktop && seccionCola}
       </div>
     );
-    const statsRight = (
-      <div style={{ borderLeft: isDesktop?`1px solid ${C.bg4}`:"none", paddingLeft: isDesktop?28:0, marginTop: isDesktop?0:24 }}>
-        {SectionLabel({color:C.t3, children:<>Impresoras</>})}
-        {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p})}</Fragment>)}
-        {pending.length>0 && (<>
-          {SectionLabel({color:C.yellow, style:{ marginTop:20 }, children:<>Cola de trabajo</>})}
-          {pending.slice(0,8).map(j=>(
-            <div key={j.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", background:C.bg2, borderRadius:C.rSm, marginBottom:6, border:`1px solid ${C.bg4}`, cursor:"pointer" }} onClick={()=>setView("queue")}>
-              <div style={{ width:7, height:7, borderRadius:"50%", background:C.yellow, flexShrink:0 }} />
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
-                <div style={{ fontSize:12, color:C.t3 }}>{j.clientName||"Sin cliente"}{j.deliveryAt?` · ${new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"})}`:""}</div>
-              </div>
-              {j.price&&<span style={{ fontSize:12, color:C.green, fontWeight:800, flexShrink:0 }}>Bs.{Number(j.price).toFixed(0)}</span>}
-            </div>
-          ))}
-          {pending.length>8&&<div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"6px 0", cursor:"pointer" }} onClick={()=>setView("queue")}>+{pending.length-8} más →</div>}
-        </>)}
+    const statsRight = isDesktop && (
+      <div style={{ borderLeft:`1px solid ${C.bg4}`, paddingLeft:28 }}>
+        {seccionImpresoras}
+        {seccionCola}
       </div>
     );
     return (
@@ -3321,6 +3375,115 @@ export default function App() {
   );
 
 
+  // ─── PLANIFICADOR ─────────────────────────────────────────────────────────
+  // Una fila por máquina: lo que imprime ahora y, detrás, su cola (pausados primero, después por prioridad),
+  // con la hora estimada de fin de cada uno. Es una cuenta seguida: no suma el rato entre que termina una y
+  // empezás la siguiente, ni las noches. Si un trabajo terminaría después de la entrega acordada, se marca.
+  const planDe = (p) => {
+    let t = Date.now(); const out = [];
+    const act = pActive(p.id), viva = vivaDe(p.id);
+    if (act) { const fin = t + Math.max(1, Number(act.remaining) || 0) * 60000; out.push({ k:act.id, j:act, ini:t, fin, tipo:"ahora" }); t = fin; }
+    else if (viva && OCUPADA_M.includes(viva.estado)) { const fin = t + Math.max(60, Number(viva.faltaSeg) || 0) * 1000; out.push({ k:"viva"+p.id, archivo:viva.archivo || "sin nombre", ini:t, fin, tipo:"sinpedido", viva }); t = fin; }
+    const cola = jobs.filter(j => j.printer === p.id && (j.status === "pending" || j.status === "paused") && j.jobType !== "design")
+      .sort((a,b) => (a.status === "paused" ? 0 : 1) - (b.status === "paused" ? 0 : 1) || (a.priority ?? a.createdAt ?? 0) - (b.priority ?? b.createdAt ?? 0));
+    cola.forEach(j => {
+      const min = j.status === "paused" ? (Number(j.remaining) || minutosTotales(j)) : porTandas(j) ? Math.round((piezasDe(j) - hechasDe(j)) * minPieza(j)) : minutosTotales(j);
+      const fin = t + Math.max(min, 20) * 60000;   // sin tiempo cargado: se dibuja chiquito y se avisa
+      out.push({ k:j.id, j, ini:t, fin, tipo: j.status === "paused" ? "pausa" : "cola", sinTiempo: !min }); t = fin;
+    });
+    return out;
+  };
+  const PlanificadorView = () => {
+    const ahoraT = Date.now(), rango = planHoras * 3600000, finT = ahoraT + rango;
+    const filas = printers.map(p => ({ p, bloques: planDe(p) }));
+    const sinMaquina = jobs.filter(j => (j.status === "pending" || j.status === "paused") && j.jobType !== "design" && !printers.some(p => p.id === j.printer));
+    const pasos = planHoras <= 12 ? 2 : planHoras <= 24 ? 3 : 12, marcas = [];
+    { const d = new Date(ahoraT); d.setMinutes(0,0,0); d.setHours(d.getHours() + 1); while (d.getTime() < finT) { if (d.getHours() % pasos === 0) marcas.push(d.getTime()); d.setHours(d.getHours() + 1); } }
+    const pos = (t) => Math.max(0, Math.min(100, (t - ahoraT) / rango * 100));
+    const hora = (t) => { const d = new Date(t), hoy = new Date(); const mismo = d.toDateString() === hoy.toDateString();
+      return (mismo ? "" : d.toLocaleDateString("es-ES",{ weekday:"short", day:"numeric" }).replace(".","") + " ") + d.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" }); };
+    const tarde = (b) => b.j && b.j.deliveryAt && b.fin > b.j.deliveryAt;
+    const estilo = (b) => b.tipo === "ahora" ? { background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none" }
+      : b.tipo === "sinpedido" ? { background:C.orangeBg, color:C.orange, border:`2px dashed ${C.orange}` }
+      : b.tipo === "pausa" ? { background:C.bg3, color:C.t1, border:`2px solid #E9521E` }
+      : { background:C.bg4, color:C.t1, border:`1px solid ${C.bg5}` };
+    const sel = filas.flatMap(f => f.bloques.map(b => ({ ...b, p:f.p }))).find(b => b.k === planSel);
+    const ANCHO_NOMBRE = isMobile ? 112 : 170;
+    return (
+      <div className="view-pad" style={{ maxWidth:isDesktop?1500:"100%", margin:"0 auto" }}>
+        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:12, flexWrap:"wrap", marginBottom:6 }}>
+          <div>
+            <div style={{ fontSize:22, fontWeight:900, color:C.t1 }}>Planificador</div>
+            <div style={{ fontSize:13, color:C.t3, marginTop:2, maxWidth:620 }}>Lo que imprime cada máquina y lo que le sigue en su cola, con la hora estimada de fin. Es una cuenta seguida: no suma el rato entre una impresión y la siguiente.</div>
+          </div>
+          <div role="group" aria-label="Cuánto tiempo mostrar" style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
+            {[[12,"12 h"],[24,"24 h"],[72,"3 días"]].map(([h,l]) => <button key={h} onClick={()=>setPlanHoras(h)} aria-pressed={planHoras===h} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:planHoras===h?C.orange:"transparent", color:planHoras===h?"#191513":C.t3 }}>{l}</button>)}
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:12, color:C.t3, margin:"10px 0 12px" }}>
+          {[["ahora","Imprimiendo"],["cola","En cola"],["pausa","En pausa"],["sinpedido","Sin pedido vinculado"]].map(([t,l]) => <span key={t} style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, ...estilo({ tipo:t }) }} />{l}</span>)}
+          <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, background:C.bg4, boxShadow:`inset 0 -3px 0 ${C.red}` }} />No llega a la entrega</span>
+        </div>
+        <div style={{ overflowX:"auto", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"10px 12px 14px" }}>
+          <div style={{ minWidth: isMobile ? 640 : 0 }}>
+            <div style={{ display:"flex", height:22, marginBottom:4 }}>
+              <div style={{ width:ANCHO_NOMBRE, flexShrink:0, fontSize:12, color:C.orange, fontWeight:800 }}>Ahora {new Date(ahoraT).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</div>
+              <div style={{ position:"relative", flex:1 }}>
+                {marcas.map(t => { const d = new Date(t); return <span key={t} style={{ position:"absolute", left:`${pos(t)}%`, transform:"translateX(-50%)", fontSize:12, color: d.getHours()===0 ? C.t1 : C.t4, fontWeight: d.getHours()===0 ? 800 : 500, whiteSpace:"nowrap" }}>{d.getHours()===0 ? d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric"}).replace(".","") : `${d.getHours()}h`}</span>; })}
+              </div>
+            </div>
+            {filas.map(({ p, bloques }) => {
+              const ultimo = bloques[bloques.length-1], fuera = bloques.filter(b => b.ini >= finT).length;
+              return (
+                <div key={p.id} style={{ display:"flex", alignItems:"center", minHeight:58, borderTop:`1px solid ${C.bg4}` }}>
+                  <div style={{ width:ANCHO_NOMBRE, flexShrink:0, paddingRight:10, minWidth:0 }}>
+                    <div title={p.name} style={{ fontSize:14, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
+                    <div style={{ fontSize:12, color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${hora(ultimo.fin)}` : "Libre ahora"}</div>
+                  </div>
+                  <div style={{ position:"relative", flex:1, height:42 }}>
+                    {marcas.map(t => <div key={t} aria-hidden="true" style={{ position:"absolute", left:`${pos(t)}%`, top:-8, bottom:-8, width:1, background: new Date(t).getHours()===0 ? C.bg5 : C.bg3 }} />)}
+                    {bloques.filter(b => b.ini < finT).map(b => {
+                      const izq = pos(b.ini), ancho = Math.max(1.2, pos(b.fin) - izq), nombre = b.j ? b.j.fileName : `Sin pedido · ${b.archivo}`;
+                      return (
+                        <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
+                          title={`${nombre}${b.j?.clientName?` · ${b.j.clientName}`:""} · ${hora(b.ini)} → ${hora(b.fin)}`}
+                          style={{ position:"absolute", left:`${izq}%`, width:`calc(${ancho}% - 3px)`, top:2, bottom:2, borderRadius:C.rXs||6, padding:"0 8px", textAlign:"left", cursor:"pointer", overflow:"hidden", whiteSpace:"nowrap", textOverflow:"ellipsis", fontSize:12, fontWeight:800, lineHeight:"16px", display:"flex", flexDirection:"column", justifyContent:"center",
+                            ...estilo(b), ...(tarde(b) ? { boxShadow:`inset 0 -3px 0 ${C.red}` } : {}), outline: planSel===b.k ? `2px solid ${C.t1}` : "none", outlineOffset:1 }}>
+                          <span style={{ overflow:"hidden", textOverflow:"ellipsis" }}>{nombre}</span>
+                          {ancho > 9 && <span style={{ fontWeight:600, opacity:.8, overflow:"hidden", textOverflow:"ellipsis" }}>hasta {hora(b.fin)}</span>}
+                        </button>
+                      );
+                    })}
+                    {fuera > 0 && <span style={{ position:"absolute", right:4, top:"50%", transform:"translateY(-50%)", fontSize:12, fontWeight:800, color:C.t2, background:C.bg2, padding:"2px 6px", borderRadius:C.rPill }}>+{fuera} después</span>}
+                    {!bloques.length && <span style={{ position:"absolute", left:8, top:"50%", transform:"translateY(-50%)", fontSize:12, color:C.t4 }}>Sin trabajos asignados</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {sel && (
+          <div style={{ marginTop:12, background:C.bg2, border:`1px solid ${tarde(sel)?"#7A2A18":C.bg5}`, borderRadius:C.r, padding:"14px 16px", display:"flex", gap:14, alignItems:"center", flexWrap:"wrap" }}>
+            <div style={{ flex:"1 1 260px", minWidth:0 }}>
+              <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7 }}>{sel.p.name} · {sel.tipo==="ahora"?"imprimiendo":sel.tipo==="pausa"?"en pausa":sel.tipo==="sinpedido"?"sin pedido vinculado":"en cola"}</div>
+              <div style={{ fontSize:17, fontWeight:900, color:C.t1, marginTop:2, overflowWrap:"anywhere" }}>{sel.j ? sel.j.fileName : sel.archivo}</div>
+              <div style={{ fontSize:13, color:C.t3, marginTop:2 }}>{[sel.j?.clientName, `${hora(sel.ini)} → ${hora(sel.fin)}`, sel.sinTiempo ? "sin duración cargada" : null].filter(Boolean).join(" · ")}</div>
+              {tarde(sel) && <div style={{ fontSize:13, color:"#FF8A6B", fontWeight:800, marginTop:6 }}>Terminaría después de la entrega acordada ({hora(sel.j.deliveryAt)}). Subilo en la cola o pasalo a otra máquina.</div>}
+            </div>
+            {sel.j && <button onClick={()=>goToJob(sel.j.id)} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Ver trabajo</button>}
+            {sel.tipo==="sinpedido" && <button onClick={()=>setAsignarM({ m:sel.viva, pid:sel.p.id })} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Vincular pedido</button>}
+          </div>
+        )}
+        {sinMaquina.length > 0 && (<>
+          {SectionLabel({color:C.yellow, children:<>Sin máquina asignada ({sinMaquina.length})</>})}
+          <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+            {sinMaquina.slice(0,10).map(j => <button key={j.id} onClick={()=>goToJob(j.id)} style={{ display:"flex", justifyContent:"space-between", gap:10, padding:"10px 12px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", textAlign:"left", fontSize:14, fontWeight:800 }}><span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</span><span style={{ fontSize:12, color:C.t3, flexShrink:0 }}>{fmtTime(minutosTotales(j))}</span></button>)}
+          </div>
+        </>)}
+      </div>
+    );
+  };
+
   // ─── PRODUCTS VIEW ───────────────────────────────────────────────────────
   const ProductsView = () => {
     const stockItems = Object.values(stock).filter(s=>s.qty>0).sort((a,b)=>b.qty-a.qty);
@@ -3659,6 +3822,15 @@ export default function App() {
   );
 
   // ── Avisos de las impresoras conectadas (arriba de cada pantalla y en el kiosco) ──
+  // Posponer un aviso (15 min, 1 h, hasta mañana): vuelve solo a esa hora. "Ocultar" lo saca hasta que cambie algo.
+  const [pospuestosM, setPospuestosM] = useState(() => { try { return JSON.parse(localStorage.getItem("w3d-avisos-pospuestos") || "{}"); } catch (e) { return {}; } });
+  const posponerM = (k, hasta) => {
+    const n = { ...pospuestosM, [k]: hasta };
+    Object.keys(n).forEach(x => { if (n[x] < Date.now()) delete n[x]; });
+    setPospuestosM(n); try { localStorage.setItem("w3d-avisos-pospuestos", JSON.stringify(n)); } catch (e) {}
+  };
+  const mananaALas8 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime(); };
+  const [showAvisos, setShowAvisos] = useState(false);
   const [ignoradosM, setIgnoradosM] = useState(() => { try { return JSON.parse(localStorage.getItem("w3d-maq-ignorados") || "{}"); } catch (e) { return {}; } });
   const ignorarM = (k) => {
     const n = { ...ignoradosM, [k]: Date.now() };
@@ -3714,7 +3886,7 @@ export default function App() {
       if (m.estado === "apagada") return;
       const pid = pidDeMaq(m), nom = nombreImp(pid, m), clave = (t) => `${m.id}:${t}:${m.cambioAt || m.inicio || m.archivo || ""}`;
       const enMgr = pid ? jobs.filter(j => j.printer === pid && j.status === "printing") : [];
-      const push = (t, a) => { if (!ignoradosM[clave(t)]) out.push({ ...a, k: clave(t), ignorar: () => ignorarM(clave(t)) }); };
+      const push = (t, a) => { const k = clave(t); if (!ignoradosM[k] && !((pospuestosM[k] || 0) > Date.now())) out.push({ ...a, k, maq: nom, tipo:"maquina", ignorar: () => ignorarM(k), posponer: (h) => posponerM(k, h) }); };
       if (!pid) {
         push("nueva", { tono:"info", titulo:`Encontré una ${m.modelo || m.nombre} en el wifi`, texto:"Decime cuál de tus impresoras es para mostrar su estado real.", acciones:[{ t:"Elegir", principal:true, fn:()=>{ setKioskMode(false); setView("printers"); } }] });
         return;
@@ -3732,6 +3904,93 @@ export default function App() {
       if (m.error) push("error" + m.error, { tono:"alerta", titulo:`La ${nom} marca un error`, texto:`Código ${m.error}. Mirá la pantalla de la impresora.` });
     });
     return out;
+  };
+  // Todos los avisos: los de las máquinas + pedidos atrasados. Van a la campana; a la vista solo quedan los críticos.
+  const todosAvisos = () => {
+    const out = avisosMaq();
+    const atr = jobs.filter(esAtrasado), k = `atrasados:${atr.map(j=>j.id).sort().join(",")}`;
+    if (atr.length && !ignoradosM[k] && !((pospuestosM.atrasados || 0) > Date.now()))
+      out.push({ k, maq:"Pedidos", tipo:"pedidos", tono:"aviso", titulo:`${atr.length} pedido${atr.length>1?"s":""} atrasado${atr.length>1?"s":""}`,
+        texto: atr.slice(0,3).map(j=>j.fileName).join(" · ") + (atr.length>3 ? ` y ${atr.length-3} más` : ""),
+        acciones:[{ t:"Ver", principal:true, fn:()=>{ setShowAvisos(false); abrirCola("atrasados"); } }],
+        ignorar: () => ignorarM(k), posponer: (h) => posponerM("atrasados", h) });
+    const orden = { alerta:0, aviso:1, info:2 };
+    return out.sort((a,b) => orden[a.tono] - orden[b.tono]);
+  };
+  const TONOS_AV = { alerta:{ bg:C.redBg, borde:"#7A2A18", c:"#FF8A6B" }, aviso:{ bg:C.orangeBg, borde:`${C.orange}66`, c:C.orange }, info:{ bg:C.bg2, borde:C.bg5, c:C.t2 } };
+  const BotonesPosponer = (a, cerrar) => (
+    <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:10 }}>
+      <span style={{ fontSize:12, color:C.t3, fontWeight:700 }}>Posponer:</span>
+      {[["15 min", 15*60000], ["1 h", 3600000], ["Mañana", null]].map(([t, ms]) => (
+        <button key={t} onClick={()=>{ a.posponer(ms ? Date.now()+ms : mananaALas8()); if (cerrar) cerrar(); }} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, fontSize:12, fontWeight:800, cursor:"pointer" }}>{t}</button>
+      ))}
+      <button onClick={a.ignorar} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t3, border:"none", fontSize:12, fontWeight:700, cursor:"pointer", textDecoration:"underline", textUnderlineOffset:3 }}>Ocultar</button>
+    </div>
+  );
+  // Campana del encabezado
+  const CampanaAvisos = () => {
+    const lista = todosAvisos(), n = lista.length, hayAlerta = lista.some(a => a.tono === "alerta");
+    return (
+      <button onClick={()=>setShowAvisos(v=>!v)} aria-label={n ? `Avisos: ${n}` : "Avisos: ninguno"} aria-expanded={showAvisos} title="Avisos"
+        style={{ position:"relative", width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background: showAvisos ? C.bg4 : C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer", color:C.t1 }}>
+        <Bell size={18} aria-hidden="true" />
+        {n > 0 && <span aria-hidden="true" style={{ position:"absolute", top:-6, right:-6, minWidth:20, height:20, padding:"0 5px", borderRadius:10, background: hayAlerta ? C.red : C.orange, color: hayAlerta ? "#FFF7F3" : "#191513", fontSize:12, fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center", border:`2px solid ${C.bg0}` }}>{n}</span>}
+      </button>
+    );
+  };
+  // Panel desplegable: todos los avisos, agrupados por máquina
+  const PanelAvisos = () => {
+    if (!showAvisos) return null;
+    const lista = todosAvisos(), grupos = [];
+    lista.forEach(a => { let g = grupos.find(x => x.maq === a.maq); if (!g) grupos.push(g = { maq:a.maq, items:[] }); g.items.push(a); });
+    const cerrar = () => setShowAvisos(false);
+    return (
+      <div onClick={e=>{ if (e.target === e.currentTarget) cerrar(); }} style={{ position:"fixed", inset:0, top:"var(--w3d-cab, 66px)", zIndex:45, background: isMobile ? "rgba(0,0,0,.6)" : "transparent" }}>
+        <div role="dialog" aria-label="Avisos" style={{ position:"absolute", top:8, right: isMobile ? 8 : 18, left: isMobile ? 8 : "auto", width: isMobile ? "auto" : 420, maxHeight:"75vh", overflowY:"auto", background:C.bg2, border:`1px solid ${C.bg5}`, borderRadius:C.r, boxShadow:"0 16px 48px rgba(0,0,0,.55)", padding:"14px 14px 6px" }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
+            <div style={{ fontSize:16, fontWeight:900, color:C.t1 }}>Avisos</div>
+            <button onClick={cerrar} aria-label="Cerrar avisos" style={{ minHeight:36, minWidth:36, background:"transparent", border:"none", color:C.t3, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={18} aria-hidden="true" /></button>
+          </div>
+          {!lista.length && <div style={{ fontSize:14, color:C.t3, padding:"10px 0 16px" }}>Nada pendiente. Las máquinas están en orden.</div>}
+          {grupos.map(g => (
+            <div key={g.maq} style={{ marginBottom:10 }}>
+              <div style={{ fontSize:12, fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.8, margin:"4px 2px 6px" }}>{g.maq}</div>
+              {g.items.map(a => { const t = TONOS_AV[a.tono]; return (
+                <div key={a.k} style={{ background:t.bg, border:`1px solid ${t.borde}`, borderRadius:C.rMd, padding:"12px 12px 10px", marginBottom:8 }}>
+                  <div style={{ fontSize:14, fontWeight:900, color:C.t1 }}>{a.titulo}</div>
+                  <div style={{ fontSize:13, color:C.t2, marginTop:2, overflowWrap:"anywhere" }}>{a.texto}</div>
+                  {(a.acciones||[]).length > 0 && <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:10 }}>
+                    {a.acciones.map(b => <button key={b.t} onClick={()=>{ b.fn(); }} style={{ minHeight:40, padding:"0 14px", background:b.principal?C.orange:"transparent", color:b.principal?"#191513":C.t1, border:b.principal?"none":`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer" }}>{b.t}</button>)}
+                  </div>}
+                  {BotonesPosponer(a)}
+                </div>
+              ); })}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+  // A la vista, arriba de cada pantalla: solo los críticos (pausa, cancelada, error), en una línea cada uno
+  const AvisosCriticos = () => {
+    const lista = todosAvisos().filter(a => a.tono === "alerta");
+    if (!lista.length) return null;
+    return (
+      <div className="view-pad" style={{ paddingBottom:0, display:"flex", flexDirection:"column", gap:8 }}>
+        {lista.map(a => { const t = TONOS_AV.alerta, ppal = (a.acciones||[]).find(b=>b.principal); return (
+          <div key={a.k} role="alert" style={{ display:"flex", alignItems:"center", gap:10, background:t.bg, border:`1px solid ${t.borde}`, borderLeft:`4px solid ${C.red}`, borderRadius:C.rMd, padding:"8px 10px 8px 12px" }}>
+            <AlertTriangle size={18} color={t.c} aria-hidden="true" style={{ flexShrink:0 }} />
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:14, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.titulo}</div>
+              <div style={{ fontSize:12, color:C.t2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.texto}</div>
+            </div>
+            {ppal && <button onClick={ppal.fn} style={{ minHeight:36, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}>{ppal.t}</button>}
+            <button onClick={()=>a.posponer(Date.now()+3600000)} title="Posponer 1 hora" style={{ minHeight:36, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer", flexShrink:0 }}>1 h</button>
+            <button onClick={()=>setShowAvisos(true)} aria-label="Ver todos los avisos" style={{ minHeight:36, minWidth:36, background:"transparent", color:C.t3, border:"none", cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}><ChevronRight size={18} aria-hidden="true" /></button>
+          </div>
+        ); })}
+      </div>
+    );
   };
   const AvisosMaquinas = (grande) => {
     const lista = avisosMaq();
@@ -4114,6 +4373,7 @@ export default function App() {
     { key:"stats",         Icon:BarChart3,   label:"Stats",     extra:true },
     { key:"products",      Icon:Package,     label:"Productos", extra:true },
     { key:"printers",      Icon:Printer,     label:"Máquinas",  extra:true },
+    { key:"plan",          Icon:CalendarDays, label:"Planificador", extra:true },
   ];
   const irA = (key) => { setView(key); setShowMas(false); if(key!=="clients")setSelectedClient(null); if(key!=="queue")setSortMode(false); };
   const Insignia = ({ n, urgente }) => !n ? null : (
@@ -4132,11 +4392,43 @@ export default function App() {
     stats:         StatsView,
     products:      ProductsView,
     printers:      PrintersView,
+    plan:          PlanificadorView,
   };
 
   const overlayStyle = { position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:50, display:"flex", alignItems: isMobile?"flex-end":"center", justifyContent:"center" };
   const sheetStyle   = { background:C.bg2, width:"100%", maxWidth: isMobile?430:isDesktop?720:580, margin:"0 auto", borderRadius: isMobile?"24px 24px 0 0":C.r, padding:"24px 18px 32px", maxHeight:"94vh", overflowY:"auto", border:`1px solid ${C.bg4}`, ...(isMobile?{borderBottom:"none"}:{}) };
   const handleStyle  = { width:40, height:4, background:C.bg5, borderRadius:4, margin:"0 auto 20px" };
+
+  // Formulario de trabajo en 3 bloques plegables (Datos del pedido · Producción · Pago). En el celu arranca abierto
+  // solo el primero; cerrados muestran un resumen, y si falta el precio lo avisan.
+  const [bloquesF, setBloquesF] = useState({ pedido:true, produccion:true, pago:true });
+  useEffect(() => { if (showForm) setBloquesF({ pedido:true, produccion:!isMobile || !!editJob, pago:!isMobile || !!editJob }); }, [showForm]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const resumenPedido = [form.clientName || "Sin cliente", Number(form.quantity) > 1 ? `${form.quantity} uds.` : null,
+    form.deliveryAt ? `entrega ${new Date(form.deliveryAt).toLocaleDateString("es-ES",{ day:"2-digit", month:"short" })}` : null].filter(Boolean).join(" · ");
+  const resumenProduccion = (form.jobType === "design"
+    ? [form.duration ? fmtTime(Number(form.duration)) : null]
+    : [printers.find(p => p.id === form.printer)?.name, [form.material, form.color].filter(Boolean).join(" ") || null,
+       Number(form.duration) > 0 ? fmtTime(Number(form.duration)) : null, Number(form.weight) > 0 ? `${form.weight} g` : null,
+       Number(form.partes) > 1 ? `${form.partes} partes` : null]).filter(Boolean).join(" · ") || "Sin completar";
+  const resumenPago = Number(form.price) > 0
+    ? `Total ${fmtMoney(Number(form.price))}${Number(form.deposit) > 0 ? ` · saldo ${fmtMoney(Math.max(0, Number(form.price) - Number(form.deposit)))}` : " · sin adelanto"}`
+    : null;
+  const BloqueForm = (id, titulo, resumen, contenido) => {
+    const abierto = bloquesF[id], falta = id === "pago" && !resumen;
+    return (
+      <div style={{ border:`1px solid ${abierto ? C.bg5 : falta ? `${C.orange}66` : C.bg4}`, borderRadius:C.rMd, marginBottom:12, background: abierto ? "transparent" : C.bg3 }}>
+        <button type="button" onClick={()=>setBloquesF(b=>({ ...b, [id]:!b[id] }))} aria-expanded={abierto}
+          style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"14px 14px", minHeight:52, background:"transparent", border:"none", cursor:"pointer", color:C.t1, textAlign:"left" }}>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ fontSize:13, fontWeight:900, textTransform:"uppercase", letterSpacing:.8, color: abierto ? C.orange : C.t1 }}>{titulo}</div>
+            {!abierto && <div style={{ fontSize:13, color: falta ? C.orange : C.t3, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{resumen || "Sin precio todavía"}</div>}
+          </div>
+          <ChevronDown size={20} color={C.t3} aria-hidden="true" style={{ transform: abierto ? "rotate(180deg)" : "none", transition:"transform .2s", flexShrink:0 }} />
+        </button>
+        {abierto && <div style={{ padding:"4px 14px 2px" }}>{contenido}</div>}
+      </div>
+    );
+  };
 
   if (sesion === undefined) return <LoginView revisando />;
   if (!sesion) return <LoginView />;
@@ -4405,10 +4697,11 @@ export default function App() {
                 <span>WORLD<span style={{ color:C.orange }}>3D</span></span>
                 {needs_attention>0 && <div style={{ width:8, height:8, borderRadius:"50%", background:C.green, boxShadow:`0 0 8px ${C.green}` }} />}
               </div>
-              <div style={{ fontSize:12, color:C.t3, marginTop:1 }}>{jobs.length} trabajos · {clients.length} clientes · {shipping.length+done.length} por entregar</div>
+              <div style={{ fontSize:12, color:C.t3, marginTop:1 }}>{jobs.length} trabajos{isMobile?"":` · ${clients.length} clientes`} · {shipping.length+done.length} por entregar</div>
             </div>
           </div>
           <div style={{ display:"flex", gap:8 }}>
+            {CampanaAvisos()}
             <button onClick={()=>{ setBuscarQ(""); setShowBuscar(true); }} aria-label="Buscar" title="Buscar ( / )" style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer" }}><Search size={20} aria-hidden="true" /></button>
             <div style={{ display:"flex", borderRadius:C.rSm, overflow:"hidden", boxShadow:`0 3px 16px rgba(241,132,27,.4)` }}>
               <button onClick={()=>abrirNuevoTrabajo()} aria-label={leerBorr(BORR.trabajo)?"Nuevo trabajo (tenés un borrador)":"Nuevo trabajo"} style={{ position:"relative", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", padding:"0 16px", height:38, fontSize:22, fontWeight:900, cursor:"pointer", lineHeight:1 }}>+{!showForm && leerBorr(BORR.trabajo) && <span aria-hidden="true" style={{ position:"absolute", top:5, right:5, width:9, height:9, borderRadius:"50%", background:"#191513", boxShadow:"0 0 0 2px #FFF7F3" }} />}</button>
@@ -4419,6 +4712,7 @@ export default function App() {
         </div>
       </div>
 
+      {PanelAvisos()}
       {enLinea && !alDia && !DEMO && !loading && Date.now()-sinDiaDesde > 20000 && AvisoDesactualizado()}
       {!enLinea && (
         <div role="status" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.redBg, borderBottom:`1px solid #5C1F14`, color:C.t1, fontSize:13, fontWeight:700, padding:"8px 14px", textAlign:"center" }}>
@@ -4474,7 +4768,7 @@ export default function App() {
             </div>
           ) : (
             <div style={{ width:"100%" }}>
-              {avisosMaq().length > 0 && <div className="view-pad" style={{ paddingBottom:0 }}>{AvisosMaquinas(false)}</div>}
+              {AvisosCriticos()}
               <div key={view} className="w3d-entra">{(views[view] || views.dashboard)()}</div>
             </div>
           )}
@@ -4549,7 +4843,7 @@ export default function App() {
               </button>
             </div>
 
-            <FormDivider label="Detalles del archivo" />
+            {BloqueForm("pedido", "Datos del pedido", resumenPedido, <>
             <FormField label="Nombre del archivo *">
               <div style={{ position:"relative" }}>
                 <input style={inputSt} placeholder="ej: soporte_mesa_v2.stl" value={form.fileName} autoComplete="off"
@@ -4599,6 +4893,143 @@ export default function App() {
                 })()}
               </div>
             </FormField>
+            <FormField label="Nombre del cliente">
+              <div style={{ position:"relative" }}>
+                <input style={inputSt} placeholder="ej: Juan Pérez" value={form.clientName} autoComplete="off" onChange={e=>{setForm(f=>({...f,clientName:e.target.value}));setClientSugOpen(true);}} onFocus={()=>setClientSugOpen(true)} onBlur={()=>setTimeout(()=>setClientSugOpen(false),150)} />
+                {clientSugOpen&&form.clientName.trim().length>=1&&(()=>{
+                  const q=form.clientName.toLowerCase();
+                  const matches=clients.filter(c=>c.name.toLowerCase().includes(q));
+                  if(matches.length===0) return null;
+                  return (
+                    <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
+                      <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Clientes anteriores</div>
+                      {matches.slice(0,5).map(c=>(
+                        <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone,zona:f.zona||c.zona||""}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                          <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
+                          <div>
+                            <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div>
+                            <div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin tel."} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
+                          </div>
+                          <div style={{ marginLeft:"auto", fontSize:12, color:C.orange, fontWeight:700 }}>Seleccionar</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </FormField>
+            <FormField label="Teléfono (para WhatsApp)">
+              <input style={inputSt} placeholder="+591 77123456" value={form.clientPhone} onChange={e=>setForm(f=>({...f,clientPhone:e.target.value}))} />
+            </FormField>
+            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
+              <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={form.zona||""} onChange={e=>setForm(f=>({...f,zona:e.target.value}))} />
+            </FormField>
+
+            <div style={{ display:"grid", gridTemplateColumns:"1fr", gap:10 }}>
+              <FormField label="Cantidad de piezas">
+                <input style={inputSt} type="number" min="1" placeholder="1" value={form.quantity} onChange={e=>{const q=e.target.value;setForm(f=>({...f,quantity:q,price:q&&f.unitPrice?(Number(q)*Number(f.unitPrice)).toFixed(2):f.price}));}} />
+              </FormField>
+            </div>
+            <FormField label="¿Cuándo se lo entregas?" hint="Opcional. Ponela solo si acordaste un día con el cliente: así Inicio te avisa lo que vence hoy y lo atrasado.">
+              {form.deliveryAt
+                ? <DateTimePicker value={form.deliveryAt} onChange={v=>setForm(f=>({...f,deliveryAt:v}))} />
+                : <BotonPonerFecha onClick={()=>setForm(f=>({...f,deliveryAt:fechaPropuesta()}))} />}
+              {form.deliveryAt && (
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8 }}>
+                  <div style={{ fontSize:12, color:"#F1841B", fontWeight:700 }}>{new Date(form.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
+                  <button onClick={()=>setForm(f=>({...f,deliveryAt:null}))} style={{ fontSize:12, color:C.t4, background:"none", border:"none", cursor:"pointer", padding:"2px 6px" }}>✕ Quitar</button>
+                </div>
+              )}
+            </FormField>
+
+            <FormField label="Notas">
+              <input style={inputSt} placeholder="Instrucciones especiales..." value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} />
+            </FormField>
+
+            </>)}
+            {form.jobType!=="design" && BloqueForm("produccion", "Producción", resumenProduccion, <>
+            {<FormField label="Impresora">
+              <select style={inputSt} value={form.printer} onChange={e=>setForm(f=>({...f,printer:e.target.value}))}>
+                {printers.map(p => {
+                  const info=getPrinterQueueInfo(p.id);
+                  const waitStr=info.totalWait>0?` — cola: ${Math.floor(info.totalWait/60)>0?Math.floor(info.totalWait/60)+"h ":""}${info.totalWait%60>0?(info.totalWait%60)+"min":""}`:" — libre";
+                  return <option key={p.id} value={p.id}>{p.name} ({p.type}){waitStr}</option>;
+                })}
+              </select>
+            </FormField>}
+            {form.jobType!=="design" && <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+              <FormField label="Material">
+                <select style={inputSt} value={form.material} onChange={e=>setForm(f=>({...f,material:e.target.value}))}>
+                  <option value="">Seleccionar...</option>
+                  {MATERIALS.map(m=><option key={m} value={m}>{m}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Color">
+                <select style={inputSt} value={form.color} onChange={e=>elegirColor(e.target.value, v=>setForm(f=>({...f,color:v})))}>
+                  <option value="">Seleccionar...</option>
+                  {opcionesColor(form.color)}
+                </select>
+              </FormField>
+            </div>}
+            <div style={{ display:"grid", gridTemplateColumns:form.jobType==="design"?"1fr":"1fr 1fr", gap:10 }}>
+              <FormField label={form.jobType==="design"?"Tiempo estimado (min)":"Duración (min)"}>
+                <input style={inputSt} type="number" placeholder={form.jobType==="design"?"60":"240"} value={form.duration} onChange={e=>setForm(f=>({...f,duration:e.target.value}))} />
+              </FormField>
+              {form.jobType!=="design" && <FormField label="Peso (g)">
+                <input style={inputSt} type="number" placeholder="85" value={form.weight} onChange={e=>setForm(f=>({...f,weight:e.target.value}))} />
+              </FormField>}
+            </div>
+
+            {form.duration&&Number(form.duration)>0&&form.printer&&(()=>{
+              const selP=printers.find(p=>p.id===form.printer);
+              const selInfo=getPrinterQueueInfo(form.printer);
+              const readyAt=getEstimatedReady(form.printer,form.duration);
+              const bestFDM=suggestBestPrinter(selP?.type||"FDM");
+              const isBest=bestFDM?.id===form.printer;
+              const bestReady=bestFDM?getEstimatedReady(bestFDM.id,form.duration):null;
+              return (
+                <div style={{ marginBottom:16 }}>
+                  <div style={{ background:"linear-gradient(135deg,#221D1B,#221D1B)", border:"1px solid #372F2C", borderRadius:C.rMd, padding:"14px 16px", marginBottom:8 }}>
+                    <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:6 }}>Estimado listo — {selP?.name}</div>
+                    <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:6 }}>{fmtReadyDate(readyAt)}</div>
+                    <div style={{ display:"flex", gap:10, fontSize:12, color:C.t3, flexWrap:"wrap" }}>
+                      {selInfo.activeJob&&<span>Imprimiendo: {fmtTime(selInfo.activeMins)}</span>}
+                      {selInfo.queueCount>0&&<span>Cola: {selInfo.queueCount} trabajo{selInfo.queueCount>1?"s":""} ({fmtTime(selInfo.queuedMins)})</span>}
+                      {selInfo.totalWait===0&&<span style={{ color:C.green }}>Libre — empieza de inmediato</span>}
+                    </div>
+                  </div>
+                  {!isBest&&bestFDM&&bestReady&&(
+                    <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"10px 14px", display:"flex", alignItems:"center", gap:10 }}>
+                      <span style={{ fontSize:16 }}><Icono e="💡" size={17} /></span>
+                      <div style={{ flex:1 }}>
+                        <div style={{ fontSize:12, fontWeight:800, color:C.green }}>Más rápida: {bestFDM.name}</div>
+                        <div style={{ fontSize:12, color:C.t3 }}>Lista {fmtReadyDate(bestReady)}</div>
+                      </div>
+                      <button onClick={()=>setForm(f=>({...f,printer:bestFDM.id}))} style={{ padding:"8px 14px", background:C.green, color:"#000", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>Usar</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <FormField label="Estado inicial">
+              <select style={inputSt} value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))}>
+                <option value="pending">Pendiente — en cola</option>
+                <option value="printing">Imprimiendo ahora</option>
+                <option value="paused">Pausado</option>
+                <option value="done">Listo para entregar</option>
+                <option value="shipping">Listo para envío</option>
+                <option value="shipped">Ya entregado</option>
+              </select>
+            </FormField>
+
+            {form.jobType!=="design" && (
+              <FormField label="Partes de cada unidad" hint="Si cada uno se imprime en varias piezas (ej. un porta audífonos de 2 partes), poné cuántas. El pedido no pasa a listo hasta que salgan todas.">
+                <input style={inputSt} type="number" min="1" placeholder="1" value={form.partes||""} onChange={e=>setForm(f=>({...f,partes:e.target.value}))} />
+              </FormField>
+            )}
+            </>)}
+            {form.jobType==="design" && BloqueForm("produccion", "Diseño", resumenProduccion, <>
             {form.jobType!=="design" && <FormField label="Impresora">
               <select style={inputSt} value={form.printer} onChange={e=>setForm(f=>({...f,printer:e.target.value}))}>
                 {printers.map(p => {
@@ -4674,66 +5105,13 @@ export default function App() {
               </select>
             </FormField>
 
-            <FormDivider label="Cliente" />
-            <FormField label="Nombre del cliente">
-              <div style={{ position:"relative" }}>
-                <input style={inputSt} placeholder="ej: Juan Pérez" value={form.clientName} autoComplete="off" onChange={e=>{setForm(f=>({...f,clientName:e.target.value}));setClientSugOpen(true);}} onFocus={()=>setClientSugOpen(true)} onBlur={()=>setTimeout(()=>setClientSugOpen(false),150)} />
-                {clientSugOpen&&form.clientName.trim().length>=1&&(()=>{
-                  const q=form.clientName.toLowerCase();
-                  const matches=clients.filter(c=>c.name.toLowerCase().includes(q));
-                  if(matches.length===0) return null;
-                  return (
-                    <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
-                      <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Clientes anteriores</div>
-                      {matches.slice(0,5).map(c=>(
-                        <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone,zona:f.zona||c.zona||""}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                          <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
-                          <div>
-                            <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div>
-                            <div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin tel."} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
-                          </div>
-                          <div style={{ marginLeft:"auto", fontSize:12, color:C.orange, fontWeight:700 }}>Seleccionar</div>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
-            </FormField>
-            <FormField label="Teléfono (para WhatsApp)">
-              <input style={inputSt} placeholder="+591 77123456" value={form.clientPhone} onChange={e=>setForm(f=>({...f,clientPhone:e.target.value}))} />
-            </FormField>
-            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
-              <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={form.zona||""} onChange={e=>setForm(f=>({...f,zona:e.target.value}))} />
-            </FormField>
-
-            <FormDivider label="Fecha y hora de entrega" />
-            <FormField label="¿Cuándo se lo entregas?" hint="Opcional. Ponela solo si acordaste un día con el cliente: así Inicio te avisa lo que vence hoy y lo atrasado.">
-              {form.deliveryAt
-                ? <DateTimePicker value={form.deliveryAt} onChange={v=>setForm(f=>({...f,deliveryAt:v}))} />
-                : <BotonPonerFecha onClick={()=>setForm(f=>({...f,deliveryAt:fechaPropuesta()}))} />}
-              {form.deliveryAt && (
-                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8 }}>
-                  <div style={{ fontSize:12, color:"#F1841B", fontWeight:700 }}>{new Date(form.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
-                  <button onClick={()=>setForm(f=>({...f,deliveryAt:null}))} style={{ fontSize:12, color:C.t4, background:"none", border:"none", cursor:"pointer", padding:"2px 6px" }}>✕ Quitar</button>
-                </div>
-              )}
-            </FormField>
-
-            <FormDivider label="Precio" />
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
-              <FormField label="Cantidad de piezas">
-                <input style={inputSt} type="number" min="1" placeholder="1" value={form.quantity} onChange={e=>{const q=e.target.value;setForm(f=>({...f,quantity:q,price:q&&f.unitPrice?(Number(q)*Number(f.unitPrice)).toFixed(2):f.price}));}} />
-              </FormField>
+            </>)}
+            {BloqueForm("pago", "Pago", resumenPago, <>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr", gap:10 }}>
               <FormField label="Precio por unidad (Bs.)">
                 <input style={inputSt} type="number" placeholder="0.00" value={form.unitPrice} onChange={e=>{const u=e.target.value;setForm(f=>({...f,unitPrice:u,price:u&&f.quantity?(Number(f.quantity)*Number(u)).toFixed(2):f.price}));}} />
               </FormField>
             </div>
-            {form.jobType!=="design" && (
-              <FormField label="Partes de cada unidad" hint="Si cada uno se imprime en varias piezas (ej. un porta audífonos de 2 partes), poné cuántas. El pedido no pasa a listo hasta que salgan todas.">
-                <input style={inputSt} type="number" min="1" placeholder="1" value={form.partes||""} onChange={e=>setForm(f=>({...f,partes:e.target.value}))} />
-              </FormField>
-            )}
             {Number(form.quantity)>1&&form.unitPrice&&(
               <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"12px 14px", marginBottom:16, fontSize:14, color:C.green, fontWeight:800, textAlign:"center" }}>
                 {form.quantity} × Bs.{Number(form.unitPrice).toFixed(2)} = Bs.{(Number(form.quantity)*Number(form.unitPrice)).toFixed(2)}
@@ -4755,14 +5133,13 @@ export default function App() {
                 </div>
               );
             })()}
-            <FormField label="Notas">
-              <input style={inputSt} placeholder="Instrucciones especiales..." value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} />
-            </FormField>
-
+            </>)}
+            <div style={{ position:"sticky", bottom:-32, margin:"8px -18px -32px", padding:"12px 18px calc(env(safe-area-inset-bottom) + 16px)", background:`linear-gradient(180deg, ${C.bg2}00, ${C.bg2} 18px)`, zIndex:5 }}>
             <button onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editJob?"Guardar cambios":"Agregar a la cola"}
             </button>
             <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
+            </div>
           </div>
         </div>
       )}

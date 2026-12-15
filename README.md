@@ -163,6 +163,24 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - **Vendido** suma el precio de los pedidos tomados; **Cobrado**, la plata que entró (adelantos el día del pedido y saldos el día que se cobraron).
 - Con ‹ › vas a períodos anteriores y ves cuánto subió o bajó contra el anterior. Tocando una barra ves el detalle y podés abrir ese mes o ese día.
 
+## Avisos (campana)
+- Los avisos de las impresoras y los pedidos atrasados van a la **campana** del encabezado, con un contador (rojo si hay algo crítico). El panel los agrupa por máquina.
+- A la vista, arriba de cada pantalla, solo quedan los **críticos** (pausa, cancelada, error), en una línea cada uno.
+- Cada aviso se puede **posponer** 15 min, 1 h o hasta mañana a las 8, u **ocultar** hasta que cambie algo. El modo kiosco sigue mostrando los de las máquinas como antes.
+
+## Inicio
+- Orden: lo urgente (web por atender, atrasados, entregar hoy) → producción → impresoras → próximas entregas (4 días) → plata → seguimiento. En la compu, impresoras y cola van a la derecha.
+- Tarjeta de impresora: nombre en una línea, estado y material, % grande con barra, lo que falta, y botones **Ver cámara** y **Vincular pedido**. El archivo largo se corta con «…».
+
+## Formulario de trabajo
+- En tres bloques plegables: **Datos del pedido**, **Producción** y **Pago**. Cerrados muestran un resumen (si falta el precio, lo avisa). En el celu arranca abierto solo el primero.
+- El botón **Agregar a la cola** queda fijo abajo.
+
+## Planificador
+- Sección **Planificador** (en el celu, en «Más»; también desde Inicio › Impresoras): una fila por máquina con lo que imprime y su cola, y la hora estimada de fin. Se ve 12 h, 24 h o 3 días.
+- Marca en rojo lo que terminaría después de la entrega acordada. Tocando un bloque: detalle, **Ver trabajo** o **Vincular pedido**.
+- Es una cuenta seguida: no suma el rato entre una impresión y la siguiente ni las noches.
+
 ## Zonas de clientes
 - Cada pedido tiene un campo **Zona o ciudad** (con sugerencias: Equipetrol, Norte, Plan 3000, Urubó, Montero, Cochabamba…). Si el cliente ya compró antes, se completa solo.
 - Los pedidos de la web toman la zona de la dirección de entrega o del texto de recepción («Envío a Montero», «calle Diego López» → Oeste).
