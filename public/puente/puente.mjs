@@ -23,7 +23,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const VERSION = "1.3.2";
+const VERSION = "1.3.3";
 // Clave pública del sitio (la misma que usa la web): solo sirve para el canal de la cámara
 const SUPABASE_RT = "wss://swlmlwmjicsewwtudeah.supabase.co/realtime/v1/websocket";
 const SUPABASE_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
@@ -351,22 +351,28 @@ class Creality {
     } else this.preparandoDesde = 0;
     return e;
   }
-  error() {
+  error(inicio, progreso) {
     const err = this.d.err, cod = Number(err && typeof err === "object" ? err.errcode : err) || 0;
     if (this.errorBase === undefined && this.vivo) this.errorBase = cod;   // un código viejo que nunca se borra no cuenta
-    if (cod && cod !== this.errorBase) this.errorNuevo = true;
+    // La Creality deja el último código guardado aunque ya se haya solucionado. Se da por resuelto si arranca
+    // otra impresión o si la que está en curso sigue avanzando después del aviso.
+    if (inicio && this.inicioErr !== undefined && inicio !== this.inicioErr) { this.errorBase = cod; this.errorNuevo = false; }
+    if (inicio) this.inicioErr = inicio;
+    if (this.errorNuevo && progreso != null && this.progresoErr != null && progreso >= this.progresoErr + 2) { this.errorBase = cod; this.errorNuevo = false; }
+    if (cod && cod !== this.errorBase && !this.errorNuevo) { this.errorNuevo = true; this.progresoErr = progreso; }
     if (!cod) { this.errorNuevo = false; this.errorBase = 0; }
     return this.errorNuevo ? cod : 0;
   }
   datos() {
     const d = this.d, archivo = String(d.printFileName || "").split("/").pop().replace(/\.gcode$/i, "");
     const inicio = Number(d.printStartTime) > 1e9 ? Number(d.printStartTime) * 1000 : null;
+    const prog = Number.isFinite(Number(d.printProgress)) ? Math.max(0, Math.min(100, Math.round(Number(d.printProgress)))) : null;
     return {
       id: this.id, marca: "Creality", modelo: this.nombre(), nombre: d.hostname || this.nombre(), ip: this.ip,
       estado: this.estado(), archivo: archivo || null,
       progreso: Number.isFinite(Number(d.printProgress)) ? Math.max(0, Math.min(100, Math.round(Number(d.printProgress)))) : null,
       faltaSeg: Number.isFinite(Number(d.printLeftTime)) ? Math.max(0, Math.round(Number(d.printLeftTime))) : null,
-      inicio, capa: Number(d.layer) || null, capas: Number(d.TotalLayer) || null, error: this.error(),
+      inicio, capa: Number(d.layer) || null, capas: Number(d.TotalLayer) || null, error: this.error(inicio, prog),
       tiempoSeg: Number(d.printJobTime) >= 0 && archivo ? Math.round(Number(d.printJobTime)) : null,
       usadoMm: Number(d.usedMaterialLength) >= 0 && archivo ? Math.round(Number(d.usedMaterialLength)) : null,
       camara: !!this.camara,
@@ -488,11 +494,18 @@ class Elegoo {
     this.ultimoEstado = e;
     return e;
   }
-  error() {
+  error(inicio, progreso) {
     const ex = (this.d.machine_status || {}).exception_status;
     const cod = Number(Array.isArray(ex) && ex.length ? ex[0] : 0) || (Number(this.d.machine_status?.status) === 14 ? 14 : 0);
     if (this.errorBase === undefined && this.vivo) this.errorBase = cod;
-    if (!cod) this.errorBase = 0;
+    // Igual que en la Creality: otra impresión, o la actual sigue avanzando → el código viejo ya no es una falla
+    if (inicio && this.inicioErr !== undefined && inicio !== this.inicioErr) this.errorBase = cod;
+    if (inicio) this.inicioErr = inicio;
+    if (cod && cod !== this.errorBase) {
+      if (this.codErr !== cod) { this.codErr = cod; this.progresoErr = progreso; }
+      else if (progreso != null && this.progresoErr != null && progreso >= this.progresoErr + 2) this.errorBase = cod;
+    }
+    if (!cod) { this.errorBase = 0; this.codErr = 0; }
     return cod && cod !== this.errorBase ? cod : 0;
   }
   datos() {
@@ -505,7 +518,7 @@ class Elegoo {
       estado, archivo: archivo || null,
       progreso: Number.isFinite(Number(prog)) ? Math.max(0, Math.min(100, Math.round(Number(prog)))) : null,
       faltaSeg: Number.isFinite(Number(ps.remaining_time_sec)) ? Math.max(0, Math.round(Number(ps.remaining_time_sec))) : null,
-      inicio: this.inicioCalc, capa: Number(ps.current_layer) || null, capas: Number(ps.total_layer) || null, error: this.error(),
+      inicio: this.inicioCalc, capa: Number(ps.current_layer) || null, capas: Number(ps.total_layer) || null, error: this.error(this.inicioCalc, Number.isFinite(Number(prog)) ? Math.round(Number(prog)) : null),
       tiempoSeg: Number(ps.print_duration) >= 0 && archivo ? Math.round(Number(ps.print_duration)) : null, usadoMm: null,
       camara: this.d.external_device ? !!this.d.external_device.camera : true,
     };
