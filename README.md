@@ -167,6 +167,10 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - Una sola escala de letra en `src/estilos.css` (`--fs-aux` 14 px … `--fs-h` 25 px): nada que se lea a diario baja de 14 px. Para agrandar o achicar todo, se cambian esas variables.
 - Textos secundarios más claros, barras de desplazamiento oscuras, tarjetas de producción en 2 columnas (4 solo en pantallas muy anchas).
 - Probado sin desbordes en 360, 390, 768, 1024, 1366 y 1920 px.
+- **Tamaño por aparato**: Compacta / Normal / Cómoda (en la compu abajo del menú lateral; en el celu en «Más»). Se guarda en ese aparato.
+- En el celu el encabezado muestra solo el isotipo, avisos, buscar y «+»; el pedido con varios productos está en «Más».
+- «Producción atrasada» (lo que todavía no se imprimió y ya pasó la fecha) es distinto de «Entregas vencidas» (cualquier pedido sin entregar con la fecha pasada, aunque ya esté listo).
+- Los nombres de archivo del laminador se muestran legibles («Soporte L abrazadera hongos · PETG · 0,2 mm · 1 h 32 min»); el original queda en el detalle.
 
 ## Avisos (campana)
 - Los avisos de las impresoras y los pedidos atrasados van a la **campana** del encabezado, con un contador (rojo si hay algo crítico). El panel los agrupa por máquina.
@@ -184,7 +188,8 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 ## Planificador
 - Sección **Planificador** (en el celu, en «Más»; también desde Inicio › Impresoras): una fila por máquina con lo que imprime y su cola, y la hora estimada de fin. Se ve 12 h, 24 h o 3 días.
 - Marca en rojo lo que terminaría después de la entrega acordada. Tocando un bloque: detalle, **Ver trabajo** o **Vincular pedido**.
-- Es una cuenta seguida: no suma el rato entre una impresión y la siguiente ni las noches.
+- Suma un **margen entre impresiones** (por defecto 10 min, se cambia en el planificador) pero no las noches.
+- Los trabajos sin duración no inventan tiempo: se marcan rayados y se puede cargar la duración ahí mismo.
 
 ## Zonas de clientes
 - Cada pedido tiene un campo **Zona o ciudad** (con sugerencias: Equipetrol, Norte, Plan 3000, Urubó, Montero, Cochabamba…). Si el cliente ya compró antes, se completa solo.
