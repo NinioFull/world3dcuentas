@@ -12,7 +12,7 @@ import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupab
 import WebView from "./WebView";
 import LoginView from "./LoginView";
 import Icono from "./Icono";
-import { Bell, WifiOff, Undo2, ChevronDown, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
+import { Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
 import { desbloquearSonido, sonarCampana, ponerNumerito, leerAvisados, guardarAvisados } from "./aviso";
 
 const firebaseConfig = {
@@ -129,14 +129,19 @@ const EN_PRODUCCION = ["pending", "printing", "paused"];
 // Nombre de archivo de laminador → nombre legible + datos (material, capa, tiempo). El original se ve en el detalle.
 const MAT_RE = /(?:^|[^A-Za-z])(PLA\+?|PETG|ABS|ASA|TPU|PA|Nylon|Resina)(?![A-Za-z])/i;   // sin lookbehind: iPads viejos no lo entienden
 const nombreArchivo = (a) => {
-  const orig = String(a || "").trim(); if (!orig) return { nombre:"", meta:"" };
+  let orig = String(a || "").trim(); if (!orig) return { nombre:"", meta:"" };
+  try { if (/%[0-9A-F]{2}/i.test(orig)) orig = decodeURIComponent(orig); } catch (e) {}
+  orig = orig.replace(/\+/g, " ");   // "titan+or+dummy+13" (nombres que vienen de una URL)
   let t = orig.replace(/\.(gcode|3mf|stl|bgcode|ctb|goo)(\.\w+)?$/i, "");
-  const mat = (t.match(MAT_RE) || [])[1], capa = (t.match(/_(0[.,]\d{1,2})(?=_|$)/g) || []).map(x => x.slice(1)).pop(), tiempo = (t.match(/(\d+h\d*m?|\d+m)(?=$|_)/i) || [])[1];
+  const mat = (t.match(MAT_RE) || [])[1], capa = (t.match(/_(0[.,]\d{1,2})(?=_|$)/g) || []).map(x => x.slice(1)).pop(), tiempo = (t.match(/(?:^|_)(\d+h\d*m?|\d+m)(?=$|_)/i) || [])[1];
   t = t.replace(/^(ECC2|CC2|K1M?|K1\s?Max|K1C|Hi|HI)?_?0[.,]\d_?/i, "")                 // prefijo de máquina y boquilla
        .replace(/(^|[_\s])(Elegoo|Creality|Generic|Generico|Bambu)?\s*(PLA\+?|PETG|ABS|ASA|TPU|PA|Nylon)(?![A-Za-z]).*$/i, "")   // perfil de material y lo que sigue
        .replace(/_(0[.,]\d{1,2})(_.*)?$/, "").replace(/_?\d+h\d*m?$/i, "")
        .replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length < 3) t = orig.replace(/[_]+/g, " ");
+  t = t.replace(/(\s|^)-+(\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  // todo en minúsculas ("titan or dummy 13") → "Titan or Dummy 13"
+  if (t === t.toLowerCase()) t = t.replace(/(^|\s)([a-záéíóúñ])([a-záéíóúñ]{2,})/g, (m, s, l, r, i) => s + (i === 0 || r.length >= 3 ? l.toUpperCase() : l) + r).replace(/^./, c => c.toUpperCase()).replace(/\b(i{1,3}|iv|vi{0,3}|ix|x)\b/g, m => m.toUpperCase());
   const h = tiempo ? tiempo.replace(/(\d+)h(\d+)m?/i, "$1 h $2 min").replace(/^(\d+)m$/i, "$1 min") : null;
   return { nombre: t, meta: [mat && mat.toUpperCase(), capa && `${capa.replace(".", ",")} mm`, h].filter(Boolean).join(" · ") };
 };
@@ -231,7 +236,11 @@ const parecido = (a, b) => { const x = palabrasDe(a), y = palabrasDe(b); if (!x.
 // Listo hace más de 3 días y nadie lo recogió
 const sinRecoger = (j) => ["done", "shipping"].includes(j.status) && j.jobType !== "design" && !!j.endedAt && Date.now() - Number(j.endedAt) > 3 * DIA;
 const haceDias = (ts) => { const d = Math.floor((Date.now() - Number(ts)) / DIA); return d <= 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`; };
-const fmtMoney = (n) => `Bs. ${Number(n||0).toFixed(2)}`;
+// Modo privado: con gente cerca, la plata y los datos de clientes se muestran tapados (solo en pantalla; no cambia nada guardado)
+const PRIV = { on: false };
+const fmtMoney = (n) => PRIV.on ? "Bs. •••" : `Bs. ${Number(n||0).toFixed(2)}`;
+const vNom = (n) => !PRIV.on || !n ? n : String(n).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + ".").join(" ");
+const vTel = (t) => !PRIV.on || !t ? t : "••• " + String(t).replace(/\D/g, "").slice(-2);
 const startOfDay = (d=new Date()) => { const x=new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
 const startOfMonth = (d=new Date()) => new Date(d.getFullYear(),d.getMonth(),1).getTime();
 const initials = (n) => n.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("");
@@ -454,6 +463,9 @@ export default function App() {
   const [kioskSemana, setKioskSemana] = useState(0);
   const [kioskSel, setKioskSel] = useState(null);   // id del trabajo tocado en el calendario
   const [showRevenue, setShowRevenue] = useState(false); // default pin
+  const [privado, setPrivado] = useState(() => { try { return localStorage.getItem("w3d-privado") === "1"; } catch (e) { return false; } });
+  PRIV.on = privado;
+  const cambiarPrivado = () => setPrivado(v => { const n = !v; try { localStorage.setItem("w3d-privado", n ? "1" : "0"); } catch (e) {} toast_(n ? "Modo privado: plata y datos de clientes tapados" : "Modo privado desactivado"); return n; });
   const [printers, setPrinters] = useState([]);
   // ── Puente de impresoras: lo que la PC (o el celu de respaldo) lee de cada máquina por el wifi ──
   const [maquinas, setMaquinas] = useState(DEMO ? MAQ_DEMO : []);
@@ -1766,7 +1778,7 @@ export default function App() {
                 </div>
                 {/* Cliente y máquina, como en el kiosco */}
                 <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:"2px 12px", marginTop:4, fontSize:"var(--fs-base)", color:C.t2 }}>
-                  {job.clientName && !compact && <button onClick={()=>abrirCliente(job)} style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:"var(--fs-base)", fontWeight:800, color:C.t1, background:"none", border:"none", padding:0, minHeight:0, minWidth:0, cursor:"pointer", textAlign:"left" }}><User size={15} color={C.t3} aria-hidden="true" />{job.clientName}</button>}
+                  {job.clientName && !compact && <button onClick={()=>abrirCliente(job)} style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:"var(--fs-base)", fontWeight:800, color:C.t1, background:"none", border:"none", padding:0, minHeight:0, minWidth:0, cursor:"pointer", textAlign:"left" }}><User size={15} color={C.t3} aria-hidden="true" />{vNom(job.clientName)}</button>}
                   {printer && !isDesign && <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:"var(--fs-sec)", color:C.t3 }}><Printer size={14} aria-hidden="true" />{printer.name}</span>}
                 </div>
                 {isDesign && job.quantity>1 && <div style={{ fontSize:"var(--fs-aux)", color:"#FFF0DE", marginTop:2 }}>{job.quantity} piezas</div>}
@@ -1821,7 +1833,7 @@ export default function App() {
                 {job.clientPhone && (
                   <div>
                     <div style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:2 }}>Teléfono</div>
-                    <div style={{ fontSize:"var(--fs-base)", color:C.t1, fontWeight:700 }}>{job.clientPhone}</div>
+                    <div style={{ fontSize:"var(--fs-base)", color:C.t1, fontWeight:700 }}>{vTel(job.clientPhone)}</div>
                   </div>
                 )}
                 {job.clientName && job.status !== "shipped" && (()=>{ const sl = sellosDeJob(job); return (
@@ -2023,8 +2035,11 @@ export default function App() {
         )}
         </div>
         {archivo && (
-          <div title={archivo} style={{ fontSize:"var(--fs-sec)", color: active ? C.t1 : C.orange, fontWeight:700, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-            {sinPedido ? "Sin pedido vinculado · " : ""}{archivo}
+          <div title={sinPedido ? viva.archivo : archivo} style={{ fontSize:"var(--fs-sec)", color:C.t1, fontWeight:800, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{archivo}</div>
+        )}
+        {sinPedido && (
+          <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, marginTop:2 }}>
+            <span aria-hidden="true" style={{ width:8, height:8, borderRadius:"50%", background:C.orange, flexShrink:0 }} />Sin pedido vinculado
           </div>
         )}
         {pct != null && (
@@ -2033,7 +2048,9 @@ export default function App() {
             <div style={{ flex:1, height:6, background:C.bg4, borderRadius:4 }}><div style={{ height:"100%", width:`${pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>
           </div>
         )}
-        {falta && <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>Quedan {falta}{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>}
+        {falta && (() => { const minF = active ? Number(active.remaining) || 0 : Math.round((Number(viva.faltaSeg) || 0) / 60), finF = new Date(Date.now() + minF * 60000);
+          const finTxt = (finF.toDateString() === new Date().toDateString() ? "" : finF.toLocaleDateString("es-ES",{ weekday:"short" }).replace(".","") + " ") + finF.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" });
+          return <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>Quedan {falta} · <b style={{ color:C.t1 }}>termina a las {finTxt}</b>{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>; })()}
         {!archivo && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
         {((viva?.camara && (camTema || DEMO)) || sinPedido) && (
           <div style={{ display:"flex", gap:8, marginTop:10, flexWrap:"wrap" }}>
@@ -2145,6 +2162,7 @@ export default function App() {
     </>);
     const seccionImpresoras = (<>
         {SectionLabel({color:C.t3, children:<>Impresoras</>})}
+        {BarraCapacidad()}
         {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p})}</Fragment>)}
         <button onClick={()=>setView("plan")} style={{ width:"100%", minHeight:40, background:"transparent", border:`1px dashed ${C.bg5}`, borderRadius:C.rSm, color:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", marginBottom:6 }}>Ver planificador de las máquinas ›</button>
     </>);
@@ -2419,7 +2437,7 @@ export default function App() {
         <div style={{ display:"flex", gap:8, marginBottom:10, flexWrap:"nowrap" }}>
           <div style={{ flex:"1 1 160px", minWidth:0, position:"relative" }}>
             <Search size={17} color={C.t3} aria-hidden="true" style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)" }} />
-            <input aria-label="Buscar en la cola" style={{ ...inputSt, paddingLeft:40, background:C.bg3, borderColor:queueSearch?C.orange:C.bg5, fontSize:"var(--fs-base)" }} placeholder="Buscar producto o cliente" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} />
+            <input aria-label="Buscar en la cola" style={{ ...inputSt, paddingLeft:40, background:C.bg3, borderColor:queueSearch?C.orange:C.bg5, fontSize:"var(--fs-base)" }} placeholder={isMobile ? "Buscar…" : "Buscar producto o cliente"} value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} />
             {queueSearch && <button onClick={()=>setQueueSearch("")} aria-label="Borrar búsqueda" style={{ position:"absolute", right:6, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={17} aria-hidden="true" /></button>}
           </div>
           {!isMobile && <div role="radiogroup" aria-label="Cómo ver" style={{ display:"flex", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:3, gap:2, flex:"0 0 auto" }}>
@@ -2427,9 +2445,9 @@ export default function App() {
               <button key={k} role="radio" aria-checked={queueViewMode===k} onClick={()=>{ setQueueViewMode(k); setSortMode(false); }} style={{ flex:1, minHeight:38, padding:"0 12px", borderRadius:C.rXs, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, whiteSpace:"nowrap", background:queueViewMode===k?C.bg5:"transparent", color:queueViewMode===k?C.t1:C.t3 }}>{l}</button>
             ))}
           </div>}
-          <button onClick={()=>setVerFiltros(v=>!v)} aria-expanded={verFiltros} style={{ display:"flex", alignItems:"center", gap:6, minHeight:44, padding:"0 14px", borderRadius:C.rSm, cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, whiteSpace:"nowrap", background:verFiltros||queueSort!=="priority"?C.orangeBg:C.bg3, color:verFiltros||queueSort!=="priority"?C.orange:C.t2, border:`1px solid ${verFiltros||queueSort!=="priority"?C.orange+"66":C.bg5}` }}>
-            {isMobile ? "Vista y orden" : "Ordenar"}{queueSort!=="priority" && <span style={{ fontSize:"var(--fs-aux)", fontWeight:900, background:C.orange, color:"#191513", borderRadius:C.rPill, padding:"0 6px" }}>1</span>}
-            <ChevronDown size={16} aria-hidden="true" style={{ transform:verFiltros?"rotate(180deg)":"none", transition:"transform .2s" }} />
+          <button onClick={()=>setVerFiltros(v=>!v)} aria-expanded={verFiltros} aria-label="Vista y orden" title="Vista y orden" style={{ display:"flex", alignItems:"center", gap:6, minHeight:44, minWidth:44, justifyContent:"center", padding:isMobile?"0 10px":"0 14px", borderRadius:C.rSm, cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, whiteSpace:"nowrap", background:verFiltros||queueSort!=="priority"?C.orangeBg:C.bg3, color:verFiltros||queueSort!=="priority"?C.orange:C.t2, border:`1px solid ${verFiltros||queueSort!=="priority"?C.orange+"66":C.bg5}` }}>
+            {isMobile ? <SlidersHorizontal size={18} aria-hidden="true" /> : "Ordenar"}{queueSort!=="priority" && <span style={{ fontSize:"var(--fs-aux)", fontWeight:900, background:C.orange, color:"#191513", borderRadius:C.rPill, padding:"0 6px" }}>1</span>}
+            {!isMobile && <ChevronDown size={16} aria-hidden="true" style={{ transform:verFiltros?"rotate(180deg)":"none", transition:"transform .2s" }} />}
           </button>
         </div>
         {verFiltros && (
@@ -2560,7 +2578,7 @@ export default function App() {
                           return (
                             <div key={job.id} onClick={()=>{ setQueueViewMode("detail"); goToJob(job.id); }} style={{ background:st.bg, border:`1px solid ${st.border}`, borderRadius:C.rXs, padding:"4px 6px", cursor:"pointer" }}>
                               <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:st.color, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
-                              {job.clientName && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.clientName}</div>}
+                              {job.clientName && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{vNom(job.clientName)}</div>}
                               {job.price && <div style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800 }}>Bs.{Number(job.price).toFixed(0)}</div>}
                               <div style={{ display:"flex", alignItems:"center", gap:3, marginTop:2 }}>
                                 <div style={{ width:5, height:5, borderRadius:"50%", background:st.dot, flexShrink:0 }} />
@@ -2658,7 +2676,7 @@ export default function App() {
                           {qty>1 && <span style={{ fontSize:"var(--fs-aux)", color:C.purple, fontWeight:800, flexShrink:0 }}>×{qty}</span>}
                         </div>
                         <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-                          {job.clientName && <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{job.clientName}</span>}
+                          {job.clientName && <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{vNom(job.clientName)}</span>}
                           {printer && <span style={{ fontSize:"var(--fs-aux)", color:C.t4 }}>· {printer.name.replace("Creality ","")}</span>}
                           {waitingStr && <span style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:700 }}>· {waitingStr}</span>}
                           {job.price && <span style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800, marginLeft:"auto" }}>Bs.{Number(job.price).toFixed(0)}</span>}
@@ -2867,8 +2885,8 @@ export default function App() {
             <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:18 }}>
               <div style={{ width:54, height:54, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-card-l)", fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
               <div style={{ flex:1 }}>
-                <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>{c.name}</div>
-                {c.phone && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{c.phone}</div>}
+                <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>{vNom(c.name)}</div>
+                {c.phone && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{vTel(c.phone)}</div>}
               </div>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:isMobile?"1fr 1fr":"repeat(4,1fr)", gap:8, marginBottom:14 }}>
@@ -2929,7 +2947,7 @@ export default function App() {
               {paraRecontactar.slice(0, lim("recontactar")).map(c=>(
                 <div key={c.key} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderTop:`1px solid ${C.bg4}` }}>
                   <button onClick={()=>setSelectedClient(c.key)} style={{ flex:1, minWidth:0, textAlign:"left", background:"none", border:"none", padding:0, cursor:"pointer", color:"inherit", fontFamily:"inherit" }}>
-                    <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{vNom(c.name)}</div>
                     <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Último pedido {haceDias(c.lastJob)} · gastó {fmtMoney(c.totalRevenue)}</div>
                   </button>
                   <button onClick={()=>marcarRecontacto(c)} title="Ocultar por 30 días" style={{ minHeight:40, padding:"0 10px", background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer", flexShrink:0 }}>Ahora no</button>
@@ -2963,7 +2981,7 @@ export default function App() {
                   <div style={{ display:"flex", alignItems:"center", gap:12 }}>
                     <div style={{ width:48, height:48, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-bt)", fontWeight:900, color:"#fff", flexShrink:0 }}>{initials(c.name)}</div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                      <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{vNom(c.name)}</div>
                       <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
                     </div>
                     <div style={{ textAlign:"right" }}>
@@ -3420,13 +3438,53 @@ export default function App() {
     else if (viva && OCUPADA_M.includes(viva.estado)) { const min = Math.max(1, Math.round((Number(viva.faltaSeg) || 0) / 60)), fin = t + min * 60000; out.push({ k:"viva"+p.id, archivo:viva.archivo || "sin nombre", ini:t, fin, min, tipo:"sinpedido", viva }); t = fin + margenImp * 60000; }
     const cola = jobs.filter(j => j.printer === p.id && (j.status === "pending" || j.status === "paused") && j.jobType !== "design")
       .sort((a,b) => (a.status === "paused" ? 0 : 1) - (b.status === "paused" ? 0 : 1) || (a.priority ?? a.createdAt ?? 0) - (b.priority ?? b.createdAt ?? 0));
+    let incierto = false;
     cola.forEach(j => {
       const min = j.status === "paused" ? (Number(j.remaining) || minutosTotales(j)) : porTandas(j) ? Math.round((piezasDe(j) - hechasDe(j)) * minPieza(j)) : minutosTotales(j);
       // Sin tiempo cargado: no se inventa una duración. Se dibuja una marca chica rayada y se pide completarla.
       const fin = t + (min || 15) * 60000;
-      out.push({ k:j.id, j, ini:t, fin, min, tipo: j.status === "paused" ? "pausa" : "cola", sinTiempo: !min }); t = fin + margenImp * 60000;
+      // provisional: empieza después de algo sin duración, así que su hora no es real (se muestra con ≈ y borde punteado)
+      out.push({ k:j.id, j, ini:t, fin, min, tipo: j.status === "paused" ? "pausa" : "cola", sinTiempo: !min, provisional: incierto }); t = fin + margenImp * 60000;
+      if (!min) incierto = true;
     });
     return out;
+  };
+  // Capacidad: horas de impresión ya comprometidas en las próximas 24 h (todas las máquinas) y qué máquinas están libres ahora
+  const resumenCapacidad = () => {
+    const ahoraT = Date.now(), finT = ahoraT + 24 * 3600000;
+    let comprometido = 0, sinDur = 0;
+    const libres = [];
+    printers.forEach(p => {
+      const bl = planDe(p);
+      bl.forEach(b => { if (b.sinTiempo) { sinDur++; return; } comprometido += Math.max(0, Math.min(b.fin, finT) - Math.max(b.ini, ahoraT)); });
+      const ocupada = bl.some(b => b.tipo === "ahora" || b.tipo === "sinpedido");
+      const viva = vivaDe(p.id), apagada = maqDe(p.id) && puenteVivo && !viva;
+      if (!ocupada && !apagada) libres.push({ p, cola: bl.length });
+    });
+    const capacidad = printers.length * 24;
+    return { horas: comprometido / 3600000, capacidad, pct: capacidad ? Math.min(100, Math.round(comprometido / 3600000 / capacidad * 100)) : 0, libres, sinDur };
+  };
+  const BarraCapacidad = () => {
+    if (!printers.length) return null;
+    const r = resumenCapacidad();
+    return (
+      <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"12px 14px", margin:"10px 0" }}>
+        <div style={{ display:"flex", alignItems:"baseline", gap:8, flexWrap:"wrap" }}>
+          <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>Próximas 24 h: {Math.round(r.horas)} h de impresión comprometidas</span>
+          <span style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>de {r.capacidad} h posibles en {printers.length} máquina{printers.length===1?"":"s"} ({r.pct}%){r.sinDur ? ` · ${r.sinDur} sin duración no cuentan` : ""}</span>
+        </div>
+        <div aria-hidden="true" style={{ height:6, background:C.bg4, borderRadius:4, marginTop:8 }}><div style={{ height:"100%", width:`${r.pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>
+        <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:10 }}>
+          <span style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:r.libres.length ? C.orange : C.t3 }}>{r.libres.length ? "Libres ahora:" : "Todas las máquinas están ocupadas"}</span>
+          {r.libres.map(({ p, cola }) => (
+            <button key={p.id} onClick={()=>{ setFStatus("pending"); setFPrinter(p.id); setQueueSearch(""); setView("queue"); }} title={`Ver la cola de ${p.name}`}
+              style={{ minHeight:36, padding:"0 12px", borderRadius:C.rPill, border:`1px solid ${C.orange}66`, background:C.orangeBg, color:C.t1, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>
+              {p.name}<span style={{ color:C.t3, fontWeight:600 }}> · {cola ? `${cola} en su cola` : "sin cola"}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   };
   const PlanificadorView = () => {
     const ahoraT = Date.now(), rango = planHoras * 3600000, finT = ahoraT + rango;
@@ -3471,8 +3529,8 @@ export default function App() {
               {bloques.map(b => (
                 <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
                   style={{ width:"100%", display:"flex", gap:12, alignItems:"flex-start", textAlign:"left", padding:"10px 0", background:"transparent", border:"none", borderTop:`1px solid ${C.bg4}`, cursor:"pointer", color:C.t1 }}>
-                  <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-sec)", fontWeight:800, color: b.tipo==="ahora" ? C.orange : C.t2, lineHeight:1.35 }}>{soloHora(b.ini)} – {b.sinTiempo ? "?" : soloHora(b.fin)}{new Date(b.fin).toDateString()!==new Date().toDateString() && <div style={{ fontSize:"var(--fs-base)", color:C.t3, fontWeight:700, textTransform:"capitalize" }}>{new Date(b.fin).toLocaleDateString("es-ES",{ weekday:"short", day:"numeric" }).replace(".","")}</div>}</div>
-                  <div style={{ flex:1, minWidth:0, borderLeft:`3px solid ${b.tipo==="ahora"?C.orange:b.tipo==="pausa"?"#E9521E":b.tipo==="sinpedido"?C.orange:C.bg5}`, paddingLeft:10 }}>
+                  <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-sec)", fontWeight:800, color: b.tipo==="ahora" ? C.orange : b.provisional ? C.t3 : C.t2, lineHeight:1.35 }}>{b.provisional ? <>Inicio por confirmar<div style={{ fontWeight:600, fontSize:"var(--fs-aux)" }}>≈{soloHora(b.ini)}{b.sinTiempo ? "" : ` – ≈${soloHora(b.fin)}`}</div></> : <>{soloHora(b.ini)} – {b.sinTiempo ? "?" : soloHora(b.fin)}</>}{new Date(b.fin).toDateString()!==new Date().toDateString() && <div style={{ fontSize:"var(--fs-base)", color:C.t3, fontWeight:700, textTransform:"capitalize" }}>{new Date(b.fin).toLocaleDateString("es-ES",{ weekday:"short", day:"numeric" }).replace(".","")}</div>}</div>
+                  <div style={{ flex:1, minWidth:0, borderLeft:`3px ${b.provisional||b.sinTiempo?"dashed":"solid"} ${b.tipo==="ahora"?C.orange:b.tipo==="pausa"?"#E9521E":b.tipo==="sinpedido"?C.orange:b.provisional||b.sinTiempo?C.t4:C.bg5}`, paddingLeft:10 }}>
                     <div style={{ fontSize:"var(--fs-base)", fontWeight:800, lineHeight:1.3, overflowWrap:"anywhere" }}>{b.j ? b.j.fileName : `Sin pedido · ${nombreArchivo(b.archivo).nombre}`}</div>
                     <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>{[b.j?.clientName, b.tipo==="ahora"?"imprimiendo":b.tipo==="pausa"?"en pausa":b.tipo==="sinpedido"?"sin pedido vinculado":"en cola", b.sinTiempo ? null : fmtTime(b.min), !b.j ? nombreArchivo(b.archivo).meta || null : null].filter(Boolean).join(" · ")}</div>
                     {b.sinTiempo && <div style={{ marginTop:6 }}><div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, marginBottom:4 }}>Falta la duración: ¿cuántos minutos por unidad?</div>{InputDuracion(b.j)}</div>}
@@ -3481,8 +3539,8 @@ export default function App() {
                 </button>
               ))}
               {ultimo && <div style={{ display:"flex", gap:12, padding:"10px 0 6px", borderTop:`1px solid ${C.bg4}` }}>
-                <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-sec)", fontWeight:800, color:C.t2 }}>{soloHora(ultimo.fin)}</div>
-                <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700, paddingLeft:13 }}>Disponible</div>
+                <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-sec)", fontWeight:800, color:C.t2 }}>{ultimo.provisional || ultimo.sinTiempo ? "≈" : ""}{soloHora(ultimo.fin)}</div>
+                <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700, paddingLeft:13 }}>Disponible{ultimo.provisional || ultimo.sinTiempo ? " (hora por confirmar)" : ""}</div>
               </div>}
             </div>
           );
@@ -3513,12 +3571,17 @@ export default function App() {
             style={{ ...inputSt, width:80, padding:"8px 10px", fontSize:"var(--fs-sec)" }} />
           <span>min</span>
         </div>
+        {BarraCapacidad()}
         {sinTiempoL.length > 0 && (
-          <div role="status" style={{ marginTop:12, background:C.orangeBg, border:`1px solid ${C.orange}66`, borderRadius:C.r, padding:"12px 14px" }}>
-            <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{sinTiempoL.length} trabajo{sinTiempoL.length>1?"s":""} sin duración cargada</div>
-            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, marginTop:2 }}>Sin ese dato las horas de lo que viene después no son reales. Completala acá (minutos por unidad):</div>
-            <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:10 }}>
-              {sinTiempoL.slice(0,6).map(b => (
+          <details style={{ marginTop:12, background:C.orangeBg, border:`1px solid ${C.orange}66`, borderRadius:C.r, padding:"10px 14px" }}>
+            <summary style={{ cursor:"pointer", listStyle:"none", display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", minHeight:40 }}>
+              <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>⚠️ {sinTiempoL.length} trabajo{sinTiempoL.length>1?"s":""} sin duración</span>
+              <span style={{ fontSize:"var(--fs-sec)", color:C.t2 }}>Los horarios que siguen pueden variar.</span>
+              <span style={{ marginLeft:"auto", fontSize:"var(--fs-sec)", fontWeight:900, color:C.orange, display:"inline-flex", alignItems:"center", gap:4 }}>Completar tiempos <ChevronDown size={16} aria-hidden="true" /></span>
+            </summary>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, marginTop:6 }}>Minutos por unidad. Al guardar, la agenda se recalcula.</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:10, maxHeight:420, overflowY:"auto" }}>
+              {sinTiempoL.map(b => (
                 <div key={b.k} style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
                   <div style={{ flex:"1 1 180px", minWidth:0 }}>
                     <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflowWrap:"anywhere" }}>{b.j.fileName}{unidades(b.j)>1?` ×${unidades(b.j)}`:""}</div>
@@ -3528,11 +3591,12 @@ export default function App() {
                 </div>
               ))}
             </div>
-          </div>
+          </details>
         )}
         {modo==="agenda" ? <div style={{ marginTop:12 }}>{Agenda()}</div> : <>
         <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:"var(--fs-aux)", color:C.t3, margin:"10px 0 12px" }}>
           {[["ahora","Imprimiendo"],["cola","En cola"],["pausa","En pausa"],["sinpedido","Sin pedido vinculado"]].map(([t,l]) => <span key={t} style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, ...estilo({ tipo:t }) }} />{l}</span>)}
+          <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, background:C.bg4, border:`1px dashed ${C.t4}`, opacity:.75 }} />≈ Hora por confirmar</span>
           <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, background:C.bg4, boxShadow:`inset 0 -3px 0 ${C.red}` }} />No llega a la entrega</span>
         </div>
         <div style={{ overflowX:"auto", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"10px 12px 14px" }}>
@@ -3549,7 +3613,7 @@ export default function App() {
                 <div key={p.id} style={{ display:"flex", alignItems:"center", minHeight:58, borderTop:`1px solid ${C.bg4}` }}>
                   <div style={{ width:ANCHO_NOMBRE, flexShrink:0, paddingRight:10, minWidth:0 }}>
                     <div title={p.name} style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
-                    <div style={{ fontSize:"var(--fs-aux)", color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${hora(ultimo.fin)}` : "Libre ahora"}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${ultimo.provisional||ultimo.sinTiempo?"≈":""}${hora(ultimo.fin)}` : "Libre ahora"}</div>
                   </div>
                   <div style={{ position:"relative", flex:1, height:42 }}>
                     {marcas.map(t => <div key={t} aria-hidden="true" style={{ position:"absolute", left:`${pos(t)}%`, top:-8, bottom:-8, width:1, background: new Date(t).getHours()===0 ? C.bg5 : C.bg3 }} />)}
@@ -3559,9 +3623,9 @@ export default function App() {
                         <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
                           title={`${nombre}${b.j?.clientName?` · ${b.j.clientName}`:""} · ${hora(b.ini)} → ${hora(b.fin)}`}
                           style={{ position:"absolute", left:`${izq}%`, width:`calc(${ancho}% - 3px)`, top:2, bottom:2, borderRadius:C.rXs||6, padding:"0 8px", textAlign:"left", cursor:"pointer", overflow:"hidden", whiteSpace:"nowrap", textOverflow:"ellipsis", fontSize:"var(--fs-aux)", fontWeight:800, lineHeight:"16px", display:"flex", flexDirection:"column", justifyContent:"center",
-                            ...estilo(b), ...(tarde(b) ? { boxShadow:`inset 0 -3px 0 ${C.red}` } : {}), outline: planSel===b.k ? `2px solid ${C.t1}` : "none", outlineOffset:1 }}>
+                            ...estilo(b), ...(b.provisional && !b.sinTiempo ? { border:`1px dashed ${C.t4}`, opacity:.75 } : {}), ...(tarde(b) ? { boxShadow:`inset 0 -3px 0 ${C.red}` } : {}), outline: planSel===b.k ? `2px solid ${C.t1}` : "none", outlineOffset:1 }}>
                           <span style={{ overflow:"hidden", textOverflow:"ellipsis" }}>{nombre}</span>
-                          {ancho > 9 && <span style={{ fontWeight:600, opacity:.8, overflow:"hidden", textOverflow:"ellipsis" }}>{b.sinTiempo ? "sin duración" : `${fmtTime(b.min)} · hasta ${hora(b.fin)}`}</span>}
+                          {ancho > 9 && <span style={{ fontWeight:600, opacity:.8, overflow:"hidden", textOverflow:"ellipsis" }}>{b.sinTiempo ? "sin duración" : `${fmtTime(b.min)} · hasta ${b.provisional?"≈":""}${hora(b.fin)}`}</span>}
                         </button>
                       );
                     })}
@@ -3579,7 +3643,7 @@ export default function App() {
             <div style={{ flex:"1 1 260px", minWidth:0 }}>
               <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7 }}>{sel.p.name} · {sel.tipo==="ahora"?"imprimiendo":sel.tipo==="pausa"?"en pausa":sel.tipo==="sinpedido"?"sin pedido vinculado":"en cola"}</div>
               <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginTop:2, overflowWrap:"anywhere" }}>{sel.j ? sel.j.fileName : nombreArchivo(sel.archivo).nombre}</div>
-              <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{[sel.j?.clientName, sel.sinTiempo ? `desde ${hora(sel.ini)} · sin duración cargada` : `${hora(sel.ini)} → ${hora(sel.fin)} · ${fmtTime(sel.min)}`, !sel.j ? nombreArchivo(sel.archivo).meta || null : null].filter(Boolean).join(" · ")}</div>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{[sel.j?.clientName, sel.sinTiempo ? `desde ${sel.provisional?"≈":""}${hora(sel.ini)} · sin duración cargada` : sel.provisional ? `inicio por confirmar (≈${hora(sel.ini)} → ≈${hora(sel.fin)}) · ${fmtTime(sel.min)}` : `${hora(sel.ini)} → ${hora(sel.fin)} · ${fmtTime(sel.min)}`, !sel.j ? nombreArchivo(sel.archivo).meta || null : null].filter(Boolean).join(" · ")}</div>
               {!sel.j && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:2, overflowWrap:"anywhere" }}>Archivo: {sel.archivo}</div>}
               {sel.sinTiempo && <div style={{ marginTop:8 }}>{InputDuracion(sel.j)}</div>}
               {tarde(sel) && <div style={{ fontSize:"var(--fs-sec)", color:"#FF8A6B", fontWeight:800, marginTop:6 }}>Terminaría después de la entrega acordada ({hora(sel.j.deliveryAt)}). Subilo en la cola o pasalo a otra máquina.</div>}
@@ -4508,7 +4572,7 @@ export default function App() {
 
   // Solo se arma la pantalla que estás viendo (antes se armaban las 7 en cada actualización del reloj)
   const views = {
-    web: () => <WebView pedidos={pedidos} cargando={pedidosCargando} error={pedidosError} recargar={recargarPedidos} jobs={jobs} printers={printers}
+    web: () => <WebView privado={privado} pedidos={pedidos} cargando={pedidosCargando} error={pedidosError} recargar={recargarPedidos} jobs={jobs} printers={printers}
                   pasarACola={pasarACola} anotarDesdeWeb={anotarDesdeWeb} relacionarConTrabajo={relacionarConTrabajo} esCotizacionWeb={esCotizacionWeb}
                   cambiarEstado={cambiarEstadoWeb} goToJob={goToJob} sesion={sesion} salir={salir} />,
     dashboard:     DashboardView,
@@ -4715,7 +4779,7 @@ export default function App() {
         <div role="dialog" aria-modal="true" aria-labelledby="cobro-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:400, border:`1px solid ${C.bg4}` }}>
           <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{modo==="entrega"?"Entregar":"Cobrar saldo"}</div>
           <div id="cobro-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{job.fileName}</div>
-          {job.clientName && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{job.clientName}</div>}
+          {job.clientName && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{vNom(job.clientName)}</div>}
           <div style={{ background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"14px", margin:"16px 0", textAlign:"center" }}>
             <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700 }}>{modo==="entrega"?"¿Cobraste lo que faltaba?":"¿Cómo te pagó?"}</div>
             <div style={{ fontSize:32, fontWeight:900, color:C.yellow, letterSpacing:-.5 }}>{fmtMoney(monto)}</div>
@@ -4791,7 +4855,7 @@ export default function App() {
               <button key={c.key} onClick={()=>{ setSelectedClient(c.key); setShowBuscar(false); setView("clients"); }} style={fila}>
                 <div style={{ width:40, height:40, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-base)", fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                  <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:C.t1 }}>{vNom(c.name)}</div>
                   <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}{c.active?` · ${c.active} en proceso`:""}</div>
                 </div>
                 {deb>0 && <span style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:800, flexShrink:0 }}>Por cobrar {fmtMoney(deb)}</span>}
@@ -4833,10 +4897,14 @@ export default function App() {
                 <span>WORLD<span style={{ color:C.orange }}>3D</span></span>
                 {needs_attention>0 && <div style={{ width:8, height:8, borderRadius:"50%", background:C.green, boxShadow:`0 0 8px ${C.green}` }} />}
               </div>
-              <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{jobs.length} trabajos{isMobile?"":` · ${clients.length} clientes`} · {shipping.length+done.length} por entregar</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{jobs.length} trabajos{isMobile?"":` · ${clients.length} clientes`} · {done.length} listo{done.length===1?"":"s"} · {shipping.length} para entregar</div>
             </div>}
           </div>
           <div style={{ display:"flex", gap:isMobile?6:8, flexShrink:0, marginLeft:8 }}>
+            <button onClick={cambiarPrivado} aria-pressed={privado} aria-label={privado ? "Desactivar modo privado" : "Modo privado: tapar plata y datos de clientes"} title={privado ? "Modo privado activo" : "Modo privado"}
+              style={{ width:44, height:44, borderRadius:C.rSm, border:`1px solid ${privado?C.orange:C.bg5}`, background:privado?C.orangeBg:C.bg3, color:privado?C.orange:C.t2, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+              {privado ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+            </button>
             {CampanaAvisos()}
             <button onClick={()=>{ setBuscarQ(""); setShowBuscar(true); }} aria-label="Buscar" title="Buscar ( / )" style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer" }}><Search size={20} aria-hidden="true" /></button>
             <div style={{ display:"flex", borderRadius:C.rSm, overflow:"hidden", boxShadow:`0 3px 16px rgba(241,132,27,.4)` }}>
@@ -5046,7 +5114,7 @@ export default function App() {
                         <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone,zona:f.zona||c.zona||""}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                           <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-sec)", fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
                           <div>
-                            <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                            <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{vNom(c.name)}</div>
                             <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin tel."} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
                           </div>
                           <div style={{ marginLeft:"auto", fontSize:"var(--fs-aux)", color:C.orange, fontWeight:700 }}>Seleccionar</div>
@@ -5313,7 +5381,7 @@ export default function App() {
                       {matches.slice(0,4).map(c=>(
                         <div key={c.name} onMouseDown={()=>{setOrderClient(oc=>({...oc,name:c.name,phone:c.phone||oc.phone,zona:oc.zona||c.zona||""}));setOrderClientSugOpen(false);}} style={{ padding:"10px 14px", cursor:"pointer", borderBottom:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:10 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                           <div style={{ width:32, height:32, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-aux)", fontWeight:900, color:"#fff" }}>{initials(c.name)}</div>
-                          <div><div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{c.name}</div><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin tel."}</div></div>
+                          <div><div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{vNom(c.name)}</div><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin tel."}</div></div>
                         </div>
                       ))}
                     </div>

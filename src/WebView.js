@@ -5,7 +5,10 @@ import { C, STATUS } from "./tema";
 import { ESTADO_WEB, numPedido } from "./web";
 import { esSoloVale, telWa, mensajeEstado, mensajeSinPago, mensajeRecordatorio } from "./mensajes-estado";
 
-const bs = (n) => `Bs. ${Number(n || 0).toFixed(2)}`;
+let PRIVADO = false;   // modo privado del Manager: plata y datos de clientes tapados en pantalla
+const bs = (n) => PRIVADO ? "Bs. •••" : `Bs. ${Number(n || 0).toFixed(2)}`;
+const vNom = (n) => !PRIVADO || !n ? n : String(n).trim().split(/\s+/).map(x => x.charAt(0).toUpperCase() + ".").join(" ");
+const vTel = (t) => !PRIVADO || !t ? t : "••• " + String(t).replace(/\D/g, "").slice(-2);
 const fecha = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const hace = (iso) => { const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`; };
 const waLink = (p, texto) => { const t = telWa(p.cliente_telefono); return t ? `https://wa.me/${t}?text=${encodeURIComponent(texto)}` : ""; };
@@ -31,7 +34,8 @@ const Seccion = ({ titulo, sub, color, children, vacio, Icono }) => (
   </section>
 );
 
-export default function WebView({ pedidos, cargando, error, recargar, jobs, printers, pasarACola, anotarDesdeWeb, relacionarConTrabajo, esCotizacionWeb, cambiarEstado, goToJob, sesion, salir }) {
+export default function WebView({ privado, pedidos, cargando, error, recargar, jobs, printers, pasarACola, anotarDesdeWeb, relacionarConTrabajo, esCotizacionWeb, cambiarEstado, goToJob, sesion, salir }) {
+  PRIVADO = !!privado;
   const [confirmar, setConfirmar] = useState(null); // {p, estado}
   const [relacionar, setRelacionar] = useState(null); // pedido web que se está relacionando con un trabajo ya anotado
   const [buscaRel, setBuscaRel] = useState("");
@@ -83,8 +87,8 @@ export default function WebView({ pedidos, cargando, error, recargar, jobs, prin
               {p.tipo === "cotizacion" && <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.purple, background: C.purpleBg, borderRadius: C.rPill, padding: "2px 9px" }}>Cotización</span>}
               {vale && <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.yellow, background: C.yellowBg, borderRadius: C.rPill, padding: "2px 9px" }}>Vale</span>}
             </div>
-            <div style={{ fontSize:"var(--fs-base)", fontWeight: 800, color: C.t1, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.cliente_nombre || "Sin nombre"}</div>
-            <div style={{ fontSize:"var(--fs-aux)", color: C.t3 }}>{p.cliente_telefono || "sin teléfono"} · {fecha(p.creado)} ({hace(p.creado)})</div>
+            <div style={{ fontSize:"var(--fs-base)", fontWeight: 800, color: C.t1, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{vNom(p.cliente_nombre) || "Sin nombre"}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color: C.t3 }}>{vTel(p.cliente_telefono) || "sin teléfono"} · {fecha(p.creado)} ({hace(p.creado)})</div>
           </div>
           <div style={{ textAlign: "right", flexShrink: 0 }}>
             <div style={{ fontSize:"var(--fs-card)", fontWeight: 900, color: C.green }}>{bs(p.total)}</div>
