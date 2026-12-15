@@ -55,8 +55,9 @@ export const C = {
 };
 export const STATUS = {
   printing: { label: "Imprimiendo", color: "#F1841B", bg: "#2E1A0B", border: "#6B3A12", dot: "#F1841B" },
-  pending:  { label: "En cola",     color: "#FFF0DE", bg: "#2A2420", border: "#4A3F36", dot: "#FFF0DE" },
-  done:     { label: "Listo",       color: "#E9521E", bg: "#2E1309", border: "#6B2812", dot: "#E9521E" },
+  // En cola: neutro (gris cálido). Listo: Winter Cream (bien, terminado) — ya no rojizo, para no confundirlo con lo atrasado.
+  pending:  { label: "En cola",     color: "#D9CCC4", bg: "#241F1C", border: "#3F3632", dot: "#D9CCC4" },
+  done:     { label: "Listo",       color: "#FFF0DE", bg: "#2F2822", border: "#6B5A4C", dot: "#FFF0DE" },
   paused:   { label: "Pausado",     color: "#E53212", bg: "#2E0F09", border: "#6B1F12", dot: "#E53212" },
   shipping: { label: "Para envío",  color: "#FFF7F3", bg: "#2B2523", border: "#5C4F47", dot: "#FFF7F3" },
   shipped:  { label: "Entregado",   color: "#B3A59C", bg: "#221D1B", border: "#372F2C", dot: "#9C8E85" },

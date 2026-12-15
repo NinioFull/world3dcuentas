@@ -11,6 +11,11 @@
   --fs-sec-t: 24px;   /* títulos de sección */
   --fs-h: 25px;
 }
+/* Densidad (Más › Tamaño en este aparato): compacta muestra más cosas, cómoda agranda letra y espacios */
+html[data-densidad="compacta"] { --fs-aux:13px; --fs-sec:14px; --fs-base:15px; --fs-bt:16px; --fs-card:17px; --fs-card-l:19px; --fs-sec-t:22px; --fs-h:23px; }
+html[data-densidad="comoda"]   { --fs-aux:16px; --fs-sec:17px; --fs-base:18px; --fs-bt:19px; --fs-card:21px; --fs-card-l:23px; --fs-sec-t:26px; --fs-h:27px; }
+html[data-densidad="compacta"] .view-pad { padding:12px; }
+@media(min-width:1024px){ html[data-densidad="compacta"] .view-pad { padding:18px 22px; } html[data-densidad="comoda"] .view-pad { padding:32px 40px; } }
 body { font-size: var(--fs-base); line-height: 1.45; }
 /* Barras de desplazamiento oscuras (antes salían blancas en las pestañas y listas) */
 * { scrollbar-width: thin; scrollbar-color: #473D39 transparent; }
