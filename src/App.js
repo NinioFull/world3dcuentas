@@ -657,8 +657,43 @@ export default function App() {
   };
 
   // Un pedido web pagado entra a la cola: un trabajo por ítem, con el pago ya registrado como adelanto
+  // ¿Es una cotización (pedido a medida sin precio de catálogo)? Esas no se pasan solas a la cola:
+  // el trabajo se anota a mano con su nombre corto y su precio real, o se relaciona con uno ya anotado.
+  const esCotizacionWeb = (p) => p.tipo === "cotizacion" || p.origen === "formulario" || !p.items.some(it => Number(it.precio) > 0);
+  const datoNota = (p, etiqueta) => { const m = new RegExp("^" + etiqueta + ":\\s*(.+)$", "im").exec(p.nota || ""); return m ? m[1].trim() : ""; };
+  const anotarDesdeWeb = (p) => {
+    const texto = (p.items[0]?.nombre || "").replace(/\s+/g, " ").trim();
+    const sinLinks = texto.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+    const corto = (sinLinks.split(/[.:;!?]/)[0] || sinLinks).replace(/^(quiero|necesito|me gustar[ií]a|quisiera)\s+(cotizar\s+)?/i, "").replace(/^(un|una|unos|unas|este|esta|estos|estas)\s+/i, "").trim();
+    const fotos = (Array.isArray(p.fotos) ? p.fotos : []).map(r => `https://swlmlwmjicsewwtudeah.supabase.co/storage/v1/object/public/ideas/${r}`);
+    const cant = parseInt(datoNota(p, "Cantidad"), 10);
+    abrirNuevoTrabajo({
+      fileName: corto ? corto.charAt(0).toUpperCase() + corto.slice(1, 60) : `Pedido web ${numPedido(p)}`,
+      clientName: p.cliente_nombre || "", clientPhone: p.cliente_telefono || "",
+      quantity: String(cant > 0 ? cant : 1), color: datoNota(p, "Color"),
+      notes: [`Pedido web ${numPedido(p)}`, texto, datoNota(p, "Tamaño aproximado") && `Tamaño: ${datoNota(p, "Tamaño aproximado")}`, fotos.length ? `Fotos: ${fotos.join(" ")}` : ""].filter(Boolean).join("\n"),
+      webPedido: p.id, webItem: 0,
+    });
+  };
+  // Relacionar un pedido web con un trabajo que ya anotaste a mano (sin crear otro).
+  // Los trabajos que se habían creado solos desde ese pedido se sacan de la cola (con Deshacer).
+  const relacionarConTrabajo = async (p, job) => {
+    try {
+      const viejos = jobs.filter(j => j.webPedido === p.id && j.id !== job.id);
+      await updateDoc(doc(db, "jobs", job.id), { webPedido: p.id, webItem: 0, ...(job.clientPhone ? {} : { clientPhone: p.cliente_telefono || "" }) });
+      for (const v of viejos) {
+        const automatico = v.webItem !== undefined && v.webItem !== null && !(Number(v.price) > 0);
+        if (automatico) borrarConDeshacer("jobs", v.id, jobsDb.find(x => x.id === v.id), `Se quitó "${String(v.fileName).slice(0, 40)}" (creado solo desde la web)`);
+        else await updateDoc(doc(db, "jobs", v.id), { webPedido: null, webItem: null });
+      }
+      const nuevo = job.status === "shipped" ? "entregado" : ["done", "shipping"].includes(job.status) ? "listo" : "en produccion";
+      if (nuevo !== p.estado) { await cambiarEstadoPedido(p.id, nuevo); setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: nuevo } : x)); }
+      if (!viejos.length) toast_(`${numPedido(p)} relacionado con "${String(job.fileName).slice(0, 40)}"`);
+    } catch (e) { toast_("No se pudo relacionar: " + (e.message || e), "err"); }
+  };
   const pasarACola = async (p) => {
     if (jobs.some(j => j.webPedido === p.id)) { toast_(`${numPedido(p)} ya está en la cola`); return; }
+    if (esCotizacionWeb(p)) { anotarDesdeWeb(p); return; }
     const pid = printers[0]?.id ?? "";
     const notaBase = [`Pedido web ${numPedido(p)}`, p.recepcion, p.nota].filter(Boolean).join(" · ");
     const items = p.items.filter(it => !/^vale:/.test(it.id || ""));
@@ -1159,6 +1194,11 @@ export default function App() {
       toast_("Trabajo actualizado");
     } else {
       await addDoc(collection(db,"jobs"),{...data,remaining:minutosTotales(data),createdAt:Date.now(),startedAt:null,endedAt:null,shippedAt:null,priority:Date.now()});
+      // Anotado desde un pedido web (cotización): el pedido pasa a "en producción" y su seguimiento se mueve con este trabajo
+      if (data.webPedido) {
+        const pw = pedidos.find(x => x.id === data.webPedido);
+        if (pw && ["enviado", "pago confirmado"].includes(pw.estado)) { try { await cambiarEstadoPedido(pw.id, "en produccion"); setPedidos(prev => prev.map(x => x.id === pw.id ? { ...x, estado: "en produccion" } : x)); } catch (e) {} }
+      }
       // Auto-add to catalog if product doesn't exist yet
       const nameKey = form.fileName.trim().toLowerCase();
       const alreadyExists = products.some(p=>p.name.toLowerCase()===nameKey);
@@ -4075,7 +4115,8 @@ export default function App() {
   // Solo se arma la pantalla que estás viendo (antes se armaban las 7 en cada actualización del reloj)
   const views = {
     web: () => <WebView pedidos={pedidos} cargando={pedidosCargando} error={pedidosError} recargar={recargarPedidos} jobs={jobs} printers={printers}
-                  pasarACola={pasarACola} cambiarEstado={cambiarEstadoWeb} goToJob={goToJob} sesion={sesion} salir={salir} />,
+                  pasarACola={pasarACola} anotarDesdeWeb={anotarDesdeWeb} relacionarConTrabajo={relacionarConTrabajo} esCotizacionWeb={esCotizacionWeb}
+                  cambiarEstado={cambiarEstadoWeb} goToJob={goToJob} sesion={sesion} salir={salir} />,
     dashboard:     DashboardView,
     queue:         QueueView,
     shipping_view: ShippingView,

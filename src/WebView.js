@@ -1,6 +1,6 @@
 // Pestaña "Web": los pedidos que entran por world3d.com.bo, con un toque pasan a la cola de impresión.
 import { useState, useRef } from "react";
-import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus } from "lucide-react";
+import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus, Link2, PencilLine } from "lucide-react";
 import { C, STATUS } from "./tema";
 import { ESTADO_WEB, numPedido } from "./web";
 import { esSoloVale, telWa, mensajeEstado, mensajeSinPago, mensajeRecordatorio } from "./mensajes-estado";
@@ -31,8 +31,10 @@ const Seccion = ({ titulo, sub, color, children, vacio, Icono }) => (
   </section>
 );
 
-export default function WebView({ pedidos, cargando, error, recargar, jobs, printers, pasarACola, cambiarEstado, goToJob, sesion, salir }) {
+export default function WebView({ pedidos, cargando, error, recargar, jobs, printers, pasarACola, anotarDesdeWeb, relacionarConTrabajo, esCotizacionWeb, cambiarEstado, goToJob, sesion, salir }) {
   const [confirmar, setConfirmar] = useState(null); // {p, estado}
+  const [relacionar, setRelacionar] = useState(null); // pedido web que se está relacionando con un trabajo ya anotado
+  const [buscaRel, setBuscaRel] = useState("");
   const [busca, setBusca] = useState("");
   const [verCerrados, setVerCerrados] = useState(false);
   // Un pedido a la vez: mientras se guarda, sus botones quedan bloqueados (evita duplicar trabajos con un doble toque)
@@ -119,7 +121,10 @@ export default function WebView({ pedidos, cargando, error, recargar, jobs, prin
           {p.estado === "enviado" && p.tipo === "compra" && <Btn ocupado={oc} onClick={() => pedir(p, "pago confirmado")} bg={C.greenBg} color={C.green} border={C.greenD + "66"} grow><CheckCircle2 size={16} aria-hidden="true" />Pago confirmado</Btn>}
           {p.estado === "enviado" && p.tipo === "cotizacion" && <Btn ocupado={oc} onClick={() => pedir(p, "pago confirmado")} bg={C.greenBg} color={C.green} border={C.greenD + "66"} grow><CheckCircle2 size={16} aria-hidden="true" />Cotizada y pagada</Btn>}
           {p.estado === "enviado" && <Btn href={waLink(p, p.tipo === "cotizacion" ? mensajeRecordatorio(p) : mensajeSinPago(p))} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Recordar</Btn>}
-          {p.estado === "pago confirmado" && !vale && tj.length === 0 && <Btn ocupado={oc} onClick={() => correr(p, () => pasarACola(p))} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><ListPlus size={16} aria-hidden="true" />Pasar a la cola</Btn>}
+          {p.estado === "pago confirmado" && !vale && tj.length === 0 && (esCotizacionWeb && esCotizacionWeb(p)
+            ? <Btn onClick={() => anotarDesdeWeb(p)} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><PencilLine size={16} aria-hidden="true" />Anotar trabajo</Btn>
+            : <Btn ocupado={oc} onClick={() => correr(p, () => pasarACola(p))} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><ListPlus size={16} aria-hidden="true" />Pasar a la cola</Btn>)}
+          {["pago confirmado", "en produccion"].includes(p.estado) && !vale && relacionarConTrabajo && <Btn onClick={() => { setBuscaRel(""); setRelacionar(p); }} bg={C.bg3} color={C.t1}><Link2 size={16} aria-hidden="true" />{tj.length ? "Cambiar trabajo" : "Ya lo anoté"}</Btn>}
           {p.estado === "pago confirmado" && vale && <Btn ocupado={oc} onClick={() => pedir(p, "listo")} bg={C.yellowBg} color={C.yellow} border={C.yellow + "55"} grow><Ticket size={16} aria-hidden="true" />Vale emitido</Btn>}
           {p.estado === "en produccion" && <Btn ocupado={oc} onClick={() => pedir(p, "listo")} bg={C.blueBg} color={C.blue} border={C.blueD + "66"} grow><PartyPopper size={16} aria-hidden="true" />Marcar listo</Btn>}
           {p.estado === "listo" && <Btn ocupado={oc} onClick={() => pedir(p, "entregado")} bg={C.tealBg} color={C.teal} border={C.teal + "55"} grow><Truck size={16} aria-hidden="true" />Entregado</Btn>}
@@ -167,6 +172,40 @@ export default function WebView({ pedidos, cargando, error, recargar, jobs, prin
         {verCerrados ? "▾" : "▸"} Entregados y cancelados (últimos 30 días) · {cerrados.length}
       </button>
       {verCerrados && <div className="cards-grid" style={{ marginTop: 10 }}>{cerrados.map(p => <Tarjeta key={p.id} p={p} />)}</div>}
+
+      {relacionar && (() => {
+        const p = relacionar, dig = (t) => String(t || "").replace(/\D/g, "").slice(-8), tel = dig(p.cliente_telefono);
+        const nom = (p.cliente_nombre || "").trim().toLowerCase().split(/\s+/)[0] || "";
+        const qq = buscaRel.trim().toLowerCase();
+        const puntaje = (j) => (tel && dig(j.clientPhone) === tel ? 2 : 0) + (nom && (j.clientName || "").toLowerCase().includes(nom) ? 1 : 0);
+        const cands = jobs.filter(j => !j.webPedido || j.webPedido === p.id)
+          .filter(j => !qq || [j.fileName, j.clientName, j.clientPhone, j.notes].some(x => String(x || "").toLowerCase().includes(qq)))
+          .map(j => ({ j, s: puntaje(j) }))
+          .filter(x => qq || x.s > 0 || Date.now() - (x.j.createdAt || 0) < 21 * 86400000)
+          .sort((a, b) => b.s - a.s || (b.j.createdAt || 0) - (a.j.createdAt || 0)).slice(0, 30);
+        const automaticos = jobs.filter(j => j.webPedido === p.id);
+        return (
+          <div role="dialog" aria-modal="true" aria-label={`Relacionar ${numPedido(p)} con un trabajo`} onClick={() => setRelacionar(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: C.bg2, border: `1px solid ${C.bg4}`, borderRadius: C.r, padding: 18, width: "100%", maxWidth: 520, maxHeight: "86vh", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ fontSize: 17, fontWeight: 900, color: C.t1 }}>¿Con qué trabajo va {numPedido(p)}?</div>
+              <div style={{ fontSize: 13, color: C.t3 }}>Elige el trabajo que ya anotaste para {p.cliente_nombre || "este cliente"}. El pedido web se moverá con ese trabajo (seguimiento, listo y entregado).{automaticos.length ? " Lo que se creó solo desde la web se quita de la cola (con Deshacer)." : ""}</div>
+              <input value={buscaRel} onChange={e => setBuscaRel(e.target.value)} placeholder="Buscar por nombre, cliente o teléfono" style={{ background: C.bg1, border: `1px solid ${C.bg4}`, borderRadius: C.rSm, color: C.t1, padding: "10px 12px", fontSize: 14 }} />
+              <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                {cands.length === 0 && <div style={{ fontSize: 13, color: C.t4, padding: 10 }}>No encontré trabajos de este cliente. Busca por nombre o usa «Anotar trabajo».</div>}
+                {cands.map(({ j, s }) => { const st = STATUS[j.status] || STATUS.pending, ya = j.webPedido === p.id; return (
+                  <button key={j.id} disabled={ya} onClick={async () => { setRelacionar(null); await correr(p, () => relacionarConTrabajo(p, j)); }} style={{ textAlign: "left", background: ya ? C.bg3 : C.bg1, border: `1px solid ${s > 1 ? C.orange + "88" : C.bg4}`, borderRadius: C.rMd, padding: "10px 12px", cursor: ya ? "default" : "pointer", color: C.t1, display: "flex", justifyContent: "space-between", gap: 10 }}>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontWeight: 800, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{j.fileName}</span>
+                      <span style={{ display: "block", fontSize: 12, color: C.t3 }}>{j.clientName || "sin cliente"}{j.clientPhone ? " · " + j.clientPhone : ""}{Number(j.price) > 0 ? " · " + bs(j.price) : ""}{ya ? " · ya está relacionado" : ""}</span>
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: st.color, background: st.bg, borderRadius: C.rPill, padding: "2px 9px", alignSelf: "center", flexShrink: 0 }}>{st.label}</span>
+                  </button>); })}
+              </div>
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn onClick={() => setRelacionar(null)}>Cancelar</Btn></div>
+            </div>
+          </div>
+        );
+      })()}
 
       {confirmar && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", zIndex: 60, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={e => { if (e.target === e.currentTarget) setConfirmar(null); }}>
