@@ -3946,9 +3946,16 @@ export default function App() {
   const mananaALas8 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime(); };
   const [showAvisos, setShowAvisos] = useState(false);
   const [ignoradosM, setIgnoradosM] = useState(() => { try { return JSON.parse(localStorage.getItem("w3d-maq-ignorados") || "{}"); } catch (e) { return {}; } });
+  // Si una máquina ya no marca la falla que se había ocultado, se olvida: si vuelve a pasar, se avisa de nuevo
+  useEffect(() => {
+    const viejas = Object.keys(ignoradosM).filter(k => { const m = k.match(/^(.+):falla:(\d+)$/); if (!m) return false; const q = maquinas.find(x => x.id === m[1]); return q && String(q.error || 0) !== m[2]; });
+    if (!viejas.length) return;
+    const n = { ...ignoradosM }; viejas.forEach(k => delete n[k]);
+    setIgnoradosM(n); try { localStorage.setItem("w3d-maq-ignorados", JSON.stringify(n)); } catch (e) {}
+  }, [maquinas]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ignorarM = (k) => {
     const n = { ...ignoradosM, [k]: Date.now() };
-    Object.keys(n).forEach(x => { if (Date.now() - n[x] > 3 * DIA) delete n[x]; });
+    Object.keys(n).forEach(x => { if (Date.now() - n[x] > 3 * DIA && !/:falla:/.test(x)) delete n[x]; });
     setIgnoradosM(n); try { localStorage.setItem("w3d-maq-ignorados", JSON.stringify(n)); } catch (e) {}
   };
   const [asignarM, setAsignarM] = useState(null);   // { m, pid }: elegir qué pedido está imprimiendo esa máquina
@@ -4000,6 +4007,9 @@ export default function App() {
       if (m.estado === "apagada") return;
       const pid = pidDeMaq(m), nom = nombreImp(pid, m), clave = (t) => `${m.id}:${t}:${m.cambioAt || m.inicio || m.archivo || ""}`;
       const enMgr = pid ? jobs.filter(j => j.printer === pid && j.status === "printing") : [];
+      // Las fallas se ocultan por código y máquina (antes la clave cambiaba con cada cambio de estado y el aviso volvía).
+      // Cuando la máquina deja de marcar esa falla, se borra la marca de "oculto" (ver efecto de abajo).
+      const pushFalla = (cod, a) => { const k = `${m.id}:falla:${cod}`; if (!ignoradosM[k] && !((pospuestosM[k] || 0) > Date.now())) out.push({ ...a, k, maq: nom, tipo:"maquina", ignorar: () => ignorarM(k), posponer: (h) => posponerM(k, h) }); };
       const push = (t, a) => { const k = clave(t); if (!ignoradosM[k] && !((pospuestosM[k] || 0) > Date.now())) out.push({ ...a, k, maq: nom, tipo:"maquina", ignorar: () => ignorarM(k), posponer: (h) => posponerM(k, h) }); };
       if (!pid) {
         push("nueva", { tono:"info", titulo:`Encontré una ${m.modelo || m.nombre} en el wifi`, texto:"Decime cuál de tus impresoras es para mostrar su estado real.", acciones:[{ t:"Elegir", principal:true, fn:()=>{ setKioskMode(false); setView("printers"); } }] });
@@ -4015,7 +4025,7 @@ export default function App() {
           { t:"Volver a la cola", fn:()=>cambiarEstadoJ(enMgr[0].id, { status:"pending", remaining:minutosTotales(enMgr[0]), runStart:null, startedAt:null }, "Volvió a la cola") } ] });
       if (m.estado === "terminada" && enMgr.length && Date.now() - Number(m.cambioAt || 0) > 90000)
         push("termino", { tono:"aviso", titulo:`La ${nom} terminó`, texto:`«${enMgr[0].fileName}» sigue como imprimiendo en el Manager.`, acciones:[{ t:"Marcar listo", principal:true, fn:()=>enMgr.forEach(j=>completeJ(j.id)) }] });
-      if (m.error) push("error" + m.error, { tono:"alerta", corto:`${nom} · Error ${m.error}`, sub:"Revisar impresora", titulo:`La ${nom} marca un error`, texto:`Código ${m.error}. Mirá la pantalla de la impresora.` });
+      if (m.error) pushFalla(m.error, { tono:"alerta", corto:`${nom} · Error ${m.error}`, sub:"Revisar impresora", titulo:`La ${nom} marca un error`, texto:`Código ${m.error}. Mirá la pantalla de la impresora.` });
     });
     return out;
   };
