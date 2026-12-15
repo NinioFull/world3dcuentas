@@ -1,5 +1,24 @@
 /* Estilos globales del Manager (antes se inyectaban desde App.js después de cargar: ahora llegan con la app) */
 * { font-family: 'Outfit', system-ui, sans-serif !important; box-sizing:border-box; }
+/* Escala de letra del Manager (una sola para toda la app). Mínimo 14 px para lo que se lee a diario. */
+:root {
+  --fs-aux: 14px;     /* datos auxiliares: fechas, etiquetas, estados */
+  --fs-sec: 15px;     /* texto secundario */
+  --fs-base: 16px;    /* texto general y navegación */
+  --fs-bt: 17px;      /* botones principales */
+  --fs-card: 19px;    /* títulos de tarjeta */
+  --fs-card-l: 21px;
+  --fs-sec-t: 24px;   /* títulos de sección */
+  --fs-h: 25px;
+}
+body { font-size: var(--fs-base); line-height: 1.45; }
+/* Barras de desplazamiento oscuras (antes salían blancas en las pestañas y listas) */
+* { scrollbar-width: thin; scrollbar-color: #473D39 transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #473D39; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #5A4D48; }
+::-webkit-scrollbar-corner { background: transparent; }
 .w3d-titulo { font-family: 'Rubik', 'Outfit', system-ui, sans-serif !important; text-transform: uppercase; }
 select option { background: #221D1B; color: #FFF7F3; }
 /* Foco visible al navegar con teclado (iPad con teclado, compu) */
@@ -22,8 +41,9 @@ body { margin:0; }
 /* Stats grid */
 .stats-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .stats-row-sm { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-.stats-row-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-@media (max-width: 700px) { .stats-row-4 { grid-template-columns:1fr 1fr; } }
+/* Tarjetas de producción: 2 columnas; 4 solo cuando sobra ancho (si no, los textos se cortaban) */
+.stats-row-4 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+@media (min-width: 1600px) { .stats-row-4 { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 /* View padding */
 .view-pad { padding:16px; }
 @media(min-width:640px){ .view-pad { padding:20px; } }

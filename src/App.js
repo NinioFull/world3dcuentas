@@ -261,7 +261,7 @@ const inputSt = {
   padding: "14px 16px",
   borderRadius: C.rMd,
   border: `1.5px solid ${C.bg5}`,
-  fontSize: 16,
+  fontSize:"var(--fs-bt)",
   color: C.t1,
   background: C.bg3,
   boxSizing: "border-box",
@@ -272,16 +272,16 @@ const inputSt = {
 
 const FormField = ({ label, hint, children }) => (
   <div style={{ marginBottom: 18 }}>
-    <label style={{ display:"block", fontSize:12, fontWeight:700, color:C.t3, marginBottom:8, textTransform:"uppercase", letterSpacing:0.8 }}>{label}</label>
+    <label style={{ display:"block", fontSize:"var(--fs-aux)", fontWeight:700, color:C.t3, marginBottom:8, textTransform:"uppercase", letterSpacing:0.8 }}>{label}</label>
     {children}
-    {hint && <div style={{ fontSize:12, color:C.t4, marginTop:6, lineHeight:1.5 }}>{hint}</div>}
+    {hint && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:6, lineHeight:1.5 }}>{hint}</div>}
   </div>
 );
 
 const FormDivider = ({ label }) => (
   <div style={{ display:"flex", alignItems:"center", gap:10, margin:"4px 0 20px" }}>
     <div style={{ flex:1, height:1, background:C.bg4 }} />
-    <span style={{ fontSize:12, fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:1, whiteSpace:"nowrap" }}>{label}</span>
+    <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:1, whiteSpace:"nowrap" }}>{label}</span>
     <div style={{ flex:1, height:1, background:C.bg4 }} />
   </div>
 );
@@ -311,7 +311,7 @@ const WheelColumn = ({ items, selected, onChange, width=80 }) => {
       <div ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={()=>{}} style={{ height:"100%", overflowY:"hidden", scrollbarWidth:"none" }}>
         <div style={{ height:ITEM_H*2 }} />
         {items.map((item,i) => (
-          <div key={i} onClick={() => onChange(i)} style={{ height:ITEM_H, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:i===selected?16:13, fontWeight:i===selected?800:400, color:i===selected?C.t1:C.t4, transition:"font-size .1s,color .1s", userSelect:"none" }}>
+          <div key={i} onClick={() => onChange(i)} style={{ height:ITEM_H, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:i===selected?17:15, fontWeight:i===selected?800:400, color:i===selected?C.t1:C.t4, transition:"font-size .1s,color .1s", userSelect:"none" }}>
             {item}
           </div>
         ))}
@@ -324,7 +324,7 @@ const WheelColumn = ({ items, selected, onChange, width=80 }) => {
 // Fecha que se propone al tocar "Poner fecha de entrega": mañana a esta hora, redondeada a 5 minutos
 const fechaPropuesta = () => { const d = new Date(Date.now() + 86400000); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0); return d.getTime(); };
 const BotonPonerFecha = ({ onClick }) => (
-  <button type="button" onClick={onClick} style={{ width:"100%", minHeight:48, borderRadius:C.rMd, border:`1.5px dashed ${C.bg5}`, background:"transparent", color:C.t2, fontSize:16, fontWeight:700, cursor:"pointer" }}>
+  <button type="button" onClick={onClick} style={{ width:"100%", minHeight:48, borderRadius:C.rMd, border:`1.5px dashed ${C.bg5}`, background:"transparent", color:C.t2, fontSize:"var(--fs-bt)", fontWeight:700, cursor:"pointer" }}>
     + Poner fecha de entrega
   </button>
 );
@@ -346,14 +346,14 @@ const DateTimePicker = ({ value, onChange }) => {
     <div style={{ background:C.bg2, borderRadius:C.rMd, border:`1.5px solid ${C.bg5}`, overflow:"hidden" }}>
       <div style={{ display:"flex", borderBottom:`1px solid ${C.bg4}`, padding:"8px 0 6px" }}>
         {[{w:140,l:"Día"},{w:54,l:"Hora"},{w:54,l:"Min"}].map(({w,l},i) => (
-          <div key={l} style={{ width:w+(i===0?0:10), textAlign:"center", fontSize:12, fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:0.8, ...(i>0?{marginLeft:i>0?10:0}:{}) }}>{l}</div>
+          <div key={l} style={{ width:w+(i===0?0:10), textAlign:"center", fontSize:"var(--fs-aux)", fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:0.8, ...(i>0?{marginLeft:i>0?10:0}:{}) }}>{l}</div>
         ))}
       </div>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"center" }}>
         <WheelColumn items={dayLabels} selected={dayIdx} onChange={setDayIdx} width={140} />
-        <div style={{ fontSize:18, fontWeight:800, color:C.t4, flexShrink:0, marginBottom:4 }}>:</div>
+        <div style={{ fontSize:"var(--fs-card)", fontWeight:800, color:C.t4, flexShrink:0, marginBottom:4 }}>:</div>
         <WheelColumn items={hours} selected={hourIdx} onChange={setHourIdx} width={54} />
-        <div style={{ fontSize:18, fontWeight:800, color:C.t4, flexShrink:0, marginBottom:4 }}>:</div>
+        <div style={{ fontSize:"var(--fs-card)", fontWeight:800, color:C.t4, flexShrink:0, marginBottom:4 }}>:</div>
         <WheelColumn items={minutes} selected={minIdx} onChange={setMinIdx} width={54} />
       </div>
     </div>
@@ -373,25 +373,25 @@ const CuantasVan = ({ j, u, h, listo, sugerido, partes, onGuardar, onCerrar }) =
   return (
     <div onClick={e=>{ if(e.target===e.currentTarget) onCerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:76, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
       <div role="dialog" aria-modal="true" aria-labelledby="cuantas-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}` }}>
-        <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}{j.clientName ? ` · ${j.clientName}` : ""}</div>
-        <div id="cuantas-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1 }}>¿Cuántas van {partes > 1 ? "piezas hechas" : "hechas"}?</div>
-        <div style={{ fontSize:14, color:C.t3, marginTop:6 }}>Pedido de <b style={{ color:C.t1 }}>{u}</b>{h>0 ? <> · hasta ahora {h}</> : null}{listo && Number(j.porPlaca) > 0 ? <> · esta impresión tenía {j.porPlaca}</> : null}</div>
+        <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}{j.clientName ? ` · ${j.clientName}` : ""}</div>
+        <div id="cuantas-titulo" style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>¿Cuántas van {partes > 1 ? "piezas hechas" : "hechas"}?</div>
+        <div style={{ fontSize:"var(--fs-base)", color:C.t3, marginTop:6 }}>Pedido de <b style={{ color:C.t1 }}>{u}</b>{h>0 ? <> · hasta ahora {h}</> : null}{listo && Number(j.porPlaca) > 0 ? <> · esta impresión tenía {j.porPlaca}</> : null}</div>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, margin:"20px 0 14px" }}>
-          <button aria-label="Diez menos" onClick={()=>setV(String(Math.max(0, n-10)))} style={{ ...btnPaso, width:42, fontSize:14 }}>−10</button>
+          <button aria-label="Diez menos" onClick={()=>setV(String(Math.max(0, n-10)))} style={{ ...btnPaso, width:42, fontSize:"var(--fs-base)" }}>−10</button>
           <button aria-label="Una menos" onClick={()=>setV(String(Math.max(0, n-1)))} style={btnPaso}>−</button>
           <input type="text" inputMode="numeric" pattern="[0-9]*" value={v} aria-label={`Piezas ${palabra}`} onChange={e=>setV(e.target.value.replace(/\D/g, ""))} onFocus={e=>{ const el=e.target; setTimeout(()=>{ try { el.setSelectionRange(0, el.value.length); } catch(_){} }, 0); }} onKeyDown={e=>{ if(e.key==="Enter" && !pasado) onGuardar(n); }} autoFocus
             style={{ width:96, height:64, textAlign:"center", fontSize:34, fontWeight:900, color:C.t1, background:C.bg3, border:`2px solid ${C.orange}`, borderRadius:C.rMd }} />
           <button aria-label="Una más" onClick={()=>setV(String(Math.min(u, n+1)))} style={btnPaso}>+</button>
-          <button aria-label="Diez más" onClick={()=>setV(String(Math.min(u, n+10)))} style={{ ...btnPaso, width:42, fontSize:14 }}>+10</button>
+          <button aria-label="Diez más" onClick={()=>setV(String(Math.min(u, n+10)))} style={{ ...btnPaso, width:42, fontSize:"var(--fs-base)" }}>+10</button>
         </div>
         {rapidas.length > 1 && <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:14 }}>
-          {rapidas.map(x => <button key={x} onClick={()=>setV(String(x))} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:13, fontWeight:800, cursor:"pointer" }}>{x===u ? `Todas (${u})` : x===h ? `${x} (como estaba)` : `${x} (+ esta impresión)`}</button>)}
+          {rapidas.map(x => <button key={x} onClick={()=>setV(String(x))} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>{x===u ? `Todas (${u})` : x===h ? `${x} (como estaba)` : `${x} (+ esta impresión)`}</button>)}
         </div>}
-        <div style={{ fontSize:13, color:C.t3, textAlign:"center", marginBottom:14 }}>
+        <div style={{ fontSize:"var(--fs-sec)", color:C.t3, textAlign:"center", marginBottom:14 }}>
           {pasado ? <b style={{ color:C.red }}>El pedido es de {u}: revisá el número.</b> : n >= u ? "Queda listo para entregar." : j.status === "printing" ? `Sigue imprimiendo; después faltan ${u-n}.` : `Faltan ${u-n}: el pedido sigue en cola, no pasa a listo.`}
         </div>
-        <button onClick={()=>{ if (!pasado) onGuardar(n); }} disabled={pasado} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:pasado?"not-allowed":"pointer", opacity:pasado?.5:1 }}>Guardar: {pasado ? crudo : n} de {u}</button>
-        <button onClick={onCerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+        <button onClick={()=>{ if (!pasado) onGuardar(n); }} disabled={pasado} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:pasado?"not-allowed":"pointer", opacity:pasado?.5:1 }}>Guardar: {pasado ? crudo : n} de {u}</button>
+        <button onClick={onCerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
       </div>
     </div>
   );
@@ -402,14 +402,14 @@ const StatusBadge = ({ status, pulse=false }) => {
   return (
     <div style={{ display:"flex", alignItems:"center", gap:6, background:st.bg, border:`1px solid ${st.border}`, borderRadius:C.rPill, padding:"4px 12px", flexShrink:0 }}>
       <div style={{ width:6, height:6, borderRadius:"50%", background:st.dot, boxShadow: pulse?`0 0 8px ${st.dot}`:undefined }} />
-      <span style={{ fontSize:12, fontWeight:800, color:st.color, letterSpacing:0.2 }}>{st.label}</span>
+      <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:st.color, letterSpacing:0.2 }}>{st.label}</span>
     </div>
   );
 };
 
 // ─── CHIP ─────────────────────────────────────────────────────────────────────
 const Chip = ({ children, color=C.t3, bg=C.bg4 }) => (
-  <span style={{ fontSize:12, background:bg, color, borderRadius:C.rPill, padding:"3px 10px", fontWeight:600, flexShrink:0, whiteSpace:"nowrap" }}>{children}</span>
+  <span style={{ fontSize:"var(--fs-aux)", background:bg, color, borderRadius:C.rPill, padding:"3px 10px", fontWeight:600, flexShrink:0, whiteSpace:"nowrap" }}>{children}</span>
 );
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
@@ -520,7 +520,7 @@ export default function App() {
   const [cuantos, setCuantos] = useState({});
   const lim = (clave) => cuantos[clave] || PASO;
   const VerMas = (clave, total) => total <= lim(clave) ? null : (
-    <button onClick={()=>setCuantos(c=>({...c,[clave]:lim(clave)+PASO}))} style={{ display:"block", width:"100%", minHeight:48, margin:"8px 0 20px", borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg2, color:C.t2, fontSize:14, fontWeight:800, cursor:"pointer" }}>
+    <button onClick={()=>setCuantos(c=>({...c,[clave]:lim(clave)+PASO}))} style={{ display:"block", width:"100%", minHeight:48, margin:"8px 0 20px", borderRadius:C.rMd, border:`1px solid ${C.bg5}`, background:C.bg2, color:C.t2, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>
       Ver {Math.min(PASO, total-lim(clave))} más · quedan {total-lim(clave)}
     </button>
   );
@@ -1723,14 +1723,14 @@ export default function App() {
       <div style={{ display:"flex", gap:0, marginBottom:10 }}>
         {showPriority && (
           <div style={{ width:42, flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:6, background:C.bg2, borderRadius:`${C.r}px 0 0 ${C.r}px`, border:`1px solid ${C.bg5}`, borderRight:"none", paddingBlock:10 }}>
-            <div style={{ fontSize:12, fontWeight:900, color:C.orange, lineHeight:1 }}>#{idx+1}</div>
-            <button onClick={()=>movePriority(job.id,-1)} disabled={idx===0} style={{ width:28, height:28, borderRadius:C.rXs, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:idx===0?"not-allowed":"pointer", fontSize:12, color:idx===0?C.bg5:C.t2, opacity:idx===0?.3:1 }}>▲</button>
-            <button onClick={()=>movePriority(job.id,+1)} disabled={idx===total-1} style={{ width:28, height:28, borderRadius:C.rXs, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:idx===total-1?"not-allowed":"pointer", fontSize:12, color:idx===total-1?C.bg5:C.t2, opacity:idx===total-1?.3:1 }}>▼</button>
+            <div style={{ fontSize:"var(--fs-aux)", fontWeight:900, color:C.orange, lineHeight:1 }}>#{idx+1}</div>
+            <button onClick={()=>movePriority(job.id,-1)} disabled={idx===0} style={{ width:28, height:28, borderRadius:C.rXs, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:idx===0?"not-allowed":"pointer", fontSize:"var(--fs-aux)", color:idx===0?C.bg5:C.t2, opacity:idx===0?.3:1 }}>▲</button>
+            <button onClick={()=>movePriority(job.id,+1)} disabled={idx===total-1} style={{ width:28, height:28, borderRadius:C.rXs, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:idx===total-1?"not-allowed":"pointer", fontSize:"var(--fs-aux)", color:idx===total-1?C.bg5:C.t2, opacity:idx===total-1?.3:1 }}>▼</button>
           </div>
         )}
         <div {...gestos} style={{ flex:1, minWidth:0, position:"relative", touchAction:puedeDeslizar?"pan-y":undefined }}>
         {puedeDeslizar && (
-          <div data-pista aria-hidden="true" style={{ position:"absolute", inset:0, borderRadius:C.r, background:C.bg3, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 18px", opacity:0, fontSize:14, fontWeight:900 }}>
+          <div data-pista aria-hidden="true" style={{ position:"absolute", inset:0, borderRadius:C.r, background:C.bg3, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 18px", opacity:0, fontSize:"var(--fs-base)", fontWeight:900 }}>
             <span style={{ color:C.orange, opacity:0 }}>{action ? `${action.label} →` : ""}</span>
             <span style={{ color:C.t2, opacity:0 }}>← Pausar</span>
           </div>
@@ -1744,15 +1744,15 @@ export default function App() {
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:8 }}>
               <div style={{ flex:1, minWidth:0 }}>
                 <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
-                  {isDesign && <span style={{ fontSize:12, background:"#2E1309", color:"#FFF0DE", border:"1px solid #6B2812", borderRadius:C.rPill, padding:"2px 8px", fontWeight:800, flexShrink:0 }}>Diseño 3D</span>}
-                  <div className="w3d-tit-tarjeta" style={{ fontSize:compact?16:18, fontWeight:900, color:C.t1, lineHeight:1.25, letterSpacing:-.2 }}>{job.fileName}</div>
+                  {isDesign && <span style={{ fontSize:"var(--fs-aux)", background:"#2E1309", color:"#FFF0DE", border:"1px solid #6B2812", borderRadius:C.rPill, padding:"2px 8px", fontWeight:800, flexShrink:0 }}>Diseño 3D</span>}
+                  <div className="w3d-tit-tarjeta" style={{ fontSize:compact?17:19, fontWeight:900, color:C.t1, lineHeight:1.25, letterSpacing:-.2 }}>{job.fileName}</div>
                 </div>
                 {/* Cliente y máquina, como en el kiosco */}
-                <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:"2px 12px", marginTop:4, fontSize:14, color:C.t2 }}>
-                  {job.clientName && !compact && <button onClick={()=>abrirCliente(job)} style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:14, fontWeight:800, color:C.t1, background:"none", border:"none", padding:0, minHeight:0, minWidth:0, cursor:"pointer", textAlign:"left" }}><User size={15} color={C.t3} aria-hidden="true" />{job.clientName}</button>}
-                  {printer && !isDesign && <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:13, color:C.t3 }}><Printer size={14} aria-hidden="true" />{printer.name}</span>}
+                <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:"2px 12px", marginTop:4, fontSize:"var(--fs-base)", color:C.t2 }}>
+                  {job.clientName && !compact && <button onClick={()=>abrirCliente(job)} style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:"var(--fs-base)", fontWeight:800, color:C.t1, background:"none", border:"none", padding:0, minHeight:0, minWidth:0, cursor:"pointer", textAlign:"left" }}><User size={15} color={C.t3} aria-hidden="true" />{job.clientName}</button>}
+                  {printer && !isDesign && <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:"var(--fs-sec)", color:C.t3 }}><Printer size={14} aria-hidden="true" />{printer.name}</span>}
                 </div>
-                {isDesign && job.quantity>1 && <div style={{ fontSize:12, color:"#FFF0DE", marginTop:2 }}>{job.quantity} piezas</div>}
+                {isDesign && job.quantity>1 && <div style={{ fontSize:"var(--fs-aux)", color:"#FFF0DE", marginTop:2 }}>{job.quantity} piezas</div>}
               </div>
               <StatusBadge status={job.status} pulse={isPrinting} />
             </div>
@@ -1764,7 +1764,7 @@ export default function App() {
               {!isDesign && job.weight>0 && <Chip bg={C.bg4} color={C.t3}>{job.weight}g</Chip>}
               {job.duration>0 && <Chip bg={C.bg4} color={C.t3}>{fmtTime(job.duration * (qty>1?qty:1))}{qty>1&&<span style={{opacity:.6}}> (×{qty})</span>}</Chip>}
               {qty>1 && (!isDesign && job.status!=="shipped"
-                ? <button onClick={(e)=>{ e.stopPropagation(); setCuantas({ j:job }); }} aria-label="Corregir cuántas van hechas" title="Tocá para corregir cuántas van" style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:11, fontWeight:700, color:C.purple, background:C.purpleBg, border:`1px dashed ${C.purple}`, borderRadius:C.rPill, padding:"3px 9px", minHeight:0, cursor:"pointer" }}>{hechasDe(job)>0 ? txtHechas(job) : `0/${piezasDe(job)} hechas`} ✎</button>
+                ? <button onClick={(e)=>{ e.stopPropagation(); setCuantas({ j:job }); }} aria-label="Corregir cuántas van hechas" title="Tocá para corregir cuántas van" style={{ display:"inline-flex", alignItems:"center", gap:4, fontSize:"var(--fs-aux)", fontWeight:700, color:C.purple, background:C.purpleBg, border:`1px dashed ${C.purple}`, borderRadius:C.rPill, padding:"3px 9px", minHeight:0, cursor:"pointer" }}>{hechasDe(job)>0 ? txtHechas(job) : `0/${piezasDe(job)} hechas`} ✎</button>
                 : <Chip bg={C.purpleBg} color={C.purple}>{!isDesign && hechasDe(job)>0 ? txtHechas(job) : `×${qty} ${isDesign?"piezas":"uds."}`}</Chip>)}
               {!isDesign && partesDe(job)>1 && <Chip bg={C.purpleBg} color={C.purple}>{hechasDe(job)>0 && qty===1 ? txtHechas(job) : `${partesDe(job)} partes c/u`}</Chip>}
               {isPrinting && porTandas(job) && <Chip bg={C.bg4} color={C.t2}>{job.porPlaca} en la impresora</Chip>}
@@ -1773,7 +1773,7 @@ export default function App() {
             {/* Progress */}
             {isPrinting && (
               <div style={{ marginBottom:12 }}>
-                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, marginBottom:6 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", fontSize:"var(--fs-aux)", marginBottom:6 }}>
                   <span style={{ color:C.green, fontWeight:800 }}>{pct}% completado</span>
                   <span style={{ color:C.t2 }}><Icono e="⏳" /><strong style={{ color:C.t1 }}>{fmtTime(job.remaining)}</strong> restante</span>
                 </div>
@@ -1784,17 +1784,17 @@ export default function App() {
             )}
 
             {/* Status messages */}
-            {job.status==="shipping"&&job.endedAt && <div style={{ fontSize:12, color:C.purple, marginBottom:8 }}>Impreso el {fmtDate(job.endedAt)} — esperando envío</div>}
-            {job.status==="shipped"&&job.shippedAt && <div style={{ fontSize:12, color:C.teal, marginBottom:8 }}>Entregado el {fmtDate(job.shippedAt)}</div>}
-            {job.status==="done"&&job.endedAt && <div style={{ fontSize:12, color:C.t3, marginBottom:8 }}>Terminado el {fmtDate(job.endedAt)}</div>}
-            {isPaused && <div style={{ fontSize:12, color:STATUS.paused.color, marginBottom:8 }}>En pausa — toca Reanudar para continuar</div>}
+            {job.status==="shipping"&&job.endedAt && <div style={{ fontSize:"var(--fs-aux)", color:C.purple, marginBottom:8 }}>Impreso el {fmtDate(job.endedAt)} — esperando envío</div>}
+            {job.status==="shipped"&&job.shippedAt && <div style={{ fontSize:"var(--fs-aux)", color:C.teal, marginBottom:8 }}>Entregado el {fmtDate(job.shippedAt)}</div>}
+            {job.status==="done"&&job.endedAt && <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:8 }}>Terminado el {fmtDate(job.endedAt)}</div>}
+            {isPaused && <div style={{ fontSize:"var(--fs-aux)", color:STATUS.paused.color, marginBottom:8 }}>En pausa — toca Reanudar para continuar</div>}
             {sinRecoger(job) && (
               <div style={{ display:"flex", alignItems:"center", gap:10, background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"8px 8px 8px 12px", marginBottom:10 }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:12, fontWeight:800, color:C.yellow }}>Listo {haceDias(job.endedAt)} · no lo recogieron</div>
-                  {job.recordadoAt && <div style={{ fontSize:12, color:C.t3 }}>Le recordaste {haceDias(job.recordadoAt)}</div>}
+                  <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.yellow }}>Listo {haceDias(job.endedAt)} · no lo recogieron</div>
+                  {job.recordadoAt && <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Le recordaste {haceDias(job.recordadoAt)}</div>}
                 </div>
-                {job.clientPhone && <button onClick={()=>recordarRecojo(job)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>}
+                {job.clientPhone && <button onClick={()=>recordarRecojo(job)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>}
               </div>
             )}
 
@@ -1803,18 +1803,18 @@ export default function App() {
               <div style={{ background:C.bg3, borderRadius:C.rSm, padding:"12px 14px", marginBottom:12, border:`1px solid ${C.bg5}`, display:"flex", gap:14, flexWrap:"wrap", alignItems:"center" }}>
                 {job.clientPhone && (
                   <div>
-                    <div style={{ fontSize:12, color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:2 }}>Teléfono</div>
-                    <div style={{ fontSize:14, color:C.t1, fontWeight:700 }}>{job.clientPhone}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:2 }}>Teléfono</div>
+                    <div style={{ fontSize:"var(--fs-base)", color:C.t1, fontWeight:700 }}>{job.clientPhone}</div>
                   </div>
                 )}
                 {job.clientName && job.status !== "shipped" && (()=>{ const sl = sellosDeJob(job); return (
                   <div>
-                    <div style={{ fontSize:12, color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:4 }}>Tarjeta de sellos</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:4 }}>Tarjeta de sellos</div>
                     <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
                       <PuntosSellos n={sl.n} chico />
-                      {sl.premio && !sl.aplicado && <button onClick={()=>aplicarSellos(job)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>🎁 Aplicar {SELLOS.pct}%</button>}
-                      {sl.aplicado && <span style={{ fontSize:12, color:C.green, fontWeight:800 }}>−Bs {sl.grupo.reduce((t, x) => t + (Number(x.descSellos) || 0), 0)} ({SELLOS.pct}%) aplicado <button onClick={()=>quitarSellos(job)} style={{ background:"none", border:"none", color:C.t3, fontSize:12, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></span>}
-                      {!sl.premio && !sl.aplicado && <span style={{ fontSize:12, color:C.t3 }}>{sl.enTarjeta} de {SELLOS.total}</span>}
+                      {sl.premio && !sl.aplicado && <button onClick={()=>aplicarSellos(job)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer" }}>🎁 Aplicar {SELLOS.pct}%</button>}
+                      {sl.aplicado && <span style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800 }}>−Bs {sl.grupo.reduce((t, x) => t + (Number(x.descSellos) || 0), 0)} ({SELLOS.pct}%) aplicado <button onClick={()=>quitarSellos(job)} style={{ background:"none", border:"none", color:C.t3, fontSize:"var(--fs-aux)", textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></span>}
+                      {!sl.premio && !sl.aplicado && <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{sl.enTarjeta} de {SELLOS.total}</span>}
                     </div>
                   </div>
                 ); })()}
@@ -1822,17 +1822,17 @@ export default function App() {
                   const total=Number(job.price)||0, dep=Number(job.deposit)||0, pend=porCobrarDe(job);
                   return (
                     <div style={{ marginLeft:"auto", textAlign:"right" }}>
-                      <div style={{ fontSize:12, color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:3 }}>{qty>1?`×${qty} unidades`:"Total"}</div>
-                      <div style={{ fontSize:20, color:C.green, fontWeight:900, letterSpacing:-.5 }}>{fmtMoney(total)}</div>
-                      {qty>1&&job.unitPrice && <div style={{ fontSize:12, color:C.t3 }}>{fmtMoney(job.unitPrice)} c/u</div>}
-                      {job.status==="shipped"&&job.debe ? <div style={{ fontSize:12, color:C.yellow, fontWeight:800, marginTop:3 }}>Debe: {fmtMoney(pend)}</div>
-                        : job.status==="shipped" ? <div style={{ fontSize:12, color:C.green, fontWeight:700, marginTop:3 }}>Cobrado{job.pagoSaldo?` · ${job.pagoSaldo==="qr"?"QR":"efectivo"}`:""}</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700, textTransform:"uppercase", letterSpacing:.5, marginBottom:3 }}>{qty>1?`×${qty} unidades`:"Total"}</div>
+                      <div style={{ fontSize:"var(--fs-card-l)", color:C.t1, fontWeight:900, letterSpacing:-.5 }}>{fmtMoney(total)}</div>
+                      {qty>1&&job.unitPrice && <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>{fmtMoney(job.unitPrice)} c/u</div>}
+                      {job.status==="shipped"&&job.debe ? <div style={{ fontSize:"var(--fs-bt)", color:C.orange, fontWeight:900, marginTop:4 }}>Debe {fmtMoney(pend)}</div>
+                        : job.status==="shipped" ? <div style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:700, marginTop:3 }}>Cobrado{job.pagoSaldo?` · ${job.pagoSaldo==="qr"?"QR":"efectivo"}`:""}</div>
                         : dep>0 ? <div style={{ marginTop:4 }}>
-                            <div style={{ fontSize:12, color:"#F1841B" }}>Adelanto: {fmtMoney(dep)}</div>
-                            {pend>0 && <div style={{ fontSize:12, color:C.yellow, fontWeight:800 }}>Cobrar: {fmtMoney(pend)}</div>}
-                            {pend<=0 && <div style={{ fontSize:12, color:C.green, fontWeight:700 }}>Pagado completo</div>}
+                            <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>Adelanto recibido · {fmtMoney(dep)}</div>
+                            {pend>0 && <div style={{ fontSize:"var(--fs-bt)", color:C.orange, fontWeight:900, marginTop:2 }}>Por cobrar · {fmtMoney(pend)}</div>}
+                            {pend<=0 && <div style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:800 }}>Pagado completo</div>}
                           </div>
-                        : <div style={{ fontSize:12, color:C.yellow, fontWeight:800, marginTop:3 }}>Cobrar: {fmtMoney(total)}</div>}
+                        : <div style={{ fontSize:"var(--fs-bt)", color:C.orange, fontWeight:900, marginTop:4 }}>Por cobrar · {fmtMoney(total)}</div>}
                     </div>
                   );
                 })()}
@@ -1843,19 +1843,19 @@ export default function App() {
               const c = costoDe(job); if (c.sinDatos) return null;
               const total = Number(job.price)||0, gan = total-c.total, margen = total>0 ? gan/total*100 : 0, bajo = margen < (Number(operacion.margenMin)||30);
               return (
-                <div style={{ background:bajo?C.redBg:C.bg3, border:`1px solid ${bajo?"#5C1F14":C.bg5}`, borderRadius:C.rSm, padding:"10px 14px", marginBottom:12, fontSize:12, color:C.t2 }}>
+                <div style={{ background:bajo?C.redBg:C.bg3, border:`1px solid ${bajo?"#5C1F14":C.bg5}`, borderRadius:C.rSm, padding:"10px 14px", marginBottom:12, fontSize:"var(--fs-aux)", color:C.t2 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", gap:8, flexWrap:"wrap" }}>
                     <span>Costo {fmtMoney(c.total)} <span style={{ color:C.t3 }}>= filamento {c.sinPeso?"—":fmtMoney(c.mat)} · luz {fmtMoney(c.luz)} · desgaste {fmtMoney(c.desgaste)}</span></span>
                     <span style={{ fontWeight:900, color:gan<0?"#FF8A6B":bajo?C.yellow:C.green }}>Ganás {fmtMoney(gan)} · {margen.toFixed(0)}%</span>
                   </div>
                   {c.real && <div style={{ color:C.t3, marginTop:3 }}>Con lo que gastó de verdad según la impresora:{Number(job.gramosReales)>0?` ${Math.round(job.gramosReales)} g`:""}{Number(job.minReales)>0?` · ${fmtTime(Number(job.minReales))}`:""}{Number(job.tandas)>0?` (en ${Number(job.tandas)+(job.status==="paused"?0:1)} tandas)`:""}</div>}
-                  {c.sinMat && <div style={{ color:C.yellow, marginTop:3 }}>Falta el costo del {job.material||"material"} en Stats › Utilidad: el filamento no se está contando</div>}
+                  {c.sinMat && <div style={{ color:C.yellow, marginTop:3 }}>Falta el costo del {job.material||"material"} en Estadísticas › Utilidad: el filamento no se está contando</div>}
                   {c.sinPeso && (
                     <div style={{ marginTop:6 }}>
                       <div style={{ color:C.yellow, fontWeight:800 }}>Falta el peso: el filamento no se está contando</div>
                       <div style={{ display:"flex", gap:6, alignItems:"center", marginTop:6 }}>
-                        <input type="number" inputMode="numeric" placeholder={unidades(job)>1?"gramos por unidad":"gramos"} aria-label="Peso en gramos" onKeyDown={e=>{ if(e.key==="Enter"){ const v=Number(e.currentTarget.value); if(v>0) updateDoc(doc(db,"jobs",job.id),{weight:v}); } }} style={{ ...inputSt, flex:1, padding:"8px 10px", fontSize:14 }} />
-                        <button onClick={e=>{ const v=Number(e.currentTarget.previousSibling.value); if(v>0){ updateDoc(doc(db,"jobs",job.id),{weight:v}); toast_("Peso guardado"); } }} style={{ minHeight:40, padding:"0 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer" }}>Guardar</button>
+                        <input type="number" inputMode="numeric" placeholder={unidades(job)>1?"gramos por unidad":"gramos"} aria-label="Peso en gramos" onKeyDown={e=>{ if(e.key==="Enter"){ const v=Number(e.currentTarget.value); if(v>0) updateDoc(doc(db,"jobs",job.id),{weight:v}); } }} style={{ ...inputSt, flex:1, padding:"8px 10px", fontSize:"var(--fs-base)" }} />
+                        <button onClick={e=>{ const v=Number(e.currentTarget.previousSibling.value); if(v>0){ updateDoc(doc(db,"jobs",job.id),{weight:v}); toast_("Peso guardado"); } }} style={{ minHeight:40, padding:"0 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer" }}>Guardar</button>
                       </div>
                     </div>
                   )}
@@ -1868,19 +1868,19 @@ export default function App() {
               const total=Number(job.price)||0,dep=Number(job.deposit)||0,pend=porCobrarDe(job);
               return (
                 <div style={{ marginBottom:8, display:"flex", flexWrap:"wrap", alignItems:"baseline", columnGap:8 }}>
-                  <span style={{ fontSize:14,color:C.green,fontWeight:800 }}>{fmtMoney(total)}{qty>1?` (×${qty})`:""}</span>
-                  {job.status==="shipped"&&job.debe?<span style={{ fontSize:12,color:C.yellow,fontWeight:800,marginLeft:8 }}>Debe: {fmtMoney(pend)}</span>
-                    :job.status==="shipped"?<span style={{ fontSize:12,color:C.green,fontWeight:700,marginLeft:8 }}>Cobrado</span>
-                    :pend>0?<span style={{ fontSize:12,color:C.yellow,fontWeight:700,marginLeft:8 }}>Cobrar: {fmtMoney(pend)}</span>
-                    :total>0&&!dep?<span style={{ fontSize:12,color:C.yellow,fontWeight:700,marginLeft:8 }}>Cobrar: {fmtMoney(total)}</span>:null}
+                  <span style={{ fontSize:"var(--fs-base)",color:C.t1,fontWeight:800 }}>{fmtMoney(total)}{qty>1?` (×${qty})`:""}</span>
+                  {job.status==="shipped"&&job.debe?<span style={{ fontSize:"var(--fs-base)",color:C.orange,fontWeight:900,marginLeft:8 }}>Debe {fmtMoney(pend)}</span>
+                    :job.status==="shipped"?<span style={{ fontSize:"var(--fs-sec)",color:C.t3,fontWeight:700,marginLeft:8 }}>Cobrado</span>
+                    :pend>0?<span style={{ fontSize:"var(--fs-base)",color:C.orange,fontWeight:900,marginLeft:8 }}>Por cobrar {fmtMoney(pend)}</span>
+                    :total>0&&!dep?<span style={{ fontSize:"var(--fs-base)",color:C.orange,fontWeight:900,marginLeft:8 }}>Por cobrar {fmtMoney(total)}</span>:null}
                 </div>
               );
             })()}
 
             {/* Pedido web */}
-            {!resumida && job.webPedido && <button onClick={()=>setView("web")} style={{ fontSize:12, fontWeight:800, color:C.orange, background:C.orangeBg, border:`1px solid ${C.orange}44`, borderRadius:C.rPill, padding:"3px 10px", marginBottom:10, cursor:"pointer" }}>Pedido web #{String(job.webPedido).padStart(5,"0")}</button>}
+            {!resumida && job.webPedido && <button onClick={()=>setView("web")} style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.orange, background:C.orangeBg, border:`1px solid ${C.orange}44`, borderRadius:C.rPill, padding:"3px 10px", marginBottom:10, cursor:"pointer" }}>Pedido web #{String(job.webPedido).padStart(5,"0")}</button>}
             {/* Notes */}
-            {!resumida && job.notes && <div style={{ fontSize:12, color:C.t2, background:C.bg3, borderRadius:C.rSm, padding:"8px 12px", marginBottom:12, borderLeft:`3px solid ${C.orange}`, whiteSpace:"pre-wrap" }}>{job.notes}</div>}
+            {!resumida && job.notes && <div style={{ fontSize:"var(--fs-aux)", color:C.t2, background:C.bg3, borderRadius:C.rSm, padding:"8px 12px", marginBottom:12, borderLeft:`3px solid ${C.orange}`, whiteSpace:"pre-wrap" }}>{job.notes}</div>}
 
             {/* Delivery date */}
             {job.deliveryAt&&job.status!=="shipped"&&(!resumida||esAtrasado(job)||esParaHoy(job))&&(()=>{
@@ -1900,8 +1900,8 @@ export default function App() {
               return (
                 <div style={{ background:bgColor, border:`1px solid ${bdColor}`, borderRadius:C.rSm, padding:"10px 14px", marginBottom:10, display:"flex", alignItems:"center", gap:10 }}>
                   <div>
-                    <div style={{ fontSize:12, fontWeight:800, color:dotColor }}>{title}</div>
-                    <div style={{ fontSize:12, color:C.t2, marginTop:1 }}>{fmtDel} · <span style={{ color:dotColor, fontWeight:700 }}>{timeLeft}</span></div>
+                    <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:dotColor }}>{title}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t2, marginTop:1 }}>{fmtDel} · <span style={{ color:dotColor, fontWeight:700 }}>{timeLeft}</span></div>
                   </div>
                 </div>
               );
@@ -1915,10 +1915,10 @@ export default function App() {
                   return (
                     <div key={step.key} role="listitem" aria-current={isActive?"step":undefined} title={step.label} style={{ display:"flex", alignItems:"center", flex: i<arr.length-1 ? 1 : "0 0 auto", minWidth:0 }}>
                       <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:3, flexShrink:0, position:"relative" }}>
-                        <div style={{ width:28, height:28, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, background:isActive?st.dot:isDone?C.bg4:C.bg3, border:`2px solid ${isActive?st.dot:isDone?C.bg5:C.bg4}`, boxShadow:isActive?`0 0 10px ${st.dot}44`:undefined, opacity:isDone?.4:1 }}>
+                        <div style={{ width:28, height:28, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-sec)", background:isActive?st.dot:isDone?C.bg4:C.bg3, border:`2px solid ${isActive?st.dot:isDone?C.bg5:C.bg4}`, boxShadow:isActive?`0 0 10px ${st.dot}44`:undefined, opacity:isDone?.4:1 }}>
                           {isDone?<Icono e="✓" size={14} />:<Icono e={step.icon} size={14} />}
                         </div>
-                        <div style={ isActive ? { fontSize:12, color:C.t1, fontWeight:800, textAlign:"center", lineHeight:1.2, whiteSpace:"nowrap" } : { position:"absolute", width:1, height:1, overflow:"hidden", clip:"rect(0 0 0 0)" } }>{step.label}</div>
+                        <div style={ isActive ? { fontSize:"var(--fs-aux)", color:C.t1, fontWeight:800, textAlign:"center", lineHeight:1.2, whiteSpace:"nowrap" } : { position:"absolute", width:1, height:1, overflow:"hidden", clip:"rect(0 0 0 0)" } }>{step.label}</div>
                       </div>
                       {i<arr.length-1 && <div style={{ flex:1, minWidth:8, height:2, background:i<flowStep?C.t4:C.bg4, margin:"14px 4px 0", borderRadius:2 }} />}
                     </div>
@@ -1930,36 +1930,36 @@ export default function App() {
             {/* PRIMARY ACTION (resumida: con Pausar al lado) */}
             {action && (
               <div style={{ display:"flex", gap:8 }}>
-              <button onClick={action.fn} style={{ flex:1, width:"100%", padding:"14px 0", background:action.bg, color:action.color||"#191513", border:"none", borderRadius:C.rSm, fontSize:16, fontWeight:800, cursor:"pointer", marginBottom:8, letterSpacing:.2, boxShadow:action.shadow }}>
+              <button onClick={action.fn} style={{ flex:1, width:"100%", padding:"14px 0", background:action.bg, color:action.color||"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-bt)", fontWeight:800, cursor:"pointer", marginBottom:8, letterSpacing:.2, boxShadow:action.shadow }}>
                 {action.label}
               </button>
               {resumida && isPrinting && <button onClick={()=>pauseJ(job.id)} aria-label="Pausar impresión" title="Pausar" style={{ width:52, marginBottom:8, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer" }}><Pause size={20} aria-hidden="true" /></button>}
               </div>
             )}
             {!resumida && isPrinting && (
-              <button onClick={()=>pauseJ(job.id)} style={{ width:"100%", padding:"10px 0", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:700, cursor:"pointer", marginBottom:8 }}>
+              <button onClick={()=>pauseJ(job.id)} style={{ width:"100%", padding:"10px 0", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer", marginBottom:8 }}>
                 Pausar impresión
               </button>
             )}
 
             {/* SECONDARY ACTIONS */}
             {!compact && (
-              <button onClick={()=>alternarTarjeta(job.id)} aria-expanded={!resumida} style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"center", gap:6, padding:"8px 0", marginBottom:resumida?0:8, background:"transparent", border:"none", color:C.t3, fontSize:13, fontWeight:700, cursor:"pointer" }}>
+              <button onClick={()=>alternarTarjeta(job.id)} aria-expanded={!resumida} style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"center", gap:6, padding:"8px 0", marginBottom:resumida?0:8, background:"transparent", border:"none", color:C.t3, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer" }}>
                 {resumida?"Ver detalle":"Ocultar detalle"}<ChevronDown size={16} aria-hidden="true" style={{ transform:resumida?"none":"rotate(180deg)", transition:"transform .2s" }} />
               </button>
             )}
             {!resumida && <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
               {wa && (
-                <button onClick={()=>window.open(wa,"_blank","noopener,noreferrer")} style={{ flex:1, padding:"10px 4px", background:C.waBg, color:C.wa, border:`1px solid #6B3A12`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>
+                <button onClick={()=>window.open(wa,"_blank","noopener,noreferrer")} style={{ flex:1, padding:"10px 4px", background:C.waBg, color:C.wa, border:`1px solid #6B3A12`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>
                   WhatsApp
                 </button>
               )}
-              {job.status !== "shipped" && <button onClick={()=>enviarSeguimiento(job)} title="Mandarle al cliente el link para ver el avance en la página web" style={{ flex:1, padding:"10px 4px", background:C.orangeBg, color:C.orange, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Seguimiento</button>}
-              {!isDesign && ["printing","paused","done"].includes(job.status) && <button onClick={()=>abrirFalla(job)} style={{ flex:1, padding:"10px 4px", background:C.redBg, color:"#FF8A6B", border:`1px solid #5C1F14`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Falló</button>}
-              {["done","shipping","shipped"].includes(job.status) && Number(job.price)>0 && <button onClick={()=>notaEntrega(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>Nota</button>}
-              <button onClick={()=>duplicateJ(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:700, cursor:"pointer" }}>Duplicar</button>
-              {!compact && <button onClick={()=>openEJ(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:700, cursor:"pointer" }}>Editar</button>}
-              {!compact && <button onClick={()=>setConfirmDel(job.id)} style={{ width:38, padding:"10px 0", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:14, cursor:"pointer" }}><Icono e="🗑" /></button>}
+              {job.status !== "shipped" && <button onClick={()=>enviarSeguimiento(job)} title="Mandarle al cliente el link para ver el avance en la página web" style={{ flex:1, padding:"10px 4px", background:C.orangeBg, color:C.orange, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>Seguimiento</button>}
+              {!isDesign && ["printing","paused","done"].includes(job.status) && <button onClick={()=>abrirFalla(job)} style={{ flex:1, padding:"10px 4px", background:C.redBg, color:"#FF8A6B", border:`1px solid #5C1F14`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>Falló</button>}
+              {["done","shipping","shipped"].includes(job.status) && Number(job.price)>0 && <button onClick={()=>notaEntrega(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>Nota</button>}
+              <button onClick={()=>duplicateJ(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer" }}>Duplicar</button>
+              {!compact && <button onClick={()=>openEJ(job)} style={{ flex:1, padding:"10px 4px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer" }}>Editar</button>}
+              {!compact && <button onClick={()=>setConfirmDel(job.id)} style={{ width:38, padding:"10px 0", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:"var(--fs-base)", cursor:"pointer" }}><Icono e="🗑" /></button>}
             </div>}
           </div>
         </div>
@@ -1991,8 +1991,8 @@ export default function App() {
             {p.img ? <img src={p.img} alt="" style={{ width:40, height:40, objectFit:"contain" }} onError={e=>{e.target.style.display="none"}} /> : <span style={{ color:C.t3 }}><Icono e={p.type==="FDM"?"🖨":"🧪"} size={22} /></span>}
           </div>
           <div style={{ flex:1, minWidth:0 }}>
-            <div title={p.name} style={{ fontSize:15, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
-            <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, color:C.t3, minWidth:0 }}>
+            <div title={p.name} style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
+            <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-aux)", color:C.t3, minWidth:0 }}>
               <span aria-hidden="true" style={{ width:8, height:8, borderRadius:"50%", background:colorEst, flexShrink:0 }} />
               <span style={{ color:colorEst, fontWeight:800, flexShrink:0 }}>{estadoTxt}</span>
               <span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>· {material || p.type}</span>
@@ -2000,28 +2000,28 @@ export default function App() {
           </div>
           {showActions && (
             <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-            <button onClick={()=>openEP(p)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", fontSize:13, color:C.t2 }}><Icono e="✏️" /></button>
-            <button onClick={()=>deleteP(p.id)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid #4A1A10`, background:C.redBg, cursor:"pointer", fontSize:13, color:C.red }}><Icono e="🗑" /></button>
+            <button onClick={()=>openEP(p)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", fontSize:"var(--fs-sec)", color:C.t2 }}><Icono e="✏️" /></button>
+            <button onClick={()=>deleteP(p.id)} style={{ padding:"8px 12px", borderRadius:C.rSm, border:`1px solid #4A1A10`, background:C.redBg, cursor:"pointer", fontSize:"var(--fs-sec)", color:C.red }}><Icono e="🗑" /></button>
           </div>
         )}
         </div>
         {archivo && (
-          <div title={archivo} style={{ fontSize:13, color: active ? C.t1 : C.orange, fontWeight:700, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+          <div title={archivo} style={{ fontSize:"var(--fs-sec)", color: active ? C.t1 : C.orange, fontWeight:700, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
             {sinPedido ? "Sin pedido vinculado · " : ""}{archivo}
           </div>
         )}
         {pct != null && (
           <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:6 }}>
-            <span style={{ fontSize:20, fontWeight:900, color:C.t1, minWidth:52 }}>{pct}%</span>
+            <span style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, minWidth:52 }}>{pct}%</span>
             <div style={{ flex:1, height:6, background:C.bg4, borderRadius:4 }}><div style={{ height:"100%", width:`${pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>
           </div>
         )}
-        {falta && <div style={{ fontSize:12, color:C.t3, marginTop:4 }}>Quedan {falta}{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>}
-        {!archivo && <div style={{ fontSize:12, color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
+        {falta && <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>Quedan {falta}{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>}
+        {!archivo && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
         {((viva?.camara && (camTema || DEMO)) || sinPedido) && (
           <div style={{ display:"flex", gap:8, marginTop:10, flexWrap:"wrap" }}>
-            {viva?.camara && (camTema || DEMO) && <button onClick={()=>abrirCamara(viva.id)} aria-label={`Ver la cámara de ${p.name}`} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", justifyContent:"center", gap:6, fontSize:13, fontWeight:800 }}><Video size={16} aria-hidden="true" />Ver cámara</button>}
-            {sinPedido && <button onClick={()=>setAsignarM({ m:viva, pid:p.id })} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:"none", background:C.orange, color:"#191513", cursor:"pointer", fontSize:13, fontWeight:900 }}>Vincular pedido</button>}
+            {viva?.camara && (camTema || DEMO) && <button onClick={()=>abrirCamara(viva.id)} aria-label={`Ver la cámara de ${p.name}`} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", justifyContent:"center", gap:6, fontSize:"var(--fs-sec)", fontWeight:800 }}><Video size={16} aria-hidden="true" />Ver cámara</button>}
+            {sinPedido && <button onClick={()=>setAsignarM({ m:viva, pid:p.id })} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:"none", background:C.orange, color:"#191513", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:900 }}>Vincular pedido</button>}
           </div>
         )}
       </div>
@@ -2031,14 +2031,14 @@ export default function App() {
   const Empty = ({ icon, title, sub }) => (
     <div style={{ textAlign:"center", padding:"56px 20px" }}>
       <div style={{ marginBottom:16, color:C.t4 }}><Icono e={icon} size={48} strokeWidth={1.5} /></div>
-      <div style={{ fontSize:18, fontWeight:800, color:C.t1, marginBottom:8 }}>{title}</div>
-      {sub && <div style={{ fontSize:13, color:C.t3, lineHeight:1.7 }}>{sub}</div>}
+      <div style={{ fontSize:"var(--fs-card)", fontWeight:800, color:C.t1, marginBottom:8 }}>{title}</div>
+      {sub && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, lineHeight:1.7 }}>{sub}</div>}
     </div>
   );
 
   // ─── SECTION HEADER ───────────────────────────────────────────────────────
   const SectionLabel = ({ children, color=C.t3, dot }) => (
-    <div style={{ fontSize:12, fontWeight:800, color, textTransform:"uppercase", letterSpacing:.9, margin:"20px 0 10px", display:"flex", alignItems:"center", gap:6 }}>
+    <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color, textTransform:"uppercase", letterSpacing:.9, margin:"20px 0 10px", display:"flex", alignItems:"center", gap:6 }}>
       {dot && <div style={{ width:7, height:7, borderRadius:"50%", background:dot, boxShadow:`0 0 6px ${dot}` }} />}
       {children}
     </div>
@@ -2049,15 +2049,16 @@ export default function App() {
   const [verFiltros, setVerFiltros] = useState(false);
   const [planHoras, setPlanHoras] = useState(24);     // planificador: cuántas horas se ven (12, 24 o 72)
   const [planSel, setPlanSel] = useState(null);       // bloque elegido en el planificador
+  const [planModo, setPlanModo] = useState(null);     // "agenda" o "linea"; sin elegir: agenda en el celu, línea en la compu
   const [shipFilter, setShipFilter] = useState("pending");
   const [shipSearch, setShipSearch] = useState("");
   const [clientSearch, setClientSearch] = useState("");
   const [statsTab, setStatsTab] = useState('stats');
-  // Impresiones registradas por el puente (solo se leen con Stats › Máquinas abierta: últimos 31 días)
+  // Impresiones registradas por el puente (solo se leen con Estadísticas › Máquinas abierta: últimos 31 días)
   const [impresiones, setImpresiones] = useState(null);
   const [usoDias, setUsoDias] = useState(7);
   const [zonaVista, setZonaVista] = useState("sc");   // "sc" = Santa Cruz, "bo" = Bolivia
-  // Mapa (Leaflet, se carga solo al abrir Stats › Zonas). Mapa de OpenStreetMap oscurecido con un filtro (estilos.css).
+  // Mapa (Leaflet, se carga solo al abrir Estadísticas › Zonas). Mapa de OpenStreetMap oscurecido con un filtro (estilos.css).
   useEffect(() => {
     if (view !== "stats" || statsTab !== "zonas") return;
     let cancelado = false, mapa = null;
@@ -2096,31 +2097,39 @@ export default function App() {
     ].filter(Boolean);
     // Inicio, en este orden: lo urgente (web, atrasados, hoy) → producción → impresoras → próximas entregas → plata → seguimiento.
     // En la compu las impresoras y la cola van en la columna derecha.
-    const proximas = jobs.filter(j => j.deliveryAt && j.status !== "shipped" && !esAtrasado(j) && !esParaHoy(j) && j.deliveryAt - Date.now() < 4 * DIA)
-      .sort((a,b) => a.deliveryAt - b.deliveryAt);
-    const seccionProximas = proximas.length > 0 && (<>
-      {SectionLabel({color:C.t3, children:<>Próximas entregas</>})}
-      <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:16 }}>
-        {proximas.slice(0,5).map(j => { const d = new Date(j.deliveryAt); return (
-          <button key={j.id} onClick={()=>{ abrirCola("all"); setQueueSort("delivery"); }} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 12px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, cursor:"pointer", color:"inherit", textAlign:"left", minWidth:0 }}>
-            <div style={{ width:46, flexShrink:0, textAlign:"center", lineHeight:1.1 }}>
-              <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"capitalize" }}>{d.toLocaleDateString("es-ES",{ weekday:"short" }).replace(".","")}</div>
-              <div style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{d.getDate()}</div>
-            </div>
-            <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:14, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
-              <div style={{ fontSize:12, color:C.t3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.clientName||"Sin cliente"} · {STATUS[j.status]?.label || j.status}</div>
-            </div>
-            <span style={{ fontSize:12, color:C.t3, flexShrink:0 }}>{d.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" })}</span>
-          </button>
-        ); })}
-        {proximas.length > 5 && <div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"4px 0" }}>y {proximas.length-5} más esta semana</div>}
-      </div>
+    // Entregas en tres grupos: vencidas (la fecha ya pasó y no se entregó), hoy y los próximos 4 días
+    const conFecha = jobs.filter(j => j.deliveryAt && j.status !== "shipped").sort((a,b) => a.deliveryAt - b.deliveryAt);
+    const grupoEntregas = [
+      { k:"venc", titulo:"Entregas vencidas", color:C.red, lista: conFecha.filter(j => j.deliveryAt < Date.now()) },
+      { k:"hoy",  titulo:"Entregas de hoy",   color:C.orange, lista: conFecha.filter(esParaHoy) },
+      { k:"prox", titulo:"Próximas entregas", color:C.t3, lista: conFecha.filter(j => j.deliveryAt > finDelDia() && j.deliveryAt - Date.now() < 4 * DIA) },
+    ].filter(g => g.lista.length);
+    const filaEntrega = (j, g) => { const d = new Date(j.deliveryAt); return (
+      <button key={j.id} onClick={()=>goToJob(j.id)} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 12px", background:C.bg2, border:`1px solid ${g.k==="venc"?"#5C1F14":C.bg4}`, borderLeft:`4px solid ${g.color}`, borderRadius:C.rSm, cursor:"pointer", color:"inherit", textAlign:"left", minWidth:0 }}>
+        <div style={{ width:50, flexShrink:0, textAlign:"center", lineHeight:1.15 }}>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, fontWeight:800, textTransform:"capitalize" }}>{d.toLocaleDateString("es-ES",{ weekday:"short" }).replace(".","")}</div>
+          <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>{d.getDate()}</div>
+        </div>
+        <div style={{ flex:1, minWidth:0 }}>
+          <div className="w3d-tit-tarjeta" style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:C.t1, lineHeight:1.3 }}>{j.fileName}</div>
+          <div style={{ fontSize:"var(--fs-base)", color:C.t3, marginTop:2 }}>{j.clientName||"Sin cliente"} · {STATUS[j.status]?.label || j.status}</div>
+        </div>
+        <span style={{ fontSize:"var(--fs-base)", color: g.k==="venc" ? "#FF8A6B" : C.t2, fontWeight:700, flexShrink:0 }}>{g.k==="venc" ? haceDias(j.deliveryAt) : d.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" })}</span>
+      </button>
+    ); };
+    const seccionProximas = grupoEntregas.length > 0 && (<>
+      {grupoEntregas.map(g => (<Fragment key={g.k}>
+        {SectionLabel({color:g.color, dot:g.k!=="prox"?g.color:undefined, children:<>{g.titulo} ({g.lista.length})</>})}
+        <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:12 }}>
+          {g.lista.slice(0,5).map(j => filaEntrega(j, g))}
+          {g.lista.length > 5 && <button onClick={()=>abrirCola(g.k==="venc"?"atrasados":g.k==="hoy"?"hoy":"all")} style={{ fontSize:"var(--fs-base)", color:C.t2, background:"transparent", border:"none", padding:"6px 0", cursor:"pointer", fontWeight:700 }}>Ver {g.lista.length-5} más ›</button>}
+        </div>
+      </Fragment>))}
     </>);
     const seccionImpresoras = (<>
         {SectionLabel({color:C.t3, children:<>Impresoras</>})}
         {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p})}</Fragment>)}
-        <button onClick={()=>setView("plan")} style={{ width:"100%", minHeight:40, background:"transparent", border:`1px dashed ${C.bg5}`, borderRadius:C.rSm, color:C.t2, fontSize:13, fontWeight:800, cursor:"pointer", marginBottom:6 }}>Ver planificador de las máquinas ›</button>
+        <button onClick={()=>setView("plan")} style={{ width:"100%", minHeight:40, background:"transparent", border:`1px dashed ${C.bg5}`, borderRadius:C.rSm, color:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", marginBottom:6 }}>Ver planificador de las máquinas ›</button>
     </>);
     const seccionCola = (<>
         {pending.length>0 && (<>
@@ -2129,13 +2138,13 @@ export default function App() {
             <div key={j.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", background:C.bg2, borderRadius:C.rSm, marginBottom:6, border:`1px solid ${C.bg4}`, cursor:"pointer" }} onClick={()=>setView("queue")}>
               <div style={{ width:7, height:7, borderRadius:"50%", background:C.yellow, flexShrink:0 }} />
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
-                <div style={{ fontSize:12, color:C.t3 }}>{j.clientName||"Sin cliente"}{j.deliveryAt?` · ${new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"})}`:""}</div>
+                <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{j.clientName||"Sin cliente"}{j.deliveryAt?` · ${new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"})}`:""}</div>
               </div>
-              {j.price&&<span style={{ fontSize:12, color:C.green, fontWeight:800, flexShrink:0 }}>Bs.{Number(j.price).toFixed(0)}</span>}
+              {j.price&&<span style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800, flexShrink:0 }}>Bs.{Number(j.price).toFixed(0)}</span>}
             </div>
           ))}
-          {pending.length>8&&<div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"6px 0", cursor:"pointer" }} onClick={()=>setView("queue")}>+{pending.length-8} más →</div>}
+          {pending.length>8&&<div style={{ fontSize:"var(--fs-aux)", color:C.t4, textAlign:"center", padding:"6px 0", cursor:"pointer" }} onClick={()=>setView("queue")}>+{pending.length-8} más →</div>}
         </>)}
     </>);
     const statsLeft = (
@@ -2143,12 +2152,12 @@ export default function App() {
         {borradores.map(d=>(
           <div key={d.k} style={{ display:"flex", alignItems:"center", gap:10, background:C.orangeBg, border:`1px solid ${C.orange}66`, borderRadius:C.r, padding:"12px 12px 12px 16px", marginBottom:12 }}>
             <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:12, color:C.orange, fontWeight:900, textTransform:"uppercase", letterSpacing:.7 }}>Borrador sin terminar</div>
-              <div style={{ fontSize:16, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{d.titulo}{d.sub?` · ${d.sub}`:""}</div>
-              <div style={{ fontSize:12, color:C.t3 }}>Guardado a las {new Date(d.at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-d.at>DIA?` · ${haceDias(d.at)}`:""}</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:900, textTransform:"uppercase", letterSpacing:.7 }}>Borrador sin terminar</div>
+              <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{d.titulo}{d.sub?` · ${d.sub}`:""}</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Guardado a las {new Date(d.at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-d.at>DIA?` · ${haceDias(d.at)}`:""}</div>
             </div>
-            <button onClick={d.borrar} style={{ minHeight:44, padding:"0 12px", background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}>Descartar</button>
-            <button onClick={d.seguir} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer", flexShrink:0 }}>Seguir</button>
+            <button onClick={d.borrar} style={{ minHeight:44, padding:"0 12px", background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>Descartar</button>
+            <button onClick={d.seguir} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Seguir</button>
           </div>
         ))}
         {/* Primero lo urgente: web por atender, atrasados y lo que se entrega hoy */}
@@ -2163,8 +2172,8 @@ export default function App() {
             ].map(({ key, Icon, n, label, color, bg, borde, ir }) => (
               <button key={key} onClick={ir} style={{ background:bg, border:`1px solid ${borde}`, borderRadius:C.r, padding:"12px 8px", textAlign:"center", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
                 <Icon size={20} color={color} aria-hidden="true" style={{ marginBottom:4 }} />
-                <div style={{ fontSize:24, fontWeight:900, color:C.t1, lineHeight:1.1 }}>{n}</div>
-                <div style={{ fontSize:12, color, fontWeight:700, marginTop:3, lineHeight:1.2 }}>{label}</div>
+                <div style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.t1, lineHeight:1.1 }}>{n}</div>
+                <div style={{ fontSize:"var(--fs-aux)", color, fontWeight:700, marginTop:3, lineHeight:1.2 }}>{label}</div>
               </button>
             ));
           })()}
@@ -2178,9 +2187,9 @@ export default function App() {
             { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
           ]; })().map(({ status, Icon, label, count, sub, color }) => (
             <button key={status} onClick={()=>abrirCola(status)} style={{ textAlign:"left", background:STATUS[status].bg, border:`1px solid ${STATUS[status].border}`, borderRadius:C.r, padding:"16px", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
-              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7 }} aria-hidden="true" /></div>
+              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7 }} aria-hidden="true" /></div>
               <div style={{ fontSize:36, fontWeight:900, color:C.t1, lineHeight:1 }}>{count}</div>
-              {sub && <div style={{ fontSize:13, color, marginTop:8, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{sub}</div>}
+              {sub && <div className="w3d-tit-tarjeta" style={{ fontSize:"var(--fs-sec)", color, marginTop:8, lineHeight:1.35 }}>{sub}</div>}
             </button>
           ))}
         </div>
@@ -2197,19 +2206,19 @@ export default function App() {
           <div style={{ filter:showRevenue?"none":"blur(10px)", userSelect:showRevenue?"auto":"none", transition:"filter .25s", pointerEvents:showRevenue?"auto":"none" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
               <div>
-                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}><Wallet size={16} aria-hidden="true" />Cobrado este mes</div>
+                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}><Wallet size={16} aria-hidden="true" />Cobrado este mes</div>
                 <div style={{ fontSize:32, fontWeight:900, color:C.t1, letterSpacing:-1 }}>{fmtMoney(cobradoMes)}</div>
-                <div style={{ fontSize:12, color:C.t3, marginTop:2 }}>adelantos + saldos cobrados al entregar</div>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>adelantos + saldos cobrados al entregar</div>
               </div>
               <div style={{ textAlign:"right", paddingRight:40 }}>
-                <div style={{ fontSize:12, color:C.t3, marginBottom:4 }}>Cobrado hoy</div>
-                <div style={{ fontSize:18, fontWeight:900, color:C.green }}>{fmtMoney(cobradoHoy)}</div>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:4 }}>Cobrado hoy</div>
+                <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.green }}>{fmtMoney(cobradoHoy)}</div>
               </div>
             </div>
             <div style={{ height:1, background:C.bg4, margin:"14px 0" }} />
             <div style={{ display:"flex", gap:20 }}>
               {[["Pedidos este mes",jobs.filter(j=>(j.createdAt||0)>=startOfMonth()).length],["Entregados este mes",jobs.filter(j=>j.status==="shipped"&&(j.shippedAt||0)>=startOfMonth()).length],["Por cobrar",fmtMoney(jobs.reduce((t,j)=>t+porCobrarDe(j),0))]].map(([l,v])=>(
-                <div key={l}><div style={{ fontSize:12, color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:14, fontWeight:900, color:C.t1 }}>{v}</div></div>
+                <div key={l}><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{v}</div></div>
               ))}
             </div>
           </div>
@@ -2220,26 +2229,26 @@ export default function App() {
             {[...listosSinRecoger.map(j=>({j, tipo:"recoger"})), ...deudores.map(j=>({j, tipo:"deuda"}))].slice(0, lim("seguimiento")).map(({j, tipo})=>(
               <div key={tipo+j.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 10px 10px 14px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:14, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
-                  <div style={{ fontSize:12, color:C.t3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                    {j.clientName ? <button onClick={()=>abrirCliente(j)} style={{ background:"none", border:"none", padding:0, minHeight:0, minWidth:0, color:C.t2, fontSize:12, fontWeight:700, cursor:"pointer", textDecoration:"underline", textDecorationColor:C.bg5, textUnderlineOffset:3 }}>{j.clientName}</button> : "Sin cliente"}
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+                    {j.clientName ? <button onClick={()=>abrirCliente(j)} style={{ background:"none", border:"none", padding:0, minHeight:0, minWidth:0, color:C.t2, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer", textDecoration:"underline", textDecorationColor:C.bg5, textUnderlineOffset:3 }}>{j.clientName}</button> : "Sin cliente"}
                     {tipo==="recoger"
                       ? <span style={{ color:C.yellow }}> · listo {haceDias(j.endedAt)}{j.recordadoAt?` · recordado ${haceDias(j.recordadoAt)}`:""}</span>
                       : <span style={{ color:C.yellow }}> · debe {fmtMoney(saldoDe(j))} · entregado {haceDias(j.shippedAt)}</span>}
                   </div>
                 </div>
                 {tipo==="recoger"
-                  ? (j.clientPhone && <button onClick={()=>recordarRecojo(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>)
-                  : <button onClick={()=>cobrarDeuda(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}><Banknote size={16} aria-hidden="true" />Cobrar</button>}
+                  ? (j.clientPhone && <button onClick={()=>recordarRecojo(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>)
+                  : <button onClick={()=>cobrarDeuda(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", flexShrink:0 }}><Banknote size={16} aria-hidden="true" />Cobrar</button>}
               </div>
             ))}
             {mantPendiente.map(({p,t})=>(
               <div key={p.id+t.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 10px 10px 14px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{t.nombre}</div>
-                  <div style={{ fontSize:12, color:C.yellow }}>{p.name} · mantenimiento cada {t.cada} h</div>
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{t.nombre}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.yellow }}>{p.name} · mantenimiento cada {t.cada} h</div>
                 </div>
-                <button onClick={()=>mantHecho(p,t.id)} style={{ minHeight:40, padding:"0 12px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}>Hecho</button>
+                <button onClick={()=>mantHecho(p,t.id)} style={{ minHeight:40, padding:"0 12px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Hecho</button>
               </div>
             ))}
             {VerMas("seguimiento", listosSinRecoger.length+deudores.length)}
@@ -2256,9 +2265,9 @@ export default function App() {
         {jobs.length===0 && (
           <div style={{ textAlign:"center", padding:"50px 20px" }}>
             <div style={{ fontSize:60, marginBottom:16 }}><Icono e="🖨" size={48} /></div>
-            <div style={{ fontSize:18, fontWeight:900, color:C.t1, marginBottom:8 }}>Todo listo para empezar</div>
-            <div style={{ fontSize:13, color:C.t3, lineHeight:1.7, marginBottom:24 }}>Agrega tu primer trabajo tocando el botón <strong style={{ color:C.t1 }}>+ Nuevo</strong> arriba</div>
-            <button onClick={()=>abrirNuevoTrabajo()} style={{ padding:"14px 32px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginBottom:8 }}>Todo listo para empezar</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, lineHeight:1.7, marginBottom:24 }}>Agrega tu primer trabajo tocando el botón <strong style={{ color:C.t1 }}>+ Nuevo</strong> arriba</div>
+            <button onClick={()=>abrirNuevoTrabajo()} style={{ padding:"14px 32px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:800, cursor:"pointer", boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               + Agregar primer trabajo
             </button>
           </div>
@@ -2374,8 +2383,8 @@ export default function App() {
         {/* ── 1. ETAPAS: en qué parte del proceso está cada trabajo ── */}
         <div role="tablist" aria-label="Etapa" style={{ display:"flex", gap:4, background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:4, marginBottom:12, overflowX:"auto" }}>
           {ETAPAS.map(e=>{ const on = etapaActiva===e.key; return (
-            <button key={e.key} role="tab" aria-selected={on} onClick={()=>{ setFStatus(e.key); setSortMode(false); }} style={{ flex:"1 0 auto", display:"flex", alignItems:"center", justifyContent:"center", gap:6, minHeight:44, padding:isMobile?"0 10px":"0 12px", borderRadius:C.rMd, border:"none", cursor:"pointer", whiteSpace:"nowrap", fontSize:isMobile?13:14, fontWeight:on?900:700, background:on?C.orange:"transparent", color:on?"#191513":C.t2 }}>
-              {e.label}{e.count>0 && <span style={{ fontSize:12, fontWeight:900, minWidth:22, padding:"1px 6px", borderRadius:C.rPill, background:on?"rgba(25,21,19,.18)":C.bg4, color:on?"#191513":C.t2 }}>{e.count}</span>}
+            <button key={e.key} role="tab" aria-selected={on} onClick={()=>{ setFStatus(e.key); setSortMode(false); }} style={{ flex:"1 0 auto", display:"flex", alignItems:"center", justifyContent:"center", gap:6, minHeight:44, padding:isMobile?"0 10px":"0 12px", borderRadius:C.rMd, border:"none", cursor:"pointer", whiteSpace:"nowrap", fontSize:isMobile?15:16, fontWeight:on?900:700, background:on?C.orange:"transparent", color:on?"#191513":C.t2 }}>
+              {e.label}{e.count>0 && <span style={{ fontSize:"var(--fs-aux)", fontWeight:900, minWidth:22, padding:"1px 6px", borderRadius:C.rPill, background:on?"rgba(25,21,19,.18)":C.bg4, color:on?"#191513":C.t2 }}>{e.count}</span>}
             </button>); })}
         </div>
 
@@ -2383,7 +2392,7 @@ export default function App() {
         {(atrasadosQ.length>0||hoyQ.length>0||fStatus==="atrasados"||fStatus==="hoy") && (
           <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap" }}>
             {[["atrasados",AlertTriangle,"atrasado",atrasadosQ.length,"#E53212",C.redBg,"#5C1F14"],["hoy",CalendarClock,"para entregar hoy",hoyQ.length,C.yellow,C.yellowBg,"#4A3F36"]].filter(([k,,,n])=>n>0||fStatus===k).map(([k,Ic,txt,n,col,bg,bd])=>{ const on=fStatus===k; return (
-              <button key={k} onClick={()=>{ setFStatus(on?"all":k); setQueueSort(on?"priority":"delivery"); setSortMode(false); }} aria-pressed={on} style={{ display:"flex", alignItems:"center", gap:8, minHeight:40, padding:"0 14px", borderRadius:C.rPill, cursor:"pointer", fontSize:13, fontWeight:800, background:on?col:bg, color:on?"#191513":col, border:`1px solid ${on?col:bd}` }}>
+              <button key={k} onClick={()=>{ setFStatus(on?"all":k); setQueueSort(on?"priority":"delivery"); setSortMode(false); }} aria-pressed={on} style={{ display:"flex", alignItems:"center", gap:8, minHeight:40, padding:"0 14px", borderRadius:C.rPill, cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:on?col:bg, color:on?"#191513":col, border:`1px solid ${on?col:bd}` }}>
                 <Ic size={16} aria-hidden="true" />{n} {txt}{n!==1&&k==="atrasados"?"s":""}{on && <X size={15} aria-label="Quitar filtro" />}
               </button>); })}
           </div>
@@ -2393,34 +2402,34 @@ export default function App() {
         <div style={{ display:"flex", gap:8, marginBottom:10, flexWrap:isMobile?"wrap":"nowrap" }}>
           <div style={{ flex:"1 1 220px", position:"relative" }}>
             <Search size={17} color={C.t3} aria-hidden="true" style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)" }} />
-            <input aria-label="Buscar en la cola" style={{ ...inputSt, paddingLeft:40, background:C.bg3, borderColor:queueSearch?C.orange:C.bg5, fontSize:14 }} placeholder="Buscar producto o cliente" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} />
+            <input aria-label="Buscar en la cola" style={{ ...inputSt, paddingLeft:40, background:C.bg3, borderColor:queueSearch?C.orange:C.bg5, fontSize:"var(--fs-base)" }} placeholder="Buscar producto o cliente" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} />
             {queueSearch && <button onClick={()=>setQueueSearch("")} aria-label="Borrar búsqueda" style={{ position:"absolute", right:6, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={17} aria-hidden="true" /></button>}
           </div>
           <div role="radiogroup" aria-label="Cómo ver" style={{ display:"flex", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:3, gap:2, flex:isMobile?"1 1 auto":"0 0 auto" }}>
             {[["detail","Tarjetas"],["summary","Lista"],["calendar","Semana"]].map(([k,l])=>(
-              <button key={k} role="radio" aria-checked={queueViewMode===k} onClick={()=>{ setQueueViewMode(k); setSortMode(false); }} style={{ flex:1, minHeight:38, padding:"0 12px", borderRadius:C.rXs, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, whiteSpace:"nowrap", background:queueViewMode===k?C.bg5:"transparent", color:queueViewMode===k?C.t1:C.t3 }}>{l}</button>
+              <button key={k} role="radio" aria-checked={queueViewMode===k} onClick={()=>{ setQueueViewMode(k); setSortMode(false); }} style={{ flex:1, minHeight:38, padding:"0 12px", borderRadius:C.rXs, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, whiteSpace:"nowrap", background:queueViewMode===k?C.bg5:"transparent", color:queueViewMode===k?C.t1:C.t3 }}>{l}</button>
             ))}
           </div>
-          <button onClick={()=>setVerFiltros(v=>!v)} aria-expanded={verFiltros} style={{ display:"flex", alignItems:"center", gap:6, minHeight:44, padding:"0 14px", borderRadius:C.rSm, cursor:"pointer", fontSize:13, fontWeight:800, whiteSpace:"nowrap", background:verFiltros||queueSort!=="priority"?C.orangeBg:C.bg3, color:verFiltros||queueSort!=="priority"?C.orange:C.t2, border:`1px solid ${verFiltros||queueSort!=="priority"?C.orange+"66":C.bg5}` }}>
-            Ordenar{queueSort!=="priority" && <span style={{ fontSize:12, fontWeight:900, background:C.orange, color:"#191513", borderRadius:C.rPill, padding:"0 6px" }}>1</span>}
+          <button onClick={()=>setVerFiltros(v=>!v)} aria-expanded={verFiltros} style={{ display:"flex", alignItems:"center", gap:6, minHeight:44, padding:"0 14px", borderRadius:C.rSm, cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, whiteSpace:"nowrap", background:verFiltros||queueSort!=="priority"?C.orangeBg:C.bg3, color:verFiltros||queueSort!=="priority"?C.orange:C.t2, border:`1px solid ${verFiltros||queueSort!=="priority"?C.orange+"66":C.bg5}` }}>
+            Ordenar{queueSort!=="priority" && <span style={{ fontSize:"var(--fs-aux)", fontWeight:900, background:C.orange, color:"#191513", borderRadius:C.rPill, padding:"0 6px" }}>1</span>}
             <ChevronDown size={16} aria-hidden="true" style={{ transform:verFiltros?"rotate(180deg)":"none", transition:"transform .2s" }} />
           </button>
         </div>
         {verFiltros && (
           <div style={{ display:"grid", gridTemplateColumns:isMobile?"1fr":"1fr auto", gap:10, alignItems:"end", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"12px 14px", marginBottom:10 }}>
-            <label style={{ fontSize:12, fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.6 }}>Ordenar por
-              <select value={queueSort} onChange={e=>setQueueSort(e.target.value)} style={{ ...inputSt, marginTop:6, fontSize:14, textTransform:"none", letterSpacing:0 }}>
+            <label style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.6 }}>Ordenar por
+              <select value={queueSort} onChange={e=>setQueueSort(e.target.value)} style={{ ...inputSt, marginTop:6, fontSize:"var(--fs-base)", textTransform:"none", letterSpacing:0 }}>
                 <option value="priority">Orden de impresión</option>
                 <option value="delivery">Fecha de entrega (la más próxima primero)</option>
                 <option value="waiting">Los que más esperan</option>
                 <option value="created">Los más nuevos</option>
               </select>
             </label>
-            {queueSort!=="priority" && <button onClick={()=>setQueueSort("priority")} style={{ minHeight:46, padding:"0 14px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer" }}>Volver al orden de impresión</button>}
+            {queueSort!=="priority" && <button onClick={()=>setQueueSort("priority")} style={{ minHeight:46, padding:"0 14px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>Volver al orden de impresión</button>}
           </div>
         )}
         {!verFiltros && queueSort!=="priority" && (
-          <div style={{ fontSize:13, color:C.t3, marginBottom:10 }}>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:10 }}>
             {queueSort!=="priority" && <>Ordenado por <b style={{ color:C.t1 }}>{({delivery:"fecha de entrega",waiting:"espera",created:"más nuevos"})[queueSort]}</b></>}
           </div>
         )}
@@ -2477,30 +2486,30 @@ export default function App() {
               {/* Week navigation header */}
               <div style={{ background:C.bg2, borderRadius:C.r, border:`1px solid ${C.bg4}`, padding:"12px 16px", marginBottom:12 }}>
                 <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
-                  <button onClick={()=>setQueueWeekOffset(v=>v-1)} style={{ width:36, height:36, borderRadius:C.rSm, background:C.bg3, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:18, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900 }}>‹</button>
+                  <button onClick={()=>setQueueWeekOffset(v=>v-1)} style={{ width:36, height:36, borderRadius:C.rSm, background:C.bg3, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:"var(--fs-card)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900 }}>‹</button>
                   <div style={{ textAlign:"center" }}>
-                    <div style={{ fontSize:14, fontWeight:900, color:C.t1 }}>{weekLabel}</div>
-                    {queueWeekOffset===0 && <div style={{ fontSize:12, color:C.orange, fontWeight:800, marginTop:2 }}>SEMANA ACTUAL</div>}
-                    {queueWeekOffset!==0 && <button onClick={()=>setQueueWeekOffset(0)} style={{ fontSize:12, color:C.blue, background:"none", border:"none", cursor:"pointer", fontWeight:700, marginTop:2 }}>Volver a hoy</button>}
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{weekLabel}</div>
+                    {queueWeekOffset===0 && <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, marginTop:2 }}>SEMANA ACTUAL</div>}
+                    {queueWeekOffset!==0 && <button onClick={()=>setQueueWeekOffset(0)} style={{ fontSize:"var(--fs-aux)", color:C.blue, background:"none", border:"none", cursor:"pointer", fontWeight:700, marginTop:2 }}>Volver a hoy</button>}
                   </div>
-                  <button onClick={()=>setQueueWeekOffset(v=>v+1)} style={{ width:36, height:36, borderRadius:C.rSm, background:C.bg3, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:18, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900 }}>›</button>
+                  <button onClick={()=>setQueueWeekOffset(v=>v+1)} style={{ width:36, height:36, borderRadius:C.rSm, background:C.bg3, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:"var(--fs-card)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:900 }}>›</button>
                 </div>
                 {/* Week stats */}
                 <div style={{ display:"flex", gap:12, justifyContent:"center" }}>
                   <div style={{ textAlign:"center" }}>
-                    <div style={{ fontSize:16, fontWeight:900, color:C.t1 }}>{weekJobs.length}</div>
-                    <div style={{ fontSize:12, color:C.t3, fontWeight:700 }}>entregas</div>
+                    <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>{weekJobs.length}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700 }}>entregas</div>
                   </div>
                   <div style={{ width:1, background:C.bg5 }} />
                   <div style={{ textAlign:"center" }}>
-                    <div style={{ fontSize:16, fontWeight:900, color:C.green }}>{weekRevenue>0?`Bs.${weekRevenue.toFixed(0)}`:"-"}</div>
-                    <div style={{ fontSize:12, color:C.t3, fontWeight:700 }}>esperado</div>
+                    <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.green }}>{weekRevenue>0?`Bs.${weekRevenue.toFixed(0)}`:"-"}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700 }}>esperado</div>
                   </div>
                   {overdueCount>0 && <>
                     <div style={{ width:1, background:C.bg5 }} />
                     <div style={{ textAlign:"center" }}>
-                      <div style={{ fontSize:16, fontWeight:900, color:C.red }}>{overdueCount}</div>
-                      <div style={{ fontSize:12, color:C.red, fontWeight:700 }}>vencidos</div>
+                      <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.red }}>{overdueCount}</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.red, fontWeight:700 }}>vencidos</div>
                     </div>
                   </>}
                 </div>
@@ -2516,9 +2525,9 @@ export default function App() {
                     <div key={di} style={{ background:today?`${C.orange}11`:C.bg2, borderRadius:C.rSm, border:`1.5px solid ${today?C.orange:C.bg4}`, overflow:"hidden", minHeight:80 }}>
                       {/* Day header */}
                       <div style={{ padding:"6px 4px", textAlign:"center", borderBottom:`1px solid ${today?C.orange+"33":C.bg4}`, background:today?`${C.orange}22`:C.bg3 }}>
-                        <div style={{ fontSize:12, fontWeight:700, color:today?C.orange:isPast?C.t4:C.t3, textTransform:"uppercase", letterSpacing:.5 }}>{DAYS_ES[d.getDay()]}</div>
-                        <div style={{ fontSize:16, fontWeight:900, color:today?C.orange:isPast?C.t4:C.t1, marginTop:1 }}>{d.getDate()}</div>
-                        {dayJobs.length>0 && <div style={{ fontSize:12, color:today?C.orange:C.t4, fontWeight:700, marginTop:1 }}>{dayJobs.length} pedido{dayJobs.length!==1?"s":""}</div>}
+                        <div style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:today?C.orange:isPast?C.t4:C.t3, textTransform:"uppercase", letterSpacing:.5 }}>{DAYS_ES[d.getDay()]}</div>
+                        <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:today?C.orange:isPast?C.t4:C.t1, marginTop:1 }}>{d.getDate()}</div>
+                        {dayJobs.length>0 && <div style={{ fontSize:"var(--fs-aux)", color:today?C.orange:C.t4, fontWeight:700, marginTop:1 }}>{dayJobs.length} pedido{dayJobs.length!==1?"s":""}</div>}
                       </div>
                       {/* Jobs in day */}
                       <div style={{ padding:"4px 3px", display:"flex", flexDirection:"column", gap:3 }}>
@@ -2528,9 +2537,9 @@ export default function App() {
                           const action=quickAction(job);
                           return (
                             <div key={job.id} onClick={()=>{ setQueueViewMode("detail"); goToJob(job.id); }} style={{ background:st.bg, border:`1px solid ${st.border}`, borderRadius:C.rXs, padding:"4px 6px", cursor:"pointer" }}>
-                              <div style={{ fontSize:12, fontWeight:800, color:st.color, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
-                              {job.clientName && <div style={{ fontSize:11, color:C.t4, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.clientName}</div>}
-                              {job.price && <div style={{ fontSize:11, color:C.green, fontWeight:800 }}>Bs.{Number(job.price).toFixed(0)}</div>}
+                              <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:st.color, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
+                              {job.clientName && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.clientName}</div>}
+                              {job.price && <div style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800 }}>Bs.{Number(job.price).toFixed(0)}</div>}
                               <div style={{ display:"flex", alignItems:"center", gap:3, marginTop:2 }}>
                                 <div style={{ width:5, height:5, borderRadius:"50%", background:st.dot, flexShrink:0 }} />
                                 <span style={{ fontSize:7, color:st.color, fontWeight:700 }}>{st.label}</span>
@@ -2538,7 +2547,7 @@ export default function App() {
                             </div>
                           );
                         })}
-                        {dayJobs.length>4 && <div style={{ fontSize:11, color:C.t4, textAlign:"center", fontWeight:700 }}>+{dayJobs.length-4} más</div>}
+                        {dayJobs.length>4 && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, textAlign:"center", fontWeight:700 }}>+{dayJobs.length-4} más</div>}
                       </div>
                     </div>
                   );
@@ -2549,8 +2558,8 @@ export default function App() {
               {unscheduled.length>0 && (
                 <div style={{ background:C.bg2, borderRadius:C.r, border:`1px solid ${C.bg4}`, overflow:"hidden", marginBottom:12 }}>
                   <div style={{ padding:"10px 14px", background:C.bg3, borderBottom:`1px solid ${C.bg4}`, display:"flex", alignItems:"center", gap:8 }}>
-                    <span style={{ fontSize:12, fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.7 }}>Sin fecha de entrega esta semana</span>
-                    <span style={{ fontSize:12, color:C.t4, fontWeight:700 }}>{unscheduled.length}</span>
+                    <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.7 }}>Sin fecha de entrega esta semana</span>
+                    <span style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700 }}>{unscheduled.length}</span>
                   </div>
                   {unscheduled.slice(0,5).map((job,i)=>{
                     const st=STATUS[job.status]||STATUS.pending;
@@ -2559,10 +2568,10 @@ export default function App() {
                       <div key={job.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", borderBottom:i<Math.min(unscheduled.length,5)-1?`1px solid ${C.bg4}`:"none" }}>
                         <div style={{ width:7, height:7, borderRadius:"50%", background:st.dot, flexShrink:0 }} />
                         <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
-                          <div style={{ fontSize:12, color:C.t3 }}>{job.clientName||"Sin cliente"} · {st.label}</div>
+                          <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
+                          <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{job.clientName||"Sin cliente"} · {st.label}</div>
                         </div>
-                        {action && <button onClick={action.fn} style={{ padding:"8px 12px", background:action.bg, color:action.color, border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:900, cursor:"pointer", flexShrink:0 }}>{action.label}</button>}
+                        {action && <button onClick={action.fn} style={{ padding:"8px 12px", background:action.bg, color:action.color, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>{action.label}</button>}
                       </div>
                     );
                   })}
@@ -2573,8 +2582,8 @@ export default function App() {
               {overdueCount>0 && (
                 <div style={{ background:C.redBg, borderRadius:C.r, border:"1px solid #4A1A10", overflow:"hidden", marginBottom:12 }}>
                   <div style={{ padding:"10px 14px", borderBottom:"1px solid #4A1A10", display:"flex", alignItems:"center", gap:8 }}>
-                    <span style={{ fontSize:12, fontWeight:800, color:C.red, textTransform:"uppercase", letterSpacing:.7 }}>Entregas vencidas</span>
-                    <span style={{ fontSize:12, color:C.red, fontWeight:700 }}>{overdueCount}</span>
+                    <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.red, textTransform:"uppercase", letterSpacing:.7 }}>Entregas vencidas</span>
+                    <span style={{ fontSize:"var(--fs-aux)", color:C.red, fontWeight:700 }}>{overdueCount}</span>
                   </div>
                   {jobs.filter(esAtrasado).map((job,i,arr)=>{
                     const diff=Date.now()-job.deliveryAt;
@@ -2584,10 +2593,10 @@ export default function App() {
                     return (
                       <div key={job.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", borderBottom:i<arr.length-1?"1px solid #4A1A10":"none" }}>
                         <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
-                          <div style={{ fontSize:12, color:"#E53212" }}>{job.clientName||"Sin cliente"} · hace {days>0?`${days}d`:`${hours}h`}</div>
+                          <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
+                          <div style={{ fontSize:"var(--fs-aux)", color:"#E53212" }}>{job.clientName||"Sin cliente"} · hace {days>0?`${days}d`:`${hours}h`}</div>
                         </div>
-                        {action && <button onClick={action.fn} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:900, cursor:"pointer", flexShrink:0 }}>{action.label}</button>}
+                        {action && <button onClick={action.fn} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>{action.label}</button>}
                       </div>
                     );
                   })}
@@ -2608,8 +2617,8 @@ export default function App() {
                 {/* Group header */}
                 <div style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 16px", borderBottom:`1px solid ${C.bg4}`, background:C.bg3 }}>
                   <div style={{ width:8, height:8, borderRadius:"50%", background:group.dot, flexShrink:0 }} />
-                  <span style={{ fontSize:12, fontWeight:900, color:group.color, textTransform:"uppercase", letterSpacing:.7 }}>{group.label}</span>
-                  <span style={{ fontSize:12, color:C.t4, fontWeight:700, marginLeft:"auto" }}>{group.jobs.length} trabajo{group.jobs.length!==1?"s":""}</span>
+                  <span style={{ fontSize:"var(--fs-aux)", fontWeight:900, color:group.color, textTransform:"uppercase", letterSpacing:.7 }}>{group.label}</span>
+                  <span style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700, marginLeft:"auto" }}>{group.jobs.length} trabajo{group.jobs.length!==1?"s":""}</span>
                 </div>
                 {/* Compact job rows */}
                 {group.jobs.slice(0, lim(`grupo:${group.key}:${fStatus}:${fPrinter}:${queueSearch}`)).map((job,i)=>{
@@ -2622,19 +2631,19 @@ export default function App() {
                     <div key={job.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 16px", borderBottom:i<group.jobs.length-1?`1px solid ${C.bg4}`:"none" }}>
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
-                          {isLateDelivery && <span style={{ fontSize:12, color:C.red }}><Icono e="⚠️" size={14} /></span>}
-                          <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
-                          {qty>1 && <span style={{ fontSize:12, color:C.purple, fontWeight:800, flexShrink:0 }}>×{qty}</span>}
+                          {isLateDelivery && <span style={{ fontSize:"var(--fs-aux)", color:C.red }}><Icono e="⚠️" size={14} /></span>}
+                          <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
+                          {qty>1 && <span style={{ fontSize:"var(--fs-aux)", color:C.purple, fontWeight:800, flexShrink:0 }}>×{qty}</span>}
                         </div>
                         <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-                          {job.clientName && <span style={{ fontSize:12, color:C.t3 }}>{job.clientName}</span>}
-                          {printer && <span style={{ fontSize:12, color:C.t4 }}>· {printer.name.replace("Creality ","")}</span>}
-                          {waitingStr && <span style={{ fontSize:12, color:C.yellow, fontWeight:700 }}>· {waitingStr}</span>}
-                          {job.price && <span style={{ fontSize:12, color:C.green, fontWeight:800, marginLeft:"auto" }}>Bs.{Number(job.price).toFixed(0)}</span>}
+                          {job.clientName && <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{job.clientName}</span>}
+                          {printer && <span style={{ fontSize:"var(--fs-aux)", color:C.t4 }}>· {printer.name.replace("Creality ","")}</span>}
+                          {waitingStr && <span style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:700 }}>· {waitingStr}</span>}
+                          {job.price && <span style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800, marginLeft:"auto" }}>Bs.{Number(job.price).toFixed(0)}</span>}
                         </div>
                       </div>
                       {action && (
-                        <button onClick={action.fn} style={{ padding:"8px 14px", background:action.bg, color:action.color, border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:900, cursor:"pointer", flexShrink:0, whiteSpace:"nowrap" }}>
+                        <button onClick={action.fn} style={{ padding:"8px 14px", background:action.bg, color:action.color, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", flexShrink:0, whiteSpace:"nowrap" }}>
                           {action.label}
                         </button>
                       )}
@@ -2659,7 +2668,7 @@ export default function App() {
               }
               return (
                 <div key={j.id}>
-                  {j.status==="pending"&&queueSort==="waiting"&&j.createdAt&&<div style={{ fontSize:12, color:C.yellow, fontWeight:700, marginBottom:4, paddingLeft:4 }}>{fmtWaiting(j.createdAt)}</div>}
+                  {j.status==="pending"&&queueSort==="waiting"&&j.createdAt&&<div style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:700, marginBottom:4, paddingLeft:4 }}>{fmtWaiting(j.createdAt)}</div>}
                   {JobCard({job:j})}
                 </div>
               );
@@ -2667,15 +2676,15 @@ export default function App() {
           const Cabecera = ({ titulo, sub, color, n, extra }) => (
             <div style={{ display:"flex", alignItems:"center", gap:10, margin:"6px 0 12px", flexWrap:"wrap" }}>
               <span style={{ width:10, height:10, borderRadius:"50%", background:color, flexShrink:0 }} />
-              <h2 style={{ margin:0, fontSize:18, fontWeight:900, color:C.t1 }}>{titulo} <span style={{ color:C.t3, fontWeight:800 }}>· {n}</span></h2>
-              {sub && <span style={{ fontSize:13, color:C.t3 }}>{sub}</span>}
+              <h2 style={{ margin:0, fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{titulo} <span style={{ color:C.t3, fontWeight:800 }}>· {n}</span></h2>
+              {sub && <span style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>{sub}</span>}
               <div style={{ flex:1, height:1, background:C.bg4, minWidth:20 }} />
               {extra}
             </div>
           );
           const pendientesVis = pending.filter(j=>j.jobType!=="design"&&(fPrinter==="all"||j.printer===fPrinter));
           const botonOrden = pendientesVis.length>1 && queueSort==="priority" && !queueSearch && (
-            <button onClick={()=>setSortMode(v=>!v)} style={{ minHeight:38, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${sortMode?C.orange:C.bg5}`, fontSize:13, fontWeight:800, cursor:"pointer", background:sortMode?C.orange:C.bg3, color:sortMode?"#191513":C.t2 }}>{sortMode?"Listo":"Cambiar orden"}</button>
+            <button onClick={()=>setSortMode(v=>!v)} style={{ minHeight:38, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${sortMode?C.orange:C.bg5}`, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", background:sortMode?C.orange:C.bg3, color:sortMode?"#191513":C.t2 }}>{sortMode?"Listo":"Cambiar orden"}</button>
           );
           if (sortMode) return (<>
             <Cabecera titulo="En cola" sub="El #1 es el próximo en imprimirse. Usá ▲▼." color={C.yellow} n={pendientesVis.length} extra={botonOrden} />
@@ -2743,18 +2752,18 @@ export default function App() {
         <div style={{ display:"grid", gridTemplateColumns: isDesktop?"1fr 1fr 1fr":"1fr 1fr", gap:10, marginBottom:14 }}>
           <div onClick={()=>setShipFilter("pending")} style={{ background:STATUS.shipping.bg, border:`2px solid ${shipFilter==="pending"?C.purple:STATUS.shipping.border}`, borderRadius:C.r, padding:"18px", cursor:"pointer", transition:"border-color .15s" }}>
             <div style={{ fontSize:32, fontWeight:900, color:C.t1 }}>{shipping.length+done.length}</div>
-            <div style={{ fontSize:12, color:C.purple, fontWeight:800, marginTop:6 }}>Por entregar</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.purple, fontWeight:800, marginTop:6 }}>Por entregar</div>
             {shipFilter==="pending" && <div style={{ width:28, height:3, background:C.purple, borderRadius:3, marginTop:8 }} />}
           </div>
           <div onClick={()=>setShipFilter("shipped")} style={{ background:STATUS.shipped.bg, border:`2px solid ${shipFilter==="shipped"?C.teal:STATUS.shipped.border}`, borderRadius:C.r, padding:"18px", cursor:"pointer", transition:"border-color .15s" }}>
             <div style={{ fontSize:32, fontWeight:900, color:C.t1 }}>{shipped.length}</div>
-            <div style={{ fontSize:12, color:C.teal, fontWeight:800, marginTop:6 }}>Ya entregados</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.teal, fontWeight:800, marginTop:6 }}>Ya entregados</div>
             {shipFilter==="shipped" && <div style={{ width:28, height:3, background:C.teal, borderRadius:3, marginTop:8 }} />}
           </div>
           {deudores.length>0 && (
           <div onClick={()=>setShipFilter("deben")} style={{ background:C.yellowBg, border:`2px solid ${shipFilter==="deben"?C.yellow:"#4A3F36"}`, borderRadius:C.r, padding:"18px", cursor:"pointer", transition:"border-color .15s" }}>
             <div style={{ fontSize:32, fontWeight:900, color:C.t1 }}>{fmtMoney(deudores.reduce((t,j)=>t+saldoDe(j),0))}</div>
-            <div style={{ fontSize:12, color:C.yellow, fontWeight:800, marginTop:6 }}>Te deben · {deudores.length} entrega{deudores.length!==1?"s":""}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:800, marginTop:6 }}>Te deben · {deudores.length} entrega{deudores.length!==1?"s":""}</div>
             {shipFilter==="deben" && <div style={{ width:28, height:3, background:C.yellow, borderRadius:3, marginTop:8 }} />}
           </div>
           )}
@@ -2762,21 +2771,21 @@ export default function App() {
 
         {/* Search bar */}
         <div style={{ position:"relative", marginBottom:14 }}>
-          <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:16, pointerEvents:"none" }}><Icono e="🔍" size={17} /></div>
+          <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:"var(--fs-bt)", pointerEvents:"none" }}><Icono e="🔍" size={17} /></div>
           <input
-            style={{ width:"100%", background:C.bg2, border:`1.5px solid ${shipSearch?C.orange:C.bg4}`, borderRadius:C.r, padding:"12px 14px 12px 42px", fontSize:14, color:C.t1, outline:"none", boxSizing:"border-box", transition:"border-color .15s" }}
+            style={{ width:"100%", background:C.bg2, border:`1.5px solid ${shipSearch?C.orange:C.bg4}`, borderRadius:C.r, padding:"12px 14px 12px 42px", fontSize:"var(--fs-base)", color:C.t1, outline:"none", boxSizing:"border-box", transition:"border-color .15s" }}
             placeholder="Buscar por producto o cliente..."
             value={shipSearch}
             onChange={e=>setShipSearch(e.target.value)}
           />
           {shipSearch && (
-            <button onClick={()=>setShipSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:18, cursor:"pointer" }}>✕</button>
+            <button onClick={()=>setShipSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:"var(--fs-card)", cursor:"pointer" }}>✕</button>
           )}
         </div>
 
         {/* Results count when searching */}
         {shipSearch.trim() && (
-          <div style={{ fontSize:12, color:C.t3, marginBottom:10, fontWeight:700 }}>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:10, fontWeight:700 }}>
             {(shipFilter==="pending"?pendingSorted:shipFilter==="deben"?applySearch(deudores):deliveredSorted).length} resultado{(shipFilter==="pending"?pendingSorted:shipFilter==="deben"?applySearch(deudores):deliveredSorted).length!==1?"s":""} para "{shipSearch}"
           </div>
         )}
@@ -2802,9 +2811,9 @@ export default function App() {
               : <>{groupByDate(deliveredSorted.slice(0, lim("envios"))).map(([dateLabel, dayJobs])=>(
                   <div key={dateLabel} style={{ marginBottom:20 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
-                      <div style={{ fontSize:12, fontWeight:800, color:C.teal, textTransform:"capitalize" }}>{dateLabel}</div>
+                      <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.teal, textTransform:"capitalize" }}>{dateLabel}</div>
                       <div style={{ flex:1, height:1, background:C.bg4 }} />
-                      <div style={{ fontSize:12, color:C.t4, fontWeight:700 }}>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:700 }}>
                         {dayJobs.length} entrega{dayJobs.length!==1?"s":""} · Bs. {dayJobs.reduce((s,j)=>s+Number(j.price||0),0).toFixed(0)}
                       </div>
                     </div>
@@ -2831,45 +2840,45 @@ export default function App() {
       const nuevoPedido = () => abrirNuevoTrabajo({ clientName:c.name, clientPhone:c.phone||"" });
       return (
         <div className="view-pad" style={{ maxWidth:isDesktop?1000:isTablet?700:"100%", margin:"0 auto" }}>
-          <button onClick={()=>setSelectedClient(null)} style={{ background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"10px 16px", fontSize:13, fontWeight:700, cursor:"pointer", marginBottom:16 }}>← Volver</button>
+          <button onClick={()=>setSelectedClient(null)} style={{ background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"10px 16px", fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer", marginBottom:16 }}>← Volver</button>
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"20px", marginBottom:14, border:`1px solid ${C.bg4}` }}>
             <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:18 }}>
-              <div style={{ width:54, height:54, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
+              <div style={{ width:54, height:54, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-card-l)", fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
               <div style={{ flex:1 }}>
-                <div style={{ fontSize:20, fontWeight:900, color:C.t1 }}>{c.name}</div>
-                {c.phone && <div style={{ fontSize:13, color:C.t3, marginTop:2 }}>{c.phone}</div>}
+                <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>{c.name}</div>
+                {c.phone && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{c.phone}</div>}
               </div>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:isMobile?"1fr 1fr":"repeat(4,1fr)", gap:8, marginBottom:14 }}>
               {[["Sellos",<span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><PuntosSellos n={sellosDeCliente(c.key)} chico />{sellosDeCliente(c.key) % SELLOS.total} de {SELLOS.total}</span>],...(c.zona?[["Zona",c.zona]]:[]),["Pedidos",c.totalJobs],["Gastó en total",fmtMoney(c.totalRevenue)],["Por cobrar",totalPending>0?fmtMoney(totalPending):"Nada",totalPending>0],["Cliente desde",new Date(desde).toLocaleDateString("es-ES",{month:"short",year:"numeric"})]].map(([l,v,alerta])=>(
                 <div key={l} style={{ background:alerta?C.yellowBg:C.bg3, borderRadius:C.rSm, padding:"14px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:18, fontWeight:900, color:alerta?C.yellow:C.t1 }}>{v}</div>
-                  <div style={{ fontSize:12, color:C.t3, marginTop:3, fontWeight:700 }}>{l}</div>
+                  <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:alerta?C.yellow:C.t1 }}>{v}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:3, fontWeight:700 }}>{l}</div>
                 </div>
               ))}
             </div>
             {(()=>{ const ant = anterioresDe(c); if (!ant.length) return null; const ya = ant.every(p => p.some(j => j.selloAnterior)); return ya
-              ? <div style={{ fontSize:13, color:C.t3, marginBottom:14 }}>🎁 La tarjeta incluye sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""}. <button onClick={()=>contarAnteriores(c,false)} style={{ background:"none", border:"none", color:C.t3, fontSize:13, textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></div>
-              : <button onClick={()=>contarAnteriores(c,true)} style={{ width:"100%", minHeight:40, marginBottom:14, background:C.bg3, color:C.orange, border:`1px dashed ${C.orange}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer" }}>🎁 Contar sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""} en la tarjeta de sellos</button>; })()}
-            {favoritos.length>0 && <div style={{ fontSize:13, color:C.t2, marginBottom:14 }}><b style={{ color:C.t3 }}>Lo que más pide:</b> {favoritos.map(([n,k])=>`${n} ×${k}`).join(" · ")}</div>}
+              ? <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:14 }}>🎁 La tarjeta incluye sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""}. <button onClick={()=>contarAnteriores(c,false)} style={{ background:"none", border:"none", color:C.t3, fontSize:"var(--fs-sec)", textDecoration:"underline", cursor:"pointer", padding:0 }}>quitar</button></div>
+              : <button onClick={()=>contarAnteriores(c,true)} style={{ width:"100%", minHeight:40, marginBottom:14, background:C.bg3, color:C.orange, border:`1px dashed ${C.orange}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>🎁 Contar sus {ant.length} pedido{ant.length>1?"s":""} anterior{ant.length>1?"es":""} en la tarjeta de sellos</button>; })()}
+            {favoritos.length>0 && <div style={{ fontSize:"var(--fs-sec)", color:C.t2, marginBottom:14 }}><b style={{ color:C.t3 }}>Lo que más pide:</b> {favoritos.map(([n,k])=>`${n} ×${k}`).join(" · ")}</div>}
             <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-              <button onClick={nuevoPedido} style={{ flex:1, minWidth:150, display:"flex", alignItems:"center", justifyContent:"center", gap:8, minHeight:46, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}><Plus size={18} aria-hidden="true" />Nuevo pedido</button>
-              {wa && <button onClick={()=>window.open(wa,"_blank","noopener,noreferrer")} style={{ flex:1, minWidth:150, display:"flex", alignItems:"center", justifyContent:"center", gap:8, minHeight:46, background:C.waBg, color:C.wa, border:`1px solid #6B3A12`, borderRadius:C.rSm, fontSize:14, fontWeight:800, cursor:"pointer" }}><MessageCircle size={18} aria-hidden="true" />WhatsApp</button>}
+              <button onClick={nuevoPedido} style={{ flex:1, minWidth:150, display:"flex", alignItems:"center", justifyContent:"center", gap:8, minHeight:46, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}><Plus size={18} aria-hidden="true" />Nuevo pedido</button>
+              {wa && <button onClick={()=>window.open(wa,"_blank","noopener,noreferrer")} style={{ flex:1, minWidth:150, display:"flex", alignItems:"center", justifyContent:"center", gap:8, minHeight:46, background:C.waBg, color:C.wa, border:`1px solid #6B3A12`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}><MessageCircle size={18} aria-hidden="true" />WhatsApp</button>}
             </div>
           </div>
           {debeC.map(j=>(
             <div key={j.id} style={{ display:"flex", alignItems:"center", gap:10, background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 10px 10px 14px", marginBottom:8 }}>
-              <div style={{ flex:1, minWidth:0, fontSize:13, color:C.t1 }}><b>Debe {fmtMoney(saldoDe(j))}</b> · {j.fileName} <span style={{ color:C.t3 }}>(entregado {haceDias(j.shippedAt)})</span></div>
-              <button onClick={()=>cobrarDeuda(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}><Banknote size={16} aria-hidden="true" />Cobrar</button>
+              <div style={{ flex:1, minWidth:0, fontSize:"var(--fs-sec)", color:C.t1 }}><b>Debe {fmtMoney(saldoDe(j))}</b> · {j.fileName} <span style={{ color:C.t3 }}>(entregado {haceDias(j.shippedAt)})</span></div>
+              <button onClick={()=>cobrarDeuda(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", flexShrink:0 }}><Banknote size={16} aria-hidden="true" />Cobrar</button>
             </div>
           ))}
           {sinRecogerC.map(j=>(
             <div key={j.id} style={{ display:"flex", alignItems:"center", gap:10, background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 10px 10px 14px", marginBottom:8 }}>
-              <div style={{ flex:1, minWidth:0, fontSize:13, color:C.t1 }}><b>Sin recoger</b> · {j.fileName} <span style={{ color:C.t3 }}>(listo {haceDias(j.endedAt)})</span></div>
-              {j.clientPhone && <button onClick={()=>recordarRecojo(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>}
+              <div style={{ flex:1, minWidth:0, fontSize:"var(--fs-sec)", color:C.t1 }}><b>Sin recoger</b> · {j.fileName} <span style={{ color:C.t3 }}>(listo {haceDias(j.endedAt)})</span></div>
+              {j.clientPhone && <button onClick={()=>recordarRecojo(j)} style={{ display:"flex", alignItems:"center", gap:6, background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, padding:"0 12px", minHeight:40, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Recordar</button>}
             </div>
           ))}
-          {c.active>0 && <div style={{ background:STATUS.pending.bg, border:`1px solid ${STATUS.pending.border}`, borderRadius:C.rSm, padding:"10px 14px", marginBottom:12, fontSize:12, color:C.yellow, fontWeight:700 }}>{c.active} pedido{c.active>1?"s":""} en proceso</div>}
+          {c.active>0 && <div style={{ background:STATUS.pending.bg, border:`1px solid ${STATUS.pending.border}`, borderRadius:C.rSm, padding:"10px 14px", marginBottom:12, fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:700 }}>{c.active} pedido{c.active>1?"s":""} en proceso</div>}
           {SectionLabel({color:C.t3, children:<>Historial de pedidos</>})}
           {[...c.jobs].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0, lim("cliente:"+c.key)).map(j=><Fragment key={j.id}>{JobCard({job:j, compact:true})}</Fragment>)}
           {VerMas("cliente:"+c.key, c.jobs.length)}
@@ -2881,11 +2890,11 @@ export default function App() {
         <div style={{ display:"grid", gridTemplateColumns: isDesktop?"1fr 1fr 1fr":"1fr 1fr", gap:10, marginBottom:16 }}>
           <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px" }}>
             <div style={{ fontSize:30, fontWeight:900, color:C.t1 }}>{clients.length}</div>
-            <div style={{ fontSize:12, color:C.t3, marginTop:6, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Clientes</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:6, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Clientes</div>
           </div>
           <div style={{ background:"linear-gradient(135deg,#221D1B,#221D1B)", border:"1px solid #372F2C", borderRadius:C.r, padding:"18px" }}>
-            <div style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{fmtMoney(revenue)}</div>
-            <div style={{ fontSize:12, color:"#F1841B", marginTop:6, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Total vendido</div>
+            <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{fmtMoney(revenue)}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", marginTop:6, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Total vendido</div>
           </div>
         </div>
         {clients.length===0 ? (
@@ -2893,16 +2902,16 @@ export default function App() {
         ) : <>
           {paraRecontactar.length>0 && (
             <div style={{ background:C.bg2, border:`1px solid ${C.orange}44`, borderRadius:C.r, padding:"14px 16px", marginBottom:14 }}>
-              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:14, fontWeight:900, color:C.orange, marginBottom:4 }}><MessageCircle size={18} aria-hidden="true" />Para recontactar · {paraRecontactar.length}</div>
-              <div style={{ fontSize:12, color:C.t3, marginBottom:8 }}>Te compraron y no piden hace más de 2 meses. Primero los que más gastaron.</div>
+              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-base)", fontWeight:900, color:C.orange, marginBottom:4 }}><MessageCircle size={18} aria-hidden="true" />Para recontactar · {paraRecontactar.length}</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:8 }}>Te compraron y no piden hace más de 2 meses. Primero los que más gastaron.</div>
               {paraRecontactar.slice(0, lim("recontactar")).map(c=>(
                 <div key={c.key} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderTop:`1px solid ${C.bg4}` }}>
                   <button onClick={()=>setSelectedClient(c.key)} style={{ flex:1, minWidth:0, textAlign:"left", background:"none", border:"none", padding:0, cursor:"pointer", color:"inherit", fontFamily:"inherit" }}>
-                    <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{c.name}</div>
-                    <div style={{ fontSize:12, color:C.t3 }}>Último pedido {haceDias(c.lastJob)} · gastó {fmtMoney(c.totalRevenue)}</div>
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Último pedido {haceDias(c.lastJob)} · gastó {fmtMoney(c.totalRevenue)}</div>
                   </button>
-                  <button onClick={()=>marcarRecontacto(c)} title="Ocultar por 30 días" style={{ minHeight:40, padding:"0 10px", background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:700, cursor:"pointer", flexShrink:0 }}>Ahora no</button>
-                  <button onClick={()=>recontactar(c)} style={{ display:"flex", alignItems:"center", gap:6, minHeight:40, padding:"0 12px", background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Escribir</button>
+                  <button onClick={()=>marcarRecontacto(c)} title="Ocultar por 30 días" style={{ minHeight:40, padding:"0 10px", background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer", flexShrink:0 }}>Ahora no</button>
+                  <button onClick={()=>recontactar(c)} style={{ display:"flex", alignItems:"center", gap:6, minHeight:40, padding:"0 12px", background:C.waBg, color:C.wa, border:"1px solid #6B3A12", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}><MessageCircle size={16} aria-hidden="true" />Escribir</button>
                 </div>
               ))}
               {VerMas("recontactar", paraRecontactar.length)}
@@ -2910,7 +2919,7 @@ export default function App() {
           )}
           {/* Search bar */}
           <div style={{ position:"relative", marginBottom:12 }}>
-            <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:16, pointerEvents:"none" }}><Icono e="🔍" size={18} /></div>
+            <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:"var(--fs-bt)", pointerEvents:"none" }}><Icono e="🔍" size={18} /></div>
             <input
               style={{ ...inputSt, paddingLeft:42, background:C.bg3, borderColor:clientSearch?C.orange:C.bg5 }}
               placeholder="Buscar cliente por nombre o teléfono..."
@@ -2918,7 +2927,7 @@ export default function App() {
               onChange={e=>setClientSearch(e.target.value)}
             />
             {clientSearch && (
-              <button onClick={()=>setClientSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:18, cursor:"pointer", lineHeight:1 }}>✕</button>
+              <button onClick={()=>setClientSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:"var(--fs-card)", cursor:"pointer", lineHeight:1 }}>✕</button>
             )}
           </div>
           {(()=>{
@@ -2930,17 +2939,17 @@ export default function App() {
               return (
                 <div key={c.key} onClick={()=>setSelectedClient(c.key)} style={{ background:C.bg2, borderRadius:C.r, padding:"14px 16px", marginBottom:10, border:`1px solid ${C.bg4}`, cursor:"pointer" }}>
                   <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-                    <div style={{ width:48, height:48, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, fontWeight:900, color:"#fff", flexShrink:0 }}>{initials(c.name)}</div>
+                    <div style={{ width:48, height:48, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-bt)", fontWeight:900, color:"#fff", flexShrink:0 }}>{initials(c.name)}</div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{c.name}</div>
-                      <div style={{ fontSize:12, color:C.t3, marginTop:2 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
+                      <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
                     </div>
                     <div style={{ textAlign:"right" }}>
-                      <div style={{ fontSize:16, fontWeight:900, color:C.green }}>{c.totalRevenue>0?fmtMoney(c.totalRevenue):"—"}</div>
-                      {pend>0 ? <div style={{ fontSize:12, color:C.yellow, fontWeight:800, marginTop:2 }}>{fmtMoney(pend)}</div>
-                        : c.totalRevenue>0 ? <div style={{ fontSize:12, color:C.green, marginTop:2 }}>Pagado</div>
+                      <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.green }}>{c.totalRevenue>0?fmtMoney(c.totalRevenue):"—"}</div>
+                      {pend>0 ? <div style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:800, marginTop:2 }}>{fmtMoney(pend)}</div>
+                        : c.totalRevenue>0 ? <div style={{ fontSize:"var(--fs-aux)", color:C.green, marginTop:2 }}>Pagado</div>
                         : null}
-                      <div style={{ fontSize:12, color:C.t3, marginTop:2 }}>{fmtDateShort(c.lastJob)}</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>{fmtDateShort(c.lastJob)}</div>
                     </div>
                   </div>
                 </div>
@@ -2997,13 +3006,13 @@ export default function App() {
     const max = Math.max(...vals.map(x => x.v), 1), ahora = Date.now(), alto = 150;
     const ir = (cambios) => setGraf(g => ({ ...g, sel:null, ...cambios }));
     const abrir = (i) => { const d = r.abrir && r.abrir(i); if (!d) return; if (d.d) ir({ p:"day", o: Math.round((startOfDay() - d.d.getTime())/864e5) }); else ir({ p:d.p, o:d.o }); };
-    const pill = (activo) => ({ padding:"7px 12px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:12, fontWeight:800, background: activo?C.orange:"transparent", color: activo?"#191513":C.t3 });
-    const flecha = (dis) => ({ width:36, height:36, borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, color: dis?C.t4:C.t1, fontSize:18, fontWeight:900, cursor: dis?"default":"pointer", opacity: dis?.4:1 });
+    const pill = (activo) => ({ padding:"7px 12px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-aux)", fontWeight:800, background: activo?C.orange:"transparent", color: activo?"#191513":C.t3 });
+    const flecha = (dis) => ({ width:36, height:36, borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, color: dis?C.t4:C.t1, fontSize:"var(--fs-card)", fontWeight:900, cursor: dis?"default":"pointer", opacity: dis?.4:1 });
     const xs = vals[sel];
     return (
       <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 18px 14px", marginBottom:16 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, flexWrap:"wrap", marginBottom:12 }}>
-          <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.9 }}>Gráfica de ingresos</div>
+          <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.9 }}>Gráfica de ingresos</div>
           <div style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
             {[["vendido","Vendido"],["cobrado","Cobrado"]].map(([k,l]) => <button key={k} onClick={()=>ir({ m:k })} style={pill(m===k)}>{l}</button>)}
           </div>
@@ -3014,9 +3023,9 @@ export default function App() {
         <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
           <button aria-label="Período anterior" onClick={()=>ir({ o:o+1 })} style={flecha(false)}>‹</button>
           <div style={{ flex:1, minWidth:0, textAlign:"center" }}>
-            <div style={{ fontSize:13, color:C.t3, fontWeight:700, textTransform: p==="day"&&o>1?"capitalize":undefined }}>{r.nombre}</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, fontWeight:700, textTransform: p==="day"&&o>1?"capitalize":undefined }}>{r.nombre}</div>
             <div style={{ fontSize:28, fontWeight:900, color:C.t1, letterSpacing:-.5, lineHeight:1.15 }}>{fmtMoney(total)}</div>
-            <div style={{ fontSize:12, color:C.t3, marginTop:2 }}>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>
               {pedidosT} pedido{pedidosT!==1?"s":""}
               {cambio!==null && <> · <b style={{ color: cambio>=0?C.green:C.red }}>{cambio>=0?"▲":"▼"} {Math.abs(cambio)}%</b> vs. el anterior</>}
             </div>
@@ -3025,7 +3034,7 @@ export default function App() {
         </div>
         <div style={{ position:"relative", height:alto+20, marginTop:22 }}>
           <div style={{ position:"absolute", left:0, right:0, top:0, borderTop:`1px dashed ${C.bg5}` }} />
-          <div style={{ position:"absolute", right:0, top:-16, fontSize:11, color:C.t4 }}>{max>1?`máx. ${fmtMoney(max)}`:""}</div>
+          <div style={{ position:"absolute", right:0, top:-16, fontSize:"var(--fs-aux)", color:C.t4 }}>{max>1?`máx. ${fmtMoney(max)}`:""}</div>
           <div style={{ position:"absolute", left:0, right:0, bottom:20, borderTop:`1px solid ${C.bg5}` }} />
           <div role="list" style={{ position:"absolute", inset:"0 0 0 0", display:"flex", alignItems:"flex-end", gap: vals.length>20?2:vals.length>10?4:8 }}>
             {vals.map((x,i) => {
@@ -3034,7 +3043,7 @@ export default function App() {
                 <div key={i} role="listitem" onClick={()=>!futuro&&setGraf(g=>({ ...g, sel: g.sel===i?null:i }))} title={`${r.largo(i)}: ${fmtMoney(x.v)}`}
                   style={{ flex:1, minWidth:0, height:"100%", display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center", cursor: futuro?"default":"pointer" }}>
                   <div style={{ width:"100%", maxWidth:44, height:h, borderRadius:"4px 4px 0 0", background: x.v>0 ? `linear-gradient(180deg,${C.orange},${C.orangeD})` : C.bg5, opacity: futuro ? .25 : sel===null||elegida ? 1 : .45, outline: elegida?`2px solid ${C.yellow}`:"none", outlineOffset:1 }} />
-                  <div style={{ height:20, lineHeight:"20px", fontSize:11, color: elegida?C.t1:C.t3, fontWeight: elegida?800:500, whiteSpace:"nowrap" }}>{r.etiq(i)}</div>
+                  <div style={{ height:20, lineHeight:"20px", fontSize:"var(--fs-aux)", color: elegida?C.t1:C.t3, fontWeight: elegida?800:500, whiteSpace:"nowrap" }}>{r.etiq(i)}</div>
                 </div>
               );
             })}
@@ -3042,9 +3051,9 @@ export default function App() {
         </div>
         <div style={{ minHeight:40, marginTop:8, display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, background: xs?C.bg3:"transparent", borderRadius:C.rSm, padding: xs?"8px 12px":"8px 0" }}>
           {xs ? <>
-            <div style={{ fontSize:13, color:C.t2 }}><b style={{ color:C.t1, textTransform:"capitalize" }}>{r.largo(sel)}</b> · <b style={{ color:C.orange }}>{fmtMoney(xs.v)}</b> · {xs.n} pedido{xs.n!==1?"s":""}</div>
-            {r.abrir && <button onClick={()=>abrir(sel)} style={{ minHeight:32, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer", whiteSpace:"nowrap" }}>Ver {p==="year"?"el mes":"el día"} ›</button>}
-          </> : <div style={{ fontSize:12, color:C.t4 }}>{m==="vendido" ? "Vendido: precio de los pedidos tomados en cada momento." : "Cobrado: adelantos el día del pedido y saldos el día que se cobraron."} Tocá una barra para ver el detalle.</div>}
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2 }}><b style={{ color:C.t1, textTransform:"capitalize" }}>{r.largo(sel)}</b> · <b style={{ color:C.orange }}>{fmtMoney(xs.v)}</b> · {xs.n} pedido{xs.n!==1?"s":""}</div>
+            {r.abrir && <button onClick={()=>abrir(sel)} style={{ minHeight:32, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", whiteSpace:"nowrap" }}>Ver {p==="year"?"el mes":"el día"} ›</button>}
+          </> : <div style={{ fontSize:"var(--fs-aux)", color:C.t4 }}>{m==="vendido" ? "Vendido: precio de los pedidos tomados en cada momento." : "Cobrado: adelantos el día del pedido y saldos el día que se cobraron."} Tocá una barra para ver el detalle.</div>}
         </div>
       </div>
     );
@@ -3056,29 +3065,29 @@ export default function App() {
     <div className="view-pad" style={{ maxWidth:isDesktop?1100:isTablet?800:"100%", margin:"0 auto" }}>
       {/* Tab switcher */}
       <div style={{ display:"flex", gap:0, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
-        <button onClick={()=>setStatsTab('stats')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='stats'?C.orange:"transparent", color:statsTab==='stats'?"#191513":C.t3, boxShadow:statsTab==='stats'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Estadísticas</button>
-        <button onClick={()=>setStatsTab('zonas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='zonas'?C.orange:"transparent", color:statsTab==='zonas'?"#191513":C.t3, boxShadow:statsTab==='zonas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Zonas</button>
-        <button onClick={()=>setStatsTab('maquinas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='maquinas'?C.orange:"transparent", color:statsTab==='maquinas'?"#191513":C.t3, boxShadow:statsTab==='maquinas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Máquinas</button>
-        <button onClick={()=>setStatsTab('utility')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statsTab==='utility'?C.orange:"transparent", color:statsTab==='utility'?"#191513":C.t3, boxShadow:statsTab==='utility'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Utilidad</button>
+        <button onClick={()=>setStatsTab('stats')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statsTab==='stats'?C.orange:"transparent", color:statsTab==='stats'?"#191513":C.t3, boxShadow:statsTab==='stats'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Estadísticas</button>
+        <button onClick={()=>setStatsTab('zonas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statsTab==='zonas'?C.orange:"transparent", color:statsTab==='zonas'?"#191513":C.t3, boxShadow:statsTab==='zonas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Zonas</button>
+        <button onClick={()=>setStatsTab('maquinas')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statsTab==='maquinas'?C.orange:"transparent", color:statsTab==='maquinas'?"#191513":C.t3, boxShadow:statsTab==='maquinas'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Máquinas</button>
+        <button onClick={()=>setStatsTab('utility')} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statsTab==='utility'?C.orange:"transparent", color:statsTab==='utility'?"#191513":C.t3, boxShadow:statsTab==='utility'?"0 3px 12px rgba(241,132,27,.35)":undefined }}>Utilidad</button>
       </div>
       {statsTab==='stats' && <><div style={{ display:"flex", gap:6, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
         {[["day","Hoy"],["week","Semana"],["month","Mes"],["year","Año"]].map(([k,l])=>(
-          <button key={k} onClick={()=>setStatPeriod(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statPeriod===k?C.orange:"transparent", color:statPeriod===k?"#191513":C.t3, transition:"all .15s", boxShadow:statPeriod===k?`0 3px 12px rgba(241,132,27,.35)`:undefined }}>
+          <button key={k} onClick={()=>setStatPeriod(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statPeriod===k?C.orange:"transparent", color:statPeriod===k?"#191513":C.t3, transition:"all .15s", boxShadow:statPeriod===k?`0 3px 12px rgba(241,132,27,.35)`:undefined }}>
             {l}
           </button>
         ))}
       </div>
       <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"20px", marginBottom:12 }}>
-        <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}>Vendido — {periodLabels[statPeriod]}</div>
+        <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}>Vendido — {periodLabels[statPeriod]}</div>
         <div style={{ fontSize:38, fontWeight:900, color:C.t1, letterSpacing:-1, lineHeight:1 }}>{fmtMoney(periodRev)}</div>
-        <div style={{ fontSize:13, color:C.t3, marginTop:10 }}>{periodJobs.length} pedido{periodJobs.length!==1?"s":""} · <b style={{ color:C.orange }}>Cobrado {fmtMoney(cobradoEntre(periodStart))}</b></div>
+        <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:10 }}>{periodJobs.length} pedido{periodJobs.length!==1?"s":""} · <b style={{ color:C.orange }}>Cobrado {fmtMoney(cobradoEntre(periodStart))}</b></div>
       </div>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:16 }}>
         {[["Pedidos",periodJobs.length,"tomados"],["Entregas",shipped.filter(j=>(j.shippedAt||j.createdAt||0)>=periodStart).length,"entregados"]].map(([l,v,s])=>(
           <div key={l} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"16px" }}>
-            <div style={{ fontSize:12, color:C.t3, fontWeight:700, marginBottom:8 }}>{l}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, marginBottom:8 }}>{l}</div>
             <div style={{ fontSize:28, fontWeight:900, color:C.t1 }}>{v}</div>
-            <div style={{ fontSize:12, color:C.t3, marginTop:4 }}>{s}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>{s}</div>
           </div>
         ))}
       </div>
@@ -3089,8 +3098,8 @@ export default function App() {
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"4px 16px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
             {periodByPrinter.map((p,i)=>(
               <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"14px 0", borderBottom:i<periodByPrinter.length-1?`1px solid ${C.bg4}`:"none" }}>
-                <div><div style={{ fontSize:13, fontWeight:700, color:C.t1 }}>{p.name}</div><div style={{ fontSize:12, color:C.t3 }}>{p.total} trabajo{p.total!==1?"s":""}</div></div>
-                <div style={{ fontSize:14, fontWeight:800, color:C.green }}>{p.rev>0?fmtMoney(p.rev):"—"}</div>
+                <div><div style={{ fontSize:"var(--fs-sec)", fontWeight:700, color:C.t1 }}>{p.name}</div><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{p.total} trabajo{p.total!==1?"s":""}</div></div>
+                <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.green }}>{p.rev>0?fmtMoney(p.rev):"—"}</div>
               </div>
             ))}
           </div>
@@ -3105,8 +3114,8 @@ export default function App() {
               return (
                 <div key={i} style={{ padding:"12px 0", borderBottom:i<topMaterials.length-1?`1px solid ${C.bg4}`:"none" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
-                    <span style={{ fontSize:13, fontWeight:700, color:C.t1 }}>{mat}</span>
-                    <span style={{ fontSize:13, color:C.t3 }}>{count} uso{count!==1?"s":""}</span>
+                    <span style={{ fontSize:"var(--fs-sec)", fontWeight:700, color:C.t1 }}>{mat}</span>
+                    <span style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>{count} uso{count!==1?"s":""}</span>
                   </div>
                   <div style={{ height:5, background:C.bg4, borderRadius:C.rXs }}>
                     <div style={{ height:"100%", width:`${(count/maxC)*100}%`, background:`linear-gradient(90deg,${C.orange},${C.yellow})`, borderRadius:C.rXs }} />
@@ -3118,7 +3127,7 @@ export default function App() {
         </>
       )}
       {/* Toggle button for detail */}
-      <button onClick={()=>setShowDetail(v=>!v)} style={{ width:"100%", padding:"12px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.r, color:C.t3, fontSize:13, fontWeight:700, cursor:"pointer", marginBottom:16, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+      <button onClick={()=>setShowDetail(v=>!v)} style={{ width:"100%", padding:"12px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.r, color:C.t3, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer", marginBottom:16, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
         {showDetail ? "▲ Ocultar detalles" : "▼ Ver detalles de ingresos"}
       </button>
       {showDetail && <>
@@ -3126,15 +3135,15 @@ export default function App() {
       {SectionLabel({color:C.t3, children:<>Detalle de ingresos — {periodLabels[statPeriod]}</>})}
       {periodJobs.length===0 ? (
         <div style={{ background:C.bg2, borderRadius:C.r, border:`1px solid ${C.bg4}`, padding:"20px", textAlign:"center", marginBottom:16 }}>
-          <div style={{ fontSize:13, color:C.t3 }}>Sin pedidos en este período</div>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>Sin pedidos en este período</div>
         </div>
       ) : (
         <div style={{ background:C.bg2, borderRadius:C.r, border:`1px solid ${C.bg4}`, marginBottom:16, overflow:"hidden" }}>
           {/* Header */}
           <div style={{ display:"grid", gridTemplateColumns:"1fr auto auto", gap:8, padding:"10px 14px", background:C.bg3, borderBottom:`1px solid ${C.bg4}` }}>
-            <span style={{ fontSize:12, fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7 }}>Producto / Cliente</span>
-            <span style={{ fontSize:12, fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7, textAlign:"right" }}>Cant.</span>
-            <span style={{ fontSize:12, fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7, textAlign:"right", minWidth:80 }}>Total</span>
+            <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7 }}>Producto / Cliente</span>
+            <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7, textAlign:"right" }}>Cant.</span>
+            <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t4, textTransform:"uppercase", letterSpacing:.7, textAlign:"right", minWidth:80 }}>Total</span>
           </div>
           {[...periodJobs].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map((job,i)=>{
             const qty = Number(job.quantity)||1;
@@ -3148,34 +3157,34 @@ export default function App() {
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                 <div style={{ minWidth:0 }}>
                   <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:2 }}>
-                    {isDesign && <span style={{ fontSize:12, background:"#2E1309", color:"#FFF0DE", border:"1px solid #6B2812", borderRadius:C.rPill, padding:"1px 6px", fontWeight:800, flexShrink:0 }}>Diseño</span>}
-                    <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
+                    {isDesign && <span style={{ fontSize:"var(--fs-aux)", background:"#2E1309", color:"#FFF0DE", border:"1px solid #6B2812", borderRadius:C.rPill, padding:"1px 6px", fontWeight:800, flexShrink:0 }}>Diseño</span>}
+                    <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{job.fileName}</div>
                   </div>
                   <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-                    <span style={{ fontSize:12, color:C.t3 }}>{job.clientName||"Sin cliente"}</span>
-                    <span style={{ fontSize:12, background:STATUS[job.status]?.bg, color:STATUS[job.status]?.color, borderRadius:C.rPill, padding:"1px 6px", fontWeight:700, flexShrink:0 }}>{STATUS[job.status]?.label}</span>
+                    <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{job.clientName||"Sin cliente"}</span>
+                    <span style={{ fontSize:"var(--fs-aux)", background:STATUS[job.status]?.bg, color:STATUS[job.status]?.color, borderRadius:C.rPill, padding:"1px 6px", fontWeight:700, flexShrink:0 }}>{STATUS[job.status]?.label}</span>
                   </div>
                   {(job.debe || (dep>0 && job.status!=="shipped")) && (
-                    <div style={{ fontSize:12, marginTop:2 }}>
+                    <div style={{ fontSize:"var(--fs-aux)", marginTop:2 }}>
                       {dep>0 && <span style={{ color:"#F1841B" }}>adelanto Bs.{dep.toFixed(2)}</span>}
                       {pending>0 && <span style={{ color:C.yellow, marginLeft:6 }}>cobrar Bs.{pending.toFixed(2)}</span>}
                     </div>
                   )}
                 </div>
-                <div style={{ fontSize:12, color:C.t3, fontWeight:700, textAlign:"right", flexShrink:0 }}>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, textAlign:"right", flexShrink:0 }}>
                   {qty>1?`×${qty}`:"—"}
                 </div>
                 <div style={{ textAlign:"right", flexShrink:0, minWidth:80 }}>
-                  <div style={{ fontSize:14, fontWeight:900, color:job.status==="shipped"?C.green:C.t1 }}>Bs.{total.toFixed(2)}</div>
-                  {qty>1&&job.unitPrice&&<div style={{ fontSize:12, color:C.t3 }}>Bs.{Number(job.unitPrice).toFixed(2)} c/u</div>}
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:job.status==="shipped"?C.green:C.t1 }}>Bs.{total.toFixed(2)}</div>
+                  {qty>1&&job.unitPrice&&<div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Bs.{Number(job.unitPrice).toFixed(2)} c/u</div>}
                 </div>
               </div>
             );
           })}
           {/* Footer total */}
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", background:C.bg3, borderTop:`1px solid ${C.bg4}` }}>
-            <span style={{ fontSize:12, fontWeight:700, color:C.t2 }}>{periodJobs.length} pedido{periodJobs.length!==1?"s":""}</span>
-            <span style={{ fontSize:16, fontWeight:900, color:C.green }}>Total: Bs.{periodJobs.reduce((s,j)=>s+Number(j.price),0).toFixed(2)}</span>
+            <span style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t2 }}>{periodJobs.length} pedido{periodJobs.length!==1?"s":""}</span>
+            <span style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.green }}>Total: Bs.{periodJobs.reduce((s,j)=>s+Number(j.price),0).toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -3216,21 +3225,21 @@ export default function App() {
       <div className="view-pad" style={{ maxWidth:isDesktop?1100:isTablet?800:"100%", margin:"0 auto" }}>
         <div style={{ display:"flex", gap:6, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
           {[["day","Hoy"],["week","Semana"],["month","Mes"],["year","Año"]].map(([k,l])=>(
-            <button key={k} onClick={()=>setStatPeriod(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:statPeriod===k?C.orange:"transparent", color:statPeriod===k?"#191513":C.t3, boxShadow:statPeriod===k?`0 3px 12px rgba(241,132,27,.35)`:undefined }}>{l}</button>
+            <button key={k} onClick={()=>setStatPeriod(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:statPeriod===k?C.orange:"transparent", color:statPeriod===k?"#191513":C.t3, boxShadow:statPeriod===k?`0 3px 12px rgba(241,132,27,.35)`:undefined }}>{l}</button>
           ))}
         </div>
         <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"20px", marginBottom:12 }}>
-          <div style={{ fontSize:12, color:C.green, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}>Utilidad neta — {periodLabels[statPeriod]}</div>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}>Utilidad neta — {periodLabels[statPeriod]}</div>
           <div style={{ fontSize:38, fontWeight:900, color:pProfit>=0?C.green:C.red, letterSpacing:-1, lineHeight:1 }}>{fmtMoney(pProfit)}</div>
           <div style={{ display:"flex", gap:16, marginTop:12, flexWrap:"wrap" }}>
             {[["Vendido",fmtMoney(pRevenue),C.t1],["Filamento",`- ${fmtMoney(pMat)}`,C.red],["Máquina",`- ${fmtMoney(pMaq)}`,C.red],...(pFallas>0?[["Fallas",`- ${fmtMoney(pFallas)}`,C.red]]:[]),["Margen",`${pMargin.toFixed(0)}%`,pMargin>=50?C.green:pMargin>=25?C.yellow:C.red]].map(([l,v,c])=>(
-              <div key={l}><div style={{ fontSize:12, color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:14, fontWeight:800, color:c }}>{v}</div></div>
+              <div key={l}><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:c }}>{v}</div></div>
             ))}
           </div>
         </div>
         {pRevenue>0 && (
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"14px 16px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
-            <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:C.t3, marginBottom:6 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", fontSize:"var(--fs-aux)", color:C.t3, marginBottom:6 }}>
               <span>Costo ({pRevenue>0?((pMatCost/pRevenue)*100).toFixed(0):0}%)</span>
               <span>Ganancia ({pMargin.toFixed(0)}%)</span>
             </div>
@@ -3241,7 +3250,7 @@ export default function App() {
           </div>
         )}
         {(()=>{ const sp = periodJobs2.filter(j=>Number(j.price)>0 && costoDe(j).sinPeso).length, sm = periodJobs2.filter(j=>Number(j.price)>0 && costoDe(j).sinMat).length;
-          return (sp||sm) ? <div style={{ background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 14px", marginBottom:16, fontSize:13, color:C.yellow, fontWeight:700, lineHeight:1.5 }}>
+          return (sp||sm) ? <div style={{ background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 14px", marginBottom:16, fontSize:"var(--fs-sec)", color:C.yellow, fontWeight:700, lineHeight:1.5 }}>
             {sp>0 && <div>{sp} trabajo{sp>1?"s":""} sin peso: su filamento no se cuenta, la utilidad real es menor.</div>}
             {sm>0 && <div>{sm} trabajo{sm>1?"s":""} de un material sin costo por kg (configuralo abajo).</div>}
           </div> : null; })()}
@@ -3251,10 +3260,10 @@ export default function App() {
             {bajos.slice(0, lim("bajos")).map((j,i)=>{ const gan = Number(j.price)-j.matCost-j.maqCost; return (
               <div key={j.id} onClick={()=>goToJob(j.id)} style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 0", borderTop:i?`1px solid ${C.bg4}`:"none", cursor:"pointer" }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
-                  <div style={{ fontSize:12, color:C.t3 }}>Cobraste {fmtMoney(j.price)} · costo {fmtMoney(j.matCost+j.maqCost)} · sugerido {fmtMoney(precioSugerido(j))}</div>
+                  <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Cobraste {fmtMoney(j.price)} · costo {fmtMoney(j.matCost+j.maqCost)} · sugerido {fmtMoney(precioSugerido(j))}</div>
                 </div>
-                <span style={{ fontSize:13, fontWeight:900, color:gan<0?"#FF8A6B":C.yellow, flexShrink:0 }}>{(gan/Number(j.price)*100).toFixed(0)}%</span>
+                <span style={{ fontSize:"var(--fs-sec)", fontWeight:900, color:gan<0?"#FF8A6B":C.yellow, flexShrink:0 }}>{(gan/Number(j.price)*100).toFixed(0)}%</span>
               </div>); })}
             {VerMas("bajos", bajos.length)}
           </div>
@@ -3264,10 +3273,10 @@ export default function App() {
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"14px 16px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
             <div style={{ display:"flex", gap:20, flexWrap:"wrap", marginBottom:10 }}>
               {[["Fallas",fallasP.length],["Filamento perdido",`${Math.round(fallasP.reduce((s,f)=>s+(Number(f.gramos)||0),0))} g`],["Te costaron",fmtMoney(pFallas)]].map(([l,v])=>(
-                <div key={l}><div style={{ fontSize:12, color:C.t3 }}>{l}</div><div style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{v}</div></div>
+                <div key={l}><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{l}</div><div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{v}</div></div>
               ))}
             </div>
-            <div style={{ fontSize:13, color:C.t2, lineHeight:1.7 }}>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, lineHeight:1.7 }}>
               <div><b style={{ color:C.t3 }}>Por motivo:</b> {Object.entries(porMotivo).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`${m} (${n})`).join(" · ")}</div>
               <div><b style={{ color:C.t3 }}>Por máquina:</b> {Object.entries(porImpresora).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`${m} (${n})`).join(" · ")}</div>
             </div>
@@ -3277,9 +3286,9 @@ export default function App() {
         <div style={{ background:C.bg2, borderRadius:C.r, padding:"4px 16px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
           {[["luzHora","Luz por hora de impresión","Bs","Con ~Bs 225/mes y 4 máquinas sale ~Bs 0.15 por hora"],["desgasteHora","Desgaste por hora","Bs","Lo que pierde la máquina por hora (precio ÷ horas de vida)"],["margenMin","Margen mínimo","%","Debajo de esto el trabajo se marca como precio bajo"]].map(([k,l,u,ayuda],i)=>(
             <div key={k} style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 0", borderTop:i?`1px solid ${C.bg4}`:"none" }}>
-              <div style={{ flex:1 }}><div style={{ fontSize:13, fontWeight:700, color:C.t1 }}>{l}</div><div style={{ fontSize:12, color:C.t3 }}>{ayuda}</div></div>
+              <div style={{ flex:1 }}><div style={{ fontSize:"var(--fs-sec)", fontWeight:700, color:C.t1 }}>{l}</div><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{ayuda}</div></div>
               <input key={k+":"+operacion[k]} type="number" step="0.01" defaultValue={operacion[k]} onBlur={e=>guardarOp(k,e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") e.currentTarget.blur(); }} aria-label={l} style={{ ...inputSt, width:90, padding:"8px 10px", textAlign:"right" }} />
-              <span style={{ fontSize:13, color:C.t3, width:20 }}>{u}</span>
+              <span style={{ fontSize:"var(--fs-sec)", color:C.t3, width:20 }}>{u}</span>
             </div>
           ))}
         </div>
@@ -3288,22 +3297,22 @@ export default function App() {
           {allMaterials.map((mat,i)=>(
             <div key={mat} style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 0", borderBottom:i<allMaterials.length-1?`1px solid ${C.bg4}`:"none" }}>
               <div style={{ flex:1 }}>
-                <div style={{ fontSize:13, fontWeight:700, color:C.t1 }}>{mat}</div>
-                {matCosts[mat] ? <div style={{ fontSize:12, color:C.t3 }}>Bs. {matCosts[mat]} / kg · Bs. {(matCosts[mat]/1000).toFixed(3)} / g</div>
-                  : <div style={{ fontSize:12, color:C.yellow }}>Sin configurar</div>}
+                <div style={{ fontSize:"var(--fs-sec)", fontWeight:700, color:C.t1 }}>{mat}</div>
+                {matCosts[mat] ? <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Bs. {matCosts[mat]} / kg · Bs. {(matCosts[mat]/1000).toFixed(3)} / g</div>
+                  : <div style={{ fontSize:"var(--fs-aux)", color:C.yellow }}>Sin configurar</div>}
               </div>
               {editingCost===mat ? (
                 <div style={{ display:"flex", gap:6, alignItems:"center" }}>
                   <input style={{ ...inputSt, width:85, padding:"8px 12px", border:`1.5px solid ${C.orange}` }} type="number" placeholder="121" value={costInput} onChange={e=>setCostInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")saveCost(mat,costInput);if(e.key==="Escape"){setEditingCost(null);setCostInput("");}}} autoFocus />
-                  <button onClick={()=>saveCost(mat,costInput)} style={{ padding:"8px 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer" }}>✓</button>
-                  <button onClick={()=>{setEditingCost(null);setCostInput("");}} style={{ padding:"8px 12px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:12, cursor:"pointer" }}>✕</button>
+                  <button onClick={()=>saveCost(mat,costInput)} style={{ padding:"8px 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>✓</button>
+                  <button onClick={()=>{setEditingCost(null);setCostInput("");}} style={{ padding:"8px 12px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", cursor:"pointer" }}>✕</button>
                 </div>
               ) : (
                 <div style={{ display:"flex", gap:6 }}>
-                  <button onClick={()=>{setEditingCost(mat);setCostInput(matCosts[mat]||"");}} style={{ padding:"8px 14px", background:matCosts[mat]?C.bg3:C.orangeBg, color:matCosts[mat]?C.t2:C.orange, border:`1px solid ${matCosts[mat]?C.bg5:C.orange}`, borderRadius:C.rSm, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+                  <button onClick={()=>{setEditingCost(mat);setCostInput(matCosts[mat]||"");}} style={{ padding:"8px 14px", background:matCosts[mat]?C.bg3:C.orangeBg, color:matCosts[mat]?C.t2:C.orange, border:`1px solid ${matCosts[mat]?C.bg5:C.orange}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer" }}>
                     {matCosts[mat]?`Bs. ${matCosts[mat]}`:"+ Agregar"}
                   </button>
-                  {matCosts[mat] && <button onClick={()=>deleteCost(mat)} style={{ padding:"8px 10px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:12, cursor:"pointer" }}>×</button>}
+                  {matCosts[mat] && <button onClick={()=>deleteCost(mat)} style={{ padding:"8px 10px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", cursor:"pointer" }}>×</button>}
                 </div>
               )}
             </div>
@@ -3313,8 +3322,8 @@ export default function App() {
         <div style={{ background:C.bg2, borderRadius:C.r, padding:"4px 16px", marginBottom:16, border:`1px solid ${C.bg4}` }}>
           {[["Total vendido",fmtMoney(totalRevenue)],["Costos (filamento, máquina y fallas)",`- ${fmtMoney(totalMatCost)}`],["Utilidad neta",fmtMoney(totalProfit)],["Margen promedio",`${avgMargin.toFixed(1)}%`]].map(([l,v],i,arr)=>(
             <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 0", borderBottom:i<arr.length-1?`1px solid ${C.bg4}`:"none" }}>
-              <span style={{ fontSize:13, color:C.t2 }}>{l}</span>
-              <span style={{ fontSize:13, fontWeight:800, color:i===2?totalProfit>=0?C.green:C.red:i===3?avgMargin>=50?C.green:avgMargin>=25?C.yellow:C.red:C.t1 }}>{v}</span>
+              <span style={{ fontSize:"var(--fs-sec)", color:C.t2 }}>{l}</span>
+              <span style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:i===2?totalProfit>=0?C.green:C.red:i===3?avgMargin>=50?C.green:avgMargin>=25?C.yellow:C.red:C.t1 }}>{v}</span>
             </div>
           ))}
         </div>
@@ -3330,8 +3339,8 @@ export default function App() {
     return (
       <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"14px 16px", marginTop:-4, marginBottom:16 }}>
         <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:8, marginBottom:10, flexWrap:"wrap" }}>
-          <div style={{ fontSize:13, fontWeight:900, color:C.t2, textTransform:"uppercase", letterSpacing:.7 }}>Mantenimiento</div>
-          <div style={{ fontSize:13, color:C.t3 }}><b style={{ color:C.t1 }}>{Math.round(horas)} h</b> impresas{Number(p.segPuenteDesde) ? <span> · reales desde el {new Date(Number(p.segPuenteDesde)).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</span> : null}{fallasP.length?` · ${fallasP.length} falla${fallasP.length>1?"s":""}`:""}</div>
+          <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, color:C.t2, textTransform:"uppercase", letterSpacing:.7 }}>Mantenimiento</div>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}><b style={{ color:C.t1 }}>{Math.round(horas)} h</b> impresas{Number(p.segPuenteDesde) ? <span> · reales desde el {new Date(Number(p.segPuenteDesde)).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</span> : null}{fallasP.length?` · ${fallasP.length} falla${fallasP.length>1?"s":""}`:""}</div>
         </div>
         {tareas.map(t => {
           const k = p.id+":"+t.id, pct = Math.max(0, Math.min(100, t.uso/(Number(t.cada)||1)*100));
@@ -3339,22 +3348,22 @@ export default function App() {
           return (
             <div key={t.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderTop:`1px solid ${C.bg4}` }}>
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{t.nombre}</div>
-                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color:C.t3, marginTop:2, flexWrap:"wrap" }}>
+                <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{t.nombre}</div>
+                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color:C.t3, marginTop:2, flexWrap:"wrap" }}>
                   {editMant===k ? (
                     <span style={{ display:"inline-flex", gap:6, alignItems:"center" }}>cada
-                      <input autoFocus type="number" value={editMantVal} onChange={e=>setEditMantVal(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ mantCada(p,t.id,editMantVal); setEditMant(null);} if(e.key==="Escape") setEditMant(null); }} style={{ ...inputSt, width:80, padding:"4px 8px", fontSize:13 }} /> h
+                      <input autoFocus type="number" value={editMantVal} onChange={e=>setEditMantVal(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ mantCada(p,t.id,editMantVal); setEditMant(null);} if(e.key==="Escape") setEditMant(null); }} style={{ ...inputSt, width:80, padding:"4px 8px", fontSize:"var(--fs-sec)" }} /> h
                       <button onClick={()=>{ mantCada(p,t.id,editMantVal); setEditMant(null); }} style={{ background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, padding:"4px 10px", fontWeight:900, cursor:"pointer", minHeight:32 }}>OK</button>
                     </span>
                   ) : (
-                    <button onClick={()=>{ setEditMant(k); setEditMantVal(String(t.cada)); }} title="Cambiar intervalo" style={{ background:"none", border:"none", padding:0, minHeight:0, minWidth:0, color:C.t3, fontSize:12, cursor:"pointer", textDecoration:"underline", textDecorationColor:C.bg5, textUnderlineOffset:3 }}>cada {t.cada} h</button>
+                    <button onClick={()=>{ setEditMant(k); setEditMantVal(String(t.cada)); }} title="Cambiar intervalo" style={{ background:"none", border:"none", padding:0, minHeight:0, minWidth:0, color:C.t3, fontSize:"var(--fs-aux)", cursor:"pointer", textDecoration:"underline", textDecorationColor:C.bg5, textUnderlineOffset:3 }}>cada {t.cada} h</button>
                   )}
                   <span style={{ color, fontWeight:800 }}>{t.vencida ? `toca ahora (pasó ${Math.round(-t.faltan)} h)` : `faltan ${Math.round(t.faltan)} h`}</span>
                   {t.hechoAt && <span>· hecho {haceDias(t.hechoAt)}</span>}
                 </div>
                 <div style={{ height:5, background:C.bg4, borderRadius:4, marginTop:6, overflow:"hidden" }}><div style={{ height:"100%", width:`${pct}%`, background:color }} /></div>
               </div>
-              <button onClick={()=>mantHecho(p,t.id)} style={{ minHeight:40, padding:"0 14px", borderRadius:C.rSm, border:`1px solid ${t.vencida?C.orange:C.bg5}`, background:t.vencida?C.orange:C.bg3, color:t.vencida?"#191513":C.t2, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}>Hecho</button>
+              <button onClick={()=>mantHecho(p,t.id)} style={{ minHeight:40, padding:"0 14px", borderRadius:C.rSm, border:`1px solid ${t.vencida?C.orange:C.bg5}`, background:t.vencida?C.orange:C.bg3, color:t.vencida?"#191513":C.t2, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Hecho</button>
             </div>
           );
         })}
@@ -3368,7 +3377,9 @@ export default function App() {
       {SectionLabel({color:C.t3, children:<>Tus impresoras</>})}
       {PanelPuente()}
       {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p, showActions:true})}{PanelMant(p)}</Fragment>)}
-      <button onClick={()=>{setEditP(null);setPForm(P0);setShowPForm(true);}} style={{ width:"100%", padding:"16px", background:C.bg2, border:`2px dashed ${C.bg5}`, borderRadius:C.r, color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:4 }}>
+      {/* Diagnóstico (antes estaba en el menú lateral): cuánto tardó en abrir y en conectarse */}
+      <div style={{ margin:"6px 2px 14px" }}>{TextoArranque()}</div>
+      <button onClick={()=>{setEditP(null);setPForm(P0);setShowPForm(true);}} style={{ width:"100%", padding:"16px", background:C.bg2, border:`2px dashed ${C.bg5}`, borderRadius:C.r, color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:4 }}>
         + Agregar nueva impresora
       </button>
     </div>
@@ -3409,27 +3420,67 @@ export default function App() {
       : { background:C.bg4, color:C.t1, border:`1px solid ${C.bg5}` };
     const sel = filas.flatMap(f => f.bloques.map(b => ({ ...b, p:f.p }))).find(b => b.k === planSel);
     const ANCHO_NOMBRE = isMobile ? 112 : 170;
+    const modo = planModo || (isMobile ? "agenda" : "linea");
+    const soloHora = (t) => new Date(t).toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" });
+    // Agenda (celu): una tarjeta por máquina con sus trabajos uno debajo del otro, sin recortar nombres
+    const Agenda = () => (
+      <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+        {filas.map(({ p, bloques }) => {
+          const ultimo = bloques[bloques.length-1], viva = vivaDe(p.id), est = viva ? (ESTADO_M[viva.estado] || ESTADO_M.libre) : null;
+          return (
+            <div key={p.id} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"14px 14px 8px" }}>
+              <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8 }}>
+                <span aria-hidden="true" style={{ width:10, height:10, borderRadius:"50%", background: est ? est.c : C.t4, flexShrink:0 }} />
+                <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, flex:1, minWidth:0, lineHeight:1.25 }}>{p.name}</div>
+              </div>
+              {!bloques.length && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"4px 0 8px" }}>Sin trabajos asignados · libre ahora</div>}
+              {bloques.map(b => (
+                <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
+                  style={{ width:"100%", display:"flex", gap:12, alignItems:"flex-start", textAlign:"left", padding:"10px 0", background:"transparent", border:"none", borderTop:`1px solid ${C.bg4}`, cursor:"pointer", color:C.t1 }}>
+                  <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-base)", fontWeight:800, color: b.tipo==="ahora" ? C.orange : C.t2, lineHeight:1.35 }}>{soloHora(b.ini)} – {soloHora(b.fin)}{new Date(b.fin).toDateString()!==new Date().toDateString() && <div style={{ fontSize:"var(--fs-base)", color:C.t3, fontWeight:700, textTransform:"capitalize" }}>{new Date(b.fin).toLocaleDateString("es-ES",{ weekday:"short", day:"numeric" }).replace(".","")}</div>}</div>
+                  <div style={{ flex:1, minWidth:0, borderLeft:`3px solid ${b.tipo==="ahora"?C.orange:b.tipo==="pausa"?"#E9521E":b.tipo==="sinpedido"?C.orange:C.bg5}`, paddingLeft:10 }}>
+                    <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, lineHeight:1.3, overflowWrap:"anywhere" }}>{b.j ? b.j.fileName : `Sin pedido · ${b.archivo}`}</div>
+                    <div style={{ fontSize:"var(--fs-base)", color:C.t3, marginTop:2 }}>{[b.j?.clientName, b.tipo==="ahora"?"imprimiendo":b.tipo==="pausa"?"en pausa":b.tipo==="sinpedido"?"sin pedido vinculado":"en cola", b.sinTiempo?"sin duración cargada":null].filter(Boolean).join(" · ")}</div>
+                    {tarde(b) && <div style={{ fontSize:"var(--fs-base)", color:"#FF8A6B", fontWeight:800, marginTop:2 }}>No llega a la entrega ({hora(b.j.deliveryAt)})</div>}
+                  </div>
+                </button>
+              ))}
+              {ultimo && <div style={{ display:"flex", gap:12, padding:"10px 0 6px", borderTop:`1px solid ${C.bg4}` }}>
+                <div style={{ width:104, flexShrink:0, fontSize:"var(--fs-base)", fontWeight:800, color:C.t2 }}>{soloHora(ultimo.fin)}</div>
+                <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700, paddingLeft:13 }}>Disponible</div>
+              </div>}
+            </div>
+          );
+        })}
+      </div>
+    );
     return (
       <div className="view-pad" style={{ maxWidth:isDesktop?1500:"100%", margin:"0 auto" }}>
         <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:12, flexWrap:"wrap", marginBottom:6 }}>
           <div>
-            <div style={{ fontSize:22, fontWeight:900, color:C.t1 }}>Planificador</div>
-            <div style={{ fontSize:13, color:C.t3, marginTop:2, maxWidth:620 }}>Lo que imprime cada máquina y lo que le sigue en su cola, con la hora estimada de fin. Es una cuenta seguida: no suma el rato entre una impresión y la siguiente.</div>
+            <div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.t1 }}>Planificador</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2, maxWidth:620 }}>Lo que imprime cada máquina y lo que le sigue en su cola, con la hora estimada de fin. Es una cuenta seguida: no suma el rato entre una impresión y la siguiente.</div>
           </div>
-          <div role="group" aria-label="Cuánto tiempo mostrar" style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
-            {[[12,"12 h"],[24,"24 h"],[72,"3 días"]].map(([h,l]) => <button key={h} onClick={()=>setPlanHoras(h)} aria-pressed={planHoras===h} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:planHoras===h?C.orange:"transparent", color:planHoras===h?"#191513":C.t3 }}>{l}</button>)}
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+          <div role="group" aria-label="Cómo verlo" style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
+            {[["agenda","Agenda"],["linea","Línea de tiempo"]].map(([k,l]) => <button key={k} onClick={()=>setPlanModo(k)} aria-pressed={modo===k} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-base)", fontWeight:800, background:modo===k?C.orange:"transparent", color:modo===k?"#191513":C.t3 }}>{l}</button>)}
+          </div>
+          {modo==="linea" && <div role="group" aria-label="Cuánto tiempo mostrar" style={{ display:"flex", gap:2, background:C.bg3, borderRadius:C.rPill, padding:3 }}>
+            {[[12,"12 h"],[24,"24 h"],[72,"3 días"]].map(([h,l]) => <button key={h} onClick={()=>setPlanHoras(h)} aria-pressed={planHoras===h} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:planHoras===h?C.orange:"transparent", color:planHoras===h?"#191513":C.t3 }}>{l}</button>)}
+          </div>}
           </div>
         </div>
-        <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:12, color:C.t3, margin:"10px 0 12px" }}>
+        {modo==="agenda" ? <div style={{ marginTop:12 }}>{Agenda()}</div> : <>
+        <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:"var(--fs-aux)", color:C.t3, margin:"10px 0 12px" }}>
           {[["ahora","Imprimiendo"],["cola","En cola"],["pausa","En pausa"],["sinpedido","Sin pedido vinculado"]].map(([t,l]) => <span key={t} style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, ...estilo({ tipo:t }) }} />{l}</span>)}
           <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><span aria-hidden="true" style={{ width:16, height:10, borderRadius:3, background:C.bg4, boxShadow:`inset 0 -3px 0 ${C.red}` }} />No llega a la entrega</span>
         </div>
         <div style={{ overflowX:"auto", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"10px 12px 14px" }}>
           <div style={{ minWidth: isMobile ? 640 : 0 }}>
             <div style={{ display:"flex", height:22, marginBottom:4 }}>
-              <div style={{ width:ANCHO_NOMBRE, flexShrink:0, fontSize:12, color:C.orange, fontWeight:800 }}>Ahora {new Date(ahoraT).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</div>
+              <div style={{ width:ANCHO_NOMBRE, flexShrink:0, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800 }}>Ahora {new Date(ahoraT).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</div>
               <div style={{ position:"relative", flex:1 }}>
-                {marcas.map(t => { const d = new Date(t); return <span key={t} style={{ position:"absolute", left:`${pos(t)}%`, transform:"translateX(-50%)", fontSize:12, color: d.getHours()===0 ? C.t1 : C.t4, fontWeight: d.getHours()===0 ? 800 : 500, whiteSpace:"nowrap" }}>{d.getHours()===0 ? d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric"}).replace(".","") : `${d.getHours()}h`}</span>; })}
+                {marcas.map(t => { const d = new Date(t); return <span key={t} style={{ position:"absolute", left:`${pos(t)}%`, transform:"translateX(-50%)", fontSize:"var(--fs-aux)", color: d.getHours()===0 ? C.t1 : C.t4, fontWeight: d.getHours()===0 ? 800 : 500, whiteSpace:"nowrap" }}>{d.getHours()===0 ? d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric"}).replace(".","") : `${d.getHours()}h`}</span>; })}
               </div>
             </div>
             {filas.map(({ p, bloques }) => {
@@ -3437,8 +3488,8 @@ export default function App() {
               return (
                 <div key={p.id} style={{ display:"flex", alignItems:"center", minHeight:58, borderTop:`1px solid ${C.bg4}` }}>
                   <div style={{ width:ANCHO_NOMBRE, flexShrink:0, paddingRight:10, minWidth:0 }}>
-                    <div title={p.name} style={{ fontSize:14, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
-                    <div style={{ fontSize:12, color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${hora(ultimo.fin)}` : "Libre ahora"}</div>
+                    <div title={p.name} style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${hora(ultimo.fin)}` : "Libre ahora"}</div>
                   </div>
                   <div style={{ position:"relative", flex:1, height:42 }}>
                     {marcas.map(t => <div key={t} aria-hidden="true" style={{ position:"absolute", left:`${pos(t)}%`, top:-8, bottom:-8, width:1, background: new Date(t).getHours()===0 ? C.bg5 : C.bg3 }} />)}
@@ -3447,37 +3498,38 @@ export default function App() {
                       return (
                         <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
                           title={`${nombre}${b.j?.clientName?` · ${b.j.clientName}`:""} · ${hora(b.ini)} → ${hora(b.fin)}`}
-                          style={{ position:"absolute", left:`${izq}%`, width:`calc(${ancho}% - 3px)`, top:2, bottom:2, borderRadius:C.rXs||6, padding:"0 8px", textAlign:"left", cursor:"pointer", overflow:"hidden", whiteSpace:"nowrap", textOverflow:"ellipsis", fontSize:12, fontWeight:800, lineHeight:"16px", display:"flex", flexDirection:"column", justifyContent:"center",
+                          style={{ position:"absolute", left:`${izq}%`, width:`calc(${ancho}% - 3px)`, top:2, bottom:2, borderRadius:C.rXs||6, padding:"0 8px", textAlign:"left", cursor:"pointer", overflow:"hidden", whiteSpace:"nowrap", textOverflow:"ellipsis", fontSize:"var(--fs-aux)", fontWeight:800, lineHeight:"16px", display:"flex", flexDirection:"column", justifyContent:"center",
                             ...estilo(b), ...(tarde(b) ? { boxShadow:`inset 0 -3px 0 ${C.red}` } : {}), outline: planSel===b.k ? `2px solid ${C.t1}` : "none", outlineOffset:1 }}>
                           <span style={{ overflow:"hidden", textOverflow:"ellipsis" }}>{nombre}</span>
                           {ancho > 9 && <span style={{ fontWeight:600, opacity:.8, overflow:"hidden", textOverflow:"ellipsis" }}>hasta {hora(b.fin)}</span>}
                         </button>
                       );
                     })}
-                    {fuera > 0 && <span style={{ position:"absolute", right:4, top:"50%", transform:"translateY(-50%)", fontSize:12, fontWeight:800, color:C.t2, background:C.bg2, padding:"2px 6px", borderRadius:C.rPill }}>+{fuera} después</span>}
-                    {!bloques.length && <span style={{ position:"absolute", left:8, top:"50%", transform:"translateY(-50%)", fontSize:12, color:C.t4 }}>Sin trabajos asignados</span>}
+                    {fuera > 0 && <span style={{ position:"absolute", right:4, top:"50%", transform:"translateY(-50%)", fontSize:"var(--fs-aux)", fontWeight:800, color:C.t2, background:C.bg2, padding:"2px 6px", borderRadius:C.rPill }}>+{fuera} después</span>}
+                    {!bloques.length && <span style={{ position:"absolute", left:8, top:"50%", transform:"translateY(-50%)", fontSize:"var(--fs-aux)", color:C.t4 }}>Sin trabajos asignados</span>}
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
+        </>}
         {sel && (
           <div style={{ marginTop:12, background:C.bg2, border:`1px solid ${tarde(sel)?"#7A2A18":C.bg5}`, borderRadius:C.r, padding:"14px 16px", display:"flex", gap:14, alignItems:"center", flexWrap:"wrap" }}>
             <div style={{ flex:"1 1 260px", minWidth:0 }}>
-              <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7 }}>{sel.p.name} · {sel.tipo==="ahora"?"imprimiendo":sel.tipo==="pausa"?"en pausa":sel.tipo==="sinpedido"?"sin pedido vinculado":"en cola"}</div>
-              <div style={{ fontSize:17, fontWeight:900, color:C.t1, marginTop:2, overflowWrap:"anywhere" }}>{sel.j ? sel.j.fileName : sel.archivo}</div>
-              <div style={{ fontSize:13, color:C.t3, marginTop:2 }}>{[sel.j?.clientName, `${hora(sel.ini)} → ${hora(sel.fin)}`, sel.sinTiempo ? "sin duración cargada" : null].filter(Boolean).join(" · ")}</div>
-              {tarde(sel) && <div style={{ fontSize:13, color:"#FF8A6B", fontWeight:800, marginTop:6 }}>Terminaría después de la entrega acordada ({hora(sel.j.deliveryAt)}). Subilo en la cola o pasalo a otra máquina.</div>}
+              <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7 }}>{sel.p.name} · {sel.tipo==="ahora"?"imprimiendo":sel.tipo==="pausa"?"en pausa":sel.tipo==="sinpedido"?"sin pedido vinculado":"en cola"}</div>
+              <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginTop:2, overflowWrap:"anywhere" }}>{sel.j ? sel.j.fileName : sel.archivo}</div>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{[sel.j?.clientName, `${hora(sel.ini)} → ${hora(sel.fin)}`, sel.sinTiempo ? "sin duración cargada" : null].filter(Boolean).join(" · ")}</div>
+              {tarde(sel) && <div style={{ fontSize:"var(--fs-sec)", color:"#FF8A6B", fontWeight:800, marginTop:6 }}>Terminaría después de la entrega acordada ({hora(sel.j.deliveryAt)}). Subilo en la cola o pasalo a otra máquina.</div>}
             </div>
-            {sel.j && <button onClick={()=>goToJob(sel.j.id)} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Ver trabajo</button>}
-            {sel.tipo==="sinpedido" && <button onClick={()=>setAsignarM({ m:sel.viva, pid:sel.p.id })} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Vincular pedido</button>}
+            {sel.j && <button onClick={()=>goToJob(sel.j.id)} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>Ver trabajo</button>}
+            {sel.tipo==="sinpedido" && <button onClick={()=>setAsignarM({ m:sel.viva, pid:sel.p.id })} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>Vincular pedido</button>}
           </div>
         )}
         {sinMaquina.length > 0 && (<>
           {SectionLabel({color:C.yellow, children:<>Sin máquina asignada ({sinMaquina.length})</>})}
           <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-            {sinMaquina.slice(0,10).map(j => <button key={j.id} onClick={()=>goToJob(j.id)} style={{ display:"flex", justifyContent:"space-between", gap:10, padding:"10px 12px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", textAlign:"left", fontSize:14, fontWeight:800 }}><span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</span><span style={{ fontSize:12, color:C.t3, flexShrink:0 }}>{fmtTime(minutosTotales(j))}</span></button>)}
+            {sinMaquina.slice(0,10).map(j => <button key={j.id} onClick={()=>goToJob(j.id)} style={{ display:"flex", justifyContent:"space-between", gap:10, padding:"10px 12px", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", textAlign:"left", fontSize:"var(--fs-base)", fontWeight:800 }}><span style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}</span><span style={{ fontSize:"var(--fs-aux)", color:C.t3, flexShrink:0 }}>{fmtTime(minutosTotales(j))}</span></button>)}
           </div>
         </>)}
       </div>
@@ -3493,26 +3545,26 @@ export default function App() {
       <div className="view-pad" style={{ maxWidth:isDesktop?1400:isTablet?900:"100%", margin:"0 auto" }}>
         {/* Sub-tab switcher */}
         <div style={{ display:"flex", gap:0, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
-          <button onClick={()=>setProdTab("catalogo")} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:prodTab==="catalogo"?C.orange:"transparent", color:prodTab==="catalogo"?"#191513":C.t3, boxShadow:prodTab==="catalogo"?"0 3px 12px rgba(241,132,27,.35)":undefined }}>
-            Catálogo{products.length>0 && <span style={{ marginLeft:6, fontSize:12, opacity:.85 }}>{products.length}</span>}
+          <button onClick={()=>setProdTab("catalogo")} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:prodTab==="catalogo"?C.orange:"transparent", color:prodTab==="catalogo"?"#191513":C.t3, boxShadow:prodTab==="catalogo"?"0 3px 12px rgba(241,132,27,.35)":undefined }}>
+            Catálogo{products.length>0 && <span style={{ marginLeft:6, fontSize:"var(--fs-aux)", opacity:.85 }}>{products.length}</span>}
           </button>
-          <button onClick={()=>setProdTab("stock")} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:prodTab==="stock"?C.orange:"transparent", color:prodTab==="stock"?"#191513":C.t3, boxShadow:prodTab==="stock"?"0 3px 12px rgba(241,132,27,.35)":undefined, position:"relative" }}>
+          <button onClick={()=>setProdTab("stock")} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:prodTab==="stock"?C.orange:"transparent", color:prodTab==="stock"?"#191513":C.t3, boxShadow:prodTab==="stock"?"0 3px 12px rgba(241,132,27,.35)":undefined, position:"relative" }}>
             Stock
-            {totalStock>0 && <span style={{ marginLeft:6, background:prodTab==="stock"?"rgba(25,21,19,.25)":C.orange, color:"#191513", borderRadius:C.rPill, padding:"1px 8px", fontSize:12, fontWeight:900 }}>{totalStock}</span>}
+            {totalStock>0 && <span style={{ marginLeft:6, background:prodTab==="stock"?"rgba(25,21,19,.25)":C.orange, color:"#191513", borderRadius:C.rPill, padding:"1px 8px", fontSize:"var(--fs-aux)", fontWeight:900 }}>{totalStock}</span>}
           </button>
         </div>
 
         {/* ── CATÁLOGO ── */}
         {prodTab==="catalogo" && <>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-            <div style={{ fontSize:12, color:C.t3 }}>Toca <strong style={{ color:C.orange }}>+ Cola</strong> o <strong style={{ color:C.green }}>+ Stock</strong></div>
-            <button onClick={()=>{ setEditProduct(null); setProdForm({ name:"", price:"", duration:"", weight:"", material:"", color:"", notes:"", category:"" }); setShowProductForm(true); }} style={{ background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, padding:"10px 16px", fontSize:13, fontWeight:900, cursor:"pointer", boxShadow:`0 3px 14px rgba(241,132,27,.4)` }}>+ Nuevo</button>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Toca <strong style={{ color:C.orange }}>+ Cola</strong> o <strong style={{ color:C.green }}>+ Stock</strong></div>
+            <button onClick={()=>{ setEditProduct(null); setProdForm({ name:"", price:"", duration:"", weight:"", material:"", color:"", notes:"", category:"" }); setShowProductForm(true); }} style={{ background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, padding:"10px 16px", fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", boxShadow:`0 3px 14px rgba(241,132,27,.4)` }}>+ Nuevo</button>
           </div>
           {/* Search bar */}
           <div style={{ position:"relative", marginBottom:12 }}>
-            <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:16, pointerEvents:"none" }}><Icono e="🔍" size={17} /></div>
+            <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:"var(--fs-bt)", pointerEvents:"none" }}><Icono e="🔍" size={17} /></div>
             <input style={{ ...inputSt, paddingLeft:42, background:C.bg3, borderColor:prodSearch?C.orange:C.bg5 }} placeholder="Buscar producto..." value={prodSearch} onChange={e=>setProdSearch(e.target.value)} />
-            {prodSearch && <button onClick={()=>setProdSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:18, cursor:"pointer", lineHeight:1 }}>✕</button>}
+            {prodSearch && <button onClick={()=>setProdSearch("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:C.t3, fontSize:"var(--fs-card)", cursor:"pointer", lineHeight:1 }}>✕</button>}
           </div>
           {/* Category filter chips */}
           {(()=>{
@@ -3521,9 +3573,9 @@ export default function App() {
             return (
               <div style={{ display:"flex", gap:6, overflowX:"auto", paddingBottom:4, marginBottom:12 }}>
                 {cats.map(cat=>(
-                  <button key={cat} onClick={()=>setProdCatFilter(cat)} style={{ padding:"8px 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:12, fontWeight:800, whiteSpace:"nowrap", flexShrink:0, background:prodCatFilter===cat?C.orange:C.bg3, color:prodCatFilter===cat?"#191513":C.t3, boxShadow:prodCatFilter===cat?"0 3px 12px rgba(241,132,27,.35)":undefined }}>
+                  <button key={cat} onClick={()=>setProdCatFilter(cat)} style={{ padding:"8px 14px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-aux)", fontWeight:800, whiteSpace:"nowrap", flexShrink:0, background:prodCatFilter===cat?C.orange:C.bg3, color:prodCatFilter===cat?"#191513":C.t3, boxShadow:prodCatFilter===cat?"0 3px 12px rgba(241,132,27,.35)":undefined }}>
                     {cat==="all"?"Todos":cat}
-                    {cat!=="all" && <span style={{ marginLeft:6, fontSize:12, opacity:.8 }}>{products.filter(p=>p.category===cat).length}</span>}
+                    {cat!=="all" && <span style={{ marginLeft:6, fontSize:"var(--fs-aux)", opacity:.8 }}>{products.filter(p=>p.category===cat).length}</span>}
                   </button>
                 ))}
               </div>
@@ -3544,37 +3596,37 @@ export default function App() {
                       <div style={{ flex:1, padding:"14px 14px 14px 16px", minWidth:0 }}>
                         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:6 }}>
                           <div style={{ flex:1, minWidth:0 }}>
-                            <div style={{ fontSize:16, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{prod.name}</div>
+                            <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{prod.name}</div>
                             <div style={{ display:"flex", gap:6, marginTop:4, flexWrap:"wrap", alignItems:"center" }}>
-                              {prod.material && <span style={{ fontSize:12, background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{prod.material}</span>}
-                              {prod.color    && <span style={{ fontSize:12, background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{prod.color}</span>}
-                              {prod.duration>0 && <span style={{ fontSize:12, color:C.t4, fontWeight:600 }}><Icono e="⏱" size={14} style={{marginRight:3}} />{Number(prod.duration)>=60?`${Math.floor(Number(prod.duration)/60)}h${Number(prod.duration)%60>0?" "+Number(prod.duration)%60+"m":""}`:prod.duration+"min"}</span>}
-                              {prod.weight>0  && <span style={{ fontSize:12, color:C.t4, fontWeight:600 }}><Icono e="⚖" size={14} style={{marginRight:3}} />{prod.weight}g</span>}
+                              {prod.material && <span style={{ fontSize:"var(--fs-aux)", background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{prod.material}</span>}
+                              {prod.color    && <span style={{ fontSize:"var(--fs-aux)", background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{prod.color}</span>}
+                              {prod.duration>0 && <span style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:600 }}><Icono e="⏱" size={14} style={{marginRight:3}} />{Number(prod.duration)>=60?`${Math.floor(Number(prod.duration)/60)}h${Number(prod.duration)%60>0?" "+Number(prod.duration)%60+"m":""}`:prod.duration+"min"}</span>}
+                              {prod.weight>0  && <span style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:600 }}><Icono e="⚖" size={14} style={{marginRight:3}} />{prod.weight}g</span>}
                             </div>
                             {(()=>{ const r = realDeProducto(prod); if (!r) return null;
                               const difT = Math.abs(r.min - (Number(prod.duration)||0)) >= Math.max(3, (Number(prod.duration)||0)*0.1);
                               const difG = r.g && Math.abs(r.g - (Number(prod.weight)||0)) >= Math.max(2, (Number(prod.weight)||0)*0.1);
                               return (
-                                <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginTop:6, fontSize:12, color:difT||difG?C.orange:C.t3, fontWeight:700 }}>
+                                <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginTop:6, fontSize:"var(--fs-aux)", color:difT||difG?C.orange:C.t3, fontWeight:700 }}>
                                   <span>Real: {fmtTime(r.min)}{r.g?` · ${Math.round(r.g)} g`:""} por unidad <span style={{ color:C.t4, fontWeight:600 }}>({r.veces} {r.veces===1?"vez":"veces"})</span></span>
-                                  {(difT||difG) && <button onClick={()=>usarReales(prod, r)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>Usar estos</button>}
+                                  {(difT||difG) && <button onClick={()=>usarReales(prod, r)} style={{ minHeight:32, padding:"0 10px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rXs, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer" }}>Usar estos</button>}
                                 </div>
                               ); })()}
                           </div>
                           <div style={{ textAlign:"right", flexShrink:0 }}>
-                            {prod.price && <div style={{ fontSize:18, fontWeight:900, color:C.green }}>{Number(prod.price)>0?"Bs. "+Number(prod.price).toFixed(2):""}</div>}
-                            {stockQty>0 && <div style={{ fontSize:12, color:C.purple, fontWeight:800, marginTop:2 }}>{stockQty} en stock</div>}
+                            {prod.price && <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.green }}>{Number(prod.price)>0?"Bs. "+Number(prod.price).toFixed(2):""}</div>}
+                            {stockQty>0 && <div style={{ fontSize:"var(--fs-aux)", color:C.purple, fontWeight:800, marginTop:2 }}>{stockQty} en stock</div>}
                           </div>
                         </div>
                         {/* Action buttons */}
                         <div style={{ display:"flex", gap:6 }}>
-                          <button onClick={()=>quickAddProduct(prod)} style={{ flex:1, padding:"10px 0", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.35)` }}>+ Cola</button>
-                          <button onClick={()=>addToStock(prod)} style={{ flex:1, padding:"10px 0", background:`linear-gradient(135deg,${C.green},${C.greenD})`, color:"#000", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.25)` }}>+ Stock</button>
+                          <button onClick={()=>quickAddProduct(prod)} style={{ flex:1, padding:"10px 0", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.35)` }}>+ Cola</button>
+                          <button onClick={()=>addToStock(prod)} style={{ flex:1, padding:"10px 0", background:`linear-gradient(135deg,${C.green},${C.greenD})`, color:"#000", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.25)` }}>+ Stock</button>
                         </div>
                       </div>
                       <div style={{ display:"flex", flexDirection:"column", borderLeft:`1px solid ${C.bg4}` }}>
-                        <button onClick={()=>{ setEditProduct(prod); setProdForm({ name:prod.name, price:prod.price||"", duration:prod.duration||"", weight:prod.weight||"", material:prod.material||"", color:prod.color||"", notes:prod.notes||"", category:prod.category||"", partes:prod.partes||"" }); setShowProductForm(true); }} style={{ flex:1, padding:"0 12px", background:C.bg3, border:"none", borderBottom:`1px solid ${C.bg4}`, cursor:"pointer", fontSize:13, color:C.t2 }}><Icono e="✏️" /></button>
-                        <button onClick={()=>deleteProduct(prod.id)} style={{ flex:1, padding:"0 12px", background:C.redBg, border:"none", cursor:"pointer", fontSize:13, color:C.red }}><Icono e="🗑" /></button>
+                        <button onClick={()=>{ setEditProduct(prod); setProdForm({ name:prod.name, price:prod.price||"", duration:prod.duration||"", weight:prod.weight||"", material:prod.material||"", color:prod.color||"", notes:prod.notes||"", category:prod.category||"", partes:prod.partes||"" }); setShowProductForm(true); }} style={{ flex:1, padding:"0 12px", background:C.bg3, border:"none", borderBottom:`1px solid ${C.bg4}`, cursor:"pointer", fontSize:"var(--fs-sec)", color:C.t2 }}><Icono e="✏️" /></button>
+                        <button onClick={()=>deleteProduct(prod.id)} style={{ flex:1, padding:"0 12px", background:C.redBg, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", color:C.red }}><Icono e="🗑" /></button>
                       </div>
                     </div>
                   </div>
@@ -3591,9 +3643,9 @@ export default function App() {
           ) : (
             <>
               <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"14px 16px", marginBottom:16, display:"flex", gap:20 }}>
-                <div><div style={{ fontSize:12, color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Productos</div><div style={{ fontSize:22, fontWeight:900, color:C.t1 }}>{stockItems.length}</div></div>
-                <div><div style={{ fontSize:12, color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Unidades</div><div style={{ fontSize:22, fontWeight:900, color:C.purple }}>{totalStock}</div></div>
-                <div><div style={{ fontSize:12, color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Valor aprox.</div><div style={{ fontSize:22, fontWeight:900, color:C.green }}>Bs.{stockItems.reduce((s,i)=>{ const p=products.find(x=>x.id===i.productId); return s+(p?Number(p.price||0)*i.qty:0); },0).toFixed(0)}</div></div>
+                <div><div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Productos</div><div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.t1 }}>{stockItems.length}</div></div>
+                <div><div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Unidades</div><div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.purple }}>{totalStock}</div></div>
+                <div><div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.7 }}>Valor aprox.</div><div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.green }}>Bs.{stockItems.reduce((s,i)=>{ const p=products.find(x=>x.id===i.productId); return s+(p?Number(p.price||0)*i.qty:0); },0).toFixed(0)}</div></div>
               </div>
               <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
                 {stockItems.map(item => {
@@ -3603,22 +3655,22 @@ export default function App() {
                       <div style={{ width:4, background:C.purple, flexShrink:0 }} />
                       <div style={{ flex:1, padding:"14px 14px 14px 16px", display:"flex", alignItems:"center", gap:12, minWidth:0 }}>
                         <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:16, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{item.name}</div>
+                          <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{item.name}</div>
                           <div style={{ display:"flex", gap:6, marginTop:4, flexWrap:"wrap" }}>
-                            {item.material && <span style={{ fontSize:12, background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{item.material}</span>}
-                            {item.color    && <span style={{ fontSize:12, background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{item.color}</span>}
-                            {prod?.price && <span style={{ fontSize:12, color:C.green, fontWeight:800 }}>Bs. {Number(prod.price).toFixed(2)}</span>}
+                            {item.material && <span style={{ fontSize:"var(--fs-aux)", background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{item.material}</span>}
+                            {item.color    && <span style={{ fontSize:"var(--fs-aux)", background:C.bg4, color:C.t3, borderRadius:C.rPill, padding:"2px 8px", fontWeight:600 }}>{item.color}</span>}
+                            {prod?.price && <span style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800 }}>Bs. {Number(prod.price).toFixed(2)}</span>}
                           </div>
                         </div>
                         <div style={{ textAlign:"right", flexShrink:0 }}>
                           {/* Quantity control */}
                           <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, justifyContent:"flex-end" }}>
-                            <button onClick={()=>removeFromStock(item.productId,item.qty)} style={{ width:28, height:28, borderRadius:C.rXs, background:C.bg4, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:16, fontWeight:900, cursor:"pointer", lineHeight:1 }}>−</button>
-                            <div style={{ fontSize:22, fontWeight:900, color:C.purple, minWidth:28, textAlign:"center" }}>{item.qty}</div>
-                            <button onClick={()=>prod&&addToStock(prod)} style={{ width:28, height:28, borderRadius:C.rXs, background:C.bg4, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:16, fontWeight:900, cursor:"pointer", lineHeight:1 }}>+</button>
+                            <button onClick={()=>removeFromStock(item.productId,item.qty)} style={{ width:28, height:28, borderRadius:C.rXs, background:C.bg4, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", lineHeight:1 }}>−</button>
+                            <div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.purple, minWidth:28, textAlign:"center" }}>{item.qty}</div>
+                            <button onClick={()=>prod&&addToStock(prod)} style={{ width:28, height:28, borderRadius:C.rXs, background:C.bg4, border:`1px solid ${C.bg5}`, color:C.t1, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", lineHeight:1 }}>+</button>
                           </div>
-                          <button onClick={()=>prod&&quickAddFromStock(item.productId)} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.35)`, whiteSpace:"nowrap" }}>→ Cola</button>
-                          <button onClick={()=>sellFromStock(item.productId)} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.green},${C.greenD})`, color:"#000", border:"none", borderRadius:C.rSm, fontSize:12, fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.25)`, whiteSpace:"nowrap" }}>Vender</button>
+                          <button onClick={()=>prod&&quickAddFromStock(item.productId)} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.35)`, whiteSpace:"nowrap" }}>→ Cola</button>
+                          <button onClick={()=>sellFromStock(item.productId)} style={{ padding:"8px 12px", background:`linear-gradient(135deg,${C.green},${C.greenD})`, color:"#000", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", boxShadow:`0 3px 10px rgba(241,132,27,.25)`, whiteSpace:"nowrap" }}>Vender</button>
                         </div>
                       </div>
                     </div>
@@ -3649,16 +3701,16 @@ export default function App() {
         <div onClick={()=>setCollapsed(v=>!v)} style={{ background:C.bg3, borderRadius:`${C.r}px ${C.r}px ${collapsed?C.r:0}px ${collapsed?C.r:0}px`, border:`1px solid ${anyActive?STATUS.printing.border:C.bg5}`, padding:"12px 16px", display:"flex", alignItems:"center", gap:10, cursor:"pointer", borderBottom:collapsed?undefined:`1px solid ${C.bg5}` }}>
           <div style={{ width:7, height:7, borderRadius:"50%", background:anyActive?C.green:allDone?C.teal:C.orange, boxShadow:anyActive?`0 0 6px ${C.green}`:undefined, flexShrink:0 }} />
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:13, fontWeight:900, color:C.t1 }}>Pedido múltiple{clientName?` · ${clientName}`:""}</div>
-            <div style={{ fontSize:12, color:C.t3, marginTop:2, display:"flex", gap:8, flexWrap:"wrap" }}>
+            <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, color:C.t1 }}>Pedido múltiple{clientName?` · ${clientName}`:""}</div>
+            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2, display:"flex", gap:8, flexWrap:"wrap" }}>
               <span>{groupJobs.length} producto{groupJobs.length!==1?"s":""}</span>
               {Object.entries(statusCounts).map(([s,n])=>(
                 <span key={s} style={{ color:STATUS[s]?.color }}>{STATUS[s]?.label}: {n}</span>
               ))}
             </div>
           </div>
-          {total>0 && <span style={{ fontSize:14, fontWeight:900, color:C.green, flexShrink:0 }}>Bs.{total.toFixed(2)}</span>}
-          <span style={{ fontSize:14, color:C.t3, flexShrink:0 }}>{collapsed?"▼":"▲"}</span>
+          {total>0 && <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.green, flexShrink:0 }}>Bs.{total.toFixed(2)}</span>}
+          <span style={{ fontSize:"var(--fs-base)", color:C.t3, flexShrink:0 }}>{collapsed?"▼":"▲"}</span>
         </div>
         {!collapsed && (
           <div style={{ borderRadius:`0 0 ${C.r}px ${C.r}px`, border:`1px solid ${C.bg5}`, borderTop:"none", overflow:"hidden" }}>
@@ -3693,10 +3745,10 @@ export default function App() {
       const st = STATUS[j.status] || STATUS.pending, tarde = esAtrasado(j), entregado = j.status === "shipped";
       return (
         <button key={j.id} onClick={()=>setKioskSel(j.id)} style={{ display:"block", width:"100%", textAlign:"left", background:tarde?C.redBg:C.bg3, border:`1px solid ${tarde?"#5C1F14":C.bg5}`, borderLeft:`5px solid ${tarde?"#E53212":st.dot}`, borderRadius:C.rSm, padding:"10px 10px 10px 12px", marginBottom:8, cursor:"pointer", color:"inherit", fontFamily:"inherit", opacity:entregado?.5:1 }}>
-          <div style={{ fontSize:chico?14:18, fontWeight:900, color:tarde?"#FF8A6B":C.orange, fontVariantNumeric:"tabular-nums" }}>{chico ? new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"}) : hora(j.deliveryAt)}</div>
-          <div style={{ fontSize:16, fontWeight:900, color:C.t1, marginTop:4, lineHeight:1.25, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden", overflowWrap:"anywhere", textDecoration:entregado?"line-through":"none" }}>{j.fileName}{piezasDe(j)>1 && (Number(j.quantity)>1 || hechasDe(j)>0) && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? txtHechas(j) : `×${j.quantity}`}</span>}</div>
-          {j.clientName && <div style={{ fontSize:14, color:C.t2, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.clientName}</div>}
-          <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, fontSize:13, fontWeight:800, color:entregado?C.teal:tarde?"#FF8A6B":st.color }}>
+          <div style={{ fontSize:chico?16:19, fontWeight:900, color:tarde?"#FF8A6B":C.orange, fontVariantNumeric:"tabular-nums" }}>{chico ? new Date(j.deliveryAt).toLocaleDateString("es-ES",{day:"2-digit",month:"short"}) : hora(j.deliveryAt)}</div>
+          <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1, marginTop:4, lineHeight:1.25, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden", overflowWrap:"anywhere", textDecoration:entregado?"line-through":"none" }}>{j.fileName}{piezasDe(j)>1 && (Number(j.quantity)>1 || hechasDe(j)>0) && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? txtHechas(j) : `×${j.quantity}`}</span>}</div>
+          {j.clientName && <div style={{ fontSize:"var(--fs-base)", color:C.t2, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.clientName}</div>}
+          <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:6, fontSize:"var(--fs-sec)", fontWeight:800, color:entregado?C.teal:tarde?"#FF8A6B":st.color }}>
             {entregado ? <CheckCircle2 size={15} aria-hidden="true" /> : <span style={{ width:8, height:8, borderRadius:"50%", background:tarde?"#E53212":st.dot, flexShrink:0 }} />}
             <span style={{ lineHeight:1.2 }}>{tarde?"Atrasado":st.label}{j.status==="printing"?` ${avanceJob(j)}%`:""}</span>
           </div>
@@ -3709,16 +3761,16 @@ export default function App() {
         <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:14, flexWrap:"wrap" }}>
           <button onClick={()=>setKioskSemana(v=>v-1)} aria-label="Semana anterior" style={flecha}><ChevronLeft size={26} aria-hidden="true" /></button>
           <div style={{ minWidth:180 }}>
-            <div style={{ fontSize:24, fontWeight:900, color:C.t1 }}>{rango}</div>
-            <div style={{ fontSize:14, color:C.t3, fontWeight:700 }}>{kioskSemana===0?"Esta semana":kioskSemana===1?"Semana que viene":kioskSemana===-1?"Semana pasada":""} · {deLaSemana.filter(j=>j.status!=="shipped").length} por entregar · {deLaSemana.filter(j=>j.status==="shipped").length} entregados</div>
+            <div style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.t1 }}>{rango}</div>
+            <div style={{ fontSize:"var(--fs-base)", color:C.t3, fontWeight:700 }}>{kioskSemana===0?"Esta semana":kioskSemana===1?"Semana que viene":kioskSemana===-1?"Semana pasada":""} · {deLaSemana.filter(j=>j.status!=="shipped").length} por entregar · {deLaSemana.filter(j=>j.status==="shipped").length} entregados</div>
           </div>
           <button onClick={()=>setKioskSemana(v=>v+1)} aria-label="Semana siguiente" style={flecha}><ChevronRight size={26} aria-hidden="true" /></button>
-          {kioskSemana!==0 && <button onClick={()=>setKioskSemana(0)} style={{ ...flecha, width:"auto", padding:"0 18px", fontSize:16, fontWeight:900, color:C.orange }}>Hoy</button>}
-          {sinFecha>0 && <div style={{ marginLeft:"auto", fontSize:14, color:C.t3, fontWeight:700 }}>{sinFecha} en cola sin fecha de entrega</div>}
+          {kioskSemana!==0 && <button onClick={()=>setKioskSemana(0)} style={{ ...flecha, width:"auto", padding:"0 18px", fontSize:"var(--fs-bt)", fontWeight:900, color:C.orange }}>Hoy</button>}
+          {sinFecha>0 && <div style={{ marginLeft:"auto", fontSize:"var(--fs-base)", color:C.t3, fontWeight:700 }}>{sinFecha} en cola sin fecha de entrega</div>}
         </div>
         {atrasadosAntes.length>0 && (
           <div style={{ background:C.redBg, border:"1px solid #5C1F14", borderRadius:C.r, padding:"12px 14px", marginBottom:14 }}>
-            <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:16, fontWeight:900, color:"#FF8A6B", marginBottom:10 }}><AlertTriangle size={18} aria-hidden="true" />Atrasados de antes · {atrasadosAntes.length}</div>
+            <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-bt)", fontWeight:900, color:"#FF8A6B", marginBottom:10 }}><AlertTriangle size={18} aria-hidden="true" />Atrasados de antes · {atrasadosAntes.length}</div>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))", gap:8 }}>{atrasadosAntes.map(j=>Item(j, true))}</div>
           </div>
         )}
@@ -3730,12 +3782,12 @@ export default function App() {
               return (
                 <section key={i} aria-label={`${NOM[i]} ${d.getDate()}`} style={{ display:"flex", gap:12, background:esHoy?`${C.orange}14`:C.bg2, border:`${esHoy?2:1}px solid ${esHoy?C.orange:C.bg4}`, borderRadius:C.r, padding:12, opacity:pasado&&!lista.some(esAtrasado)?.7:1 }}>
                   <div style={{ width:62, flexShrink:0, textAlign:"center", paddingTop:4 }}>
-                    <div style={{ fontSize:14, fontWeight:900, color:esHoy?C.orange:C.t2, textTransform:"uppercase" }}>{NOM[i]}</div>
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:esHoy?C.orange:C.t2, textTransform:"uppercase" }}>{NOM[i]}</div>
                     <div style={{ fontSize:32, fontWeight:900, color:esHoy?C.orange:C.t1, lineHeight:1.05 }}>{d.getDate()}</div>
-                    {esHoy && <div style={{ fontSize:12, fontWeight:900, color:"#191513", background:C.orange, borderRadius:C.rPill, padding:"1px 6px", marginTop:4 }}>HOY</div>}
+                    {esHoy && <div style={{ fontSize:"var(--fs-aux)", fontWeight:900, color:"#191513", background:C.orange, borderRadius:C.rPill, padding:"1px 6px", marginTop:4 }}>HOY</div>}
                   </div>
                   <div style={{ flex:1, minWidth:0, display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:8, alignContent:"start" }}>
-                    {lista.length ? lista.map(j=>Item(j)) : <div style={{ color:C.t4, fontSize:16, alignSelf:"center", padding:"14px 0" }}>Sin entregas</div>}
+                    {lista.length ? lista.map(j=>Item(j)) : <div style={{ color:C.t4, fontSize:"var(--fs-bt)", alignSelf:"center", padding:"14px 0" }}>Sin entregas</div>}
                   </div>
                 </section>
               );
@@ -3749,13 +3801,13 @@ export default function App() {
               return (
                 <section key={i} aria-label={`${NOM[i]} ${d.getDate()}`} style={{ background:esHoy?`${C.orange}14`:C.bg2, border:`${esHoy?2:1}px solid ${esHoy?C.orange:C.bg4}`, borderRadius:C.r, minHeight:"calc(100vh - 230px)", display:"flex", flexDirection:"column", opacity:pasado&&!lista.some(esAtrasado)?.7:1 }}>
                   <div style={{ padding:"12px 12px 10px", borderBottom:`1px solid ${esHoy?C.orange+"55":C.bg4}`, display:"flex", alignItems:"baseline", gap:8 }}>
-                    <span style={{ fontSize:16, fontWeight:900, color:esHoy?C.orange:C.t2, textTransform:"uppercase" }}>{NOM[i]}</span>
+                    <span style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:esHoy?C.orange:C.t2, textTransform:"uppercase" }}>{NOM[i]}</span>
                     <span style={{ fontSize:28, fontWeight:900, color:esHoy?C.orange:C.t1, lineHeight:1 }}>{d.getDate()}</span>
-                    {esHoy && <span style={{ marginLeft:"auto", fontSize:12, fontWeight:900, color:"#191513", background:C.orange, borderRadius:C.rPill, padding:"2px 8px" }}>HOY</span>}
-                    {!esHoy && lista.length>0 && <span style={{ marginLeft:"auto", fontSize:13, fontWeight:800, color:C.t3 }}>{lista.length}</span>}
+                    {esHoy && <span style={{ marginLeft:"auto", fontSize:"var(--fs-aux)", fontWeight:900, color:"#191513", background:C.orange, borderRadius:C.rPill, padding:"2px 8px" }}>HOY</span>}
+                    {!esHoy && lista.length>0 && <span style={{ marginLeft:"auto", fontSize:"var(--fs-sec)", fontWeight:800, color:C.t3 }}>{lista.length}</span>}
                   </div>
                   <div style={{ padding:10, flex:1 }}>
-                    {lista.length ? lista.map(j=>Item(j)) : <div style={{ textAlign:"center", color:C.t4, fontSize:14, paddingTop:20 }}>—</div>}
+                    {lista.length ? lista.map(j=>Item(j)) : <div style={{ textAlign:"center", color:C.t4, fontSize:"var(--fs-base)", paddingTop:20 }}>—</div>}
                   </div>
                 </section>
               );
@@ -3780,18 +3832,18 @@ export default function App() {
       : j.status==="done" ? { l:"Para envío", f:()=>toShipJ(j.id), I:PackageOpen }
       : j.status==="shipping" ? { l:"Entregado", f:()=>shippedJ(j.id,j), I:Truck }
       : j.debe ? { l:`Cobrar ${fmtMoney(saldoDe(j))}`, f:()=>cobrarDeuda(j), I:Banknote } : null;
-    const fila = (l, v) => v ? <div style={{ display:"flex", justifyContent:"space-between", gap:12, padding:"10px 0", borderBottom:`1px solid ${C.bg4}`, fontSize:16 }}><span style={{ color:C.t3 }}>{l}</span><span style={{ color:C.t1, fontWeight:800, textAlign:"right" }}>{v}</span></div> : null;
+    const fila = (l, v) => v ? <div style={{ display:"flex", justifyContent:"space-between", gap:12, padding:"10px 0", borderBottom:`1px solid ${C.bg4}`, fontSize:"var(--fs-bt)" }}><span style={{ color:C.t3 }}>{l}</span><span style={{ color:C.t1, fontWeight:800, textAlign:"right" }}>{v}</span></div> : null;
     return (
       <div onClick={e=>{ if(e.target===e.currentTarget) cerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
         <div role="dialog" aria-modal="true" aria-labelledby="kiosco-det" style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"22px", width:"100%", maxWidth:480 }}>
           <div style={{ display:"flex", alignItems:"flex-start", gap:12 }}>
             <div style={{ flex:1, minWidth:0 }}>
-              <div id="kiosco-det" style={{ fontSize:24, fontWeight:900, color:C.t1, lineHeight:1.2 }}>{j.fileName}{piezasDe(j)>1 && (Number(j.quantity)>1 || hechasDe(j)>0) && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? txtHechas(j) : `×${j.quantity}`}</span>}</div>
-              <div style={{ fontSize:16, fontWeight:800, color:st.color, marginTop:6 }}>{st.label}{esAtrasado(j)?" · atrasado":""}</div>
+              <div id="kiosco-det" style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.t1, lineHeight:1.2 }}>{j.fileName}{piezasDe(j)>1 && (Number(j.quantity)>1 || hechasDe(j)>0) && <span style={{ color:C.purple }}> {hechasDe(j)>0 ? txtHechas(j) : `×${j.quantity}`}</span>}</div>
+              <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:st.color, marginTop:6 }}>{st.label}{esAtrasado(j)?" · atrasado":""}</div>
             </div>
             <button onClick={cerrar} aria-label="Cerrar" style={{ width:48, height:48, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", flexShrink:0 }}><X size={22} aria-hidden="true" /></button>
           </div>
-          {j.status==="printing" && <div style={{ marginTop:14 }}><div style={{ display:"flex", justifyContent:"space-between", fontSize:16, fontWeight:800 }}><span style={{ color:C.green }}>{avanceJob(j)}%</span><span style={{ color:C.t1 }}>quedan {fmtTime(j.remaining)}</span></div><div style={{ height:10, background:C.bg4, borderRadius:C.rXs, marginTop:6, overflow:"hidden" }}><div style={{ height:"100%", width:`${avanceJob(j)}%`, background:C.green }} /></div></div>}
+          {j.status==="printing" && <div style={{ marginTop:14 }}><div style={{ display:"flex", justifyContent:"space-between", fontSize:"var(--fs-bt)", fontWeight:800 }}><span style={{ color:C.green }}>{avanceJob(j)}%</span><span style={{ color:C.t1 }}>quedan {fmtTime(j.remaining)}</span></div><div style={{ height:10, background:C.bg4, borderRadius:C.rXs, marginTop:6, overflow:"hidden" }}><div style={{ height:"100%", width:`${avanceJob(j)}%`, background:C.green }} /></div></div>}
           <div style={{ marginTop:12 }}>
             {fila("Entrega", j.deliveryAt && new Date(j.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}
             {fila("Cliente", j.clientName)}
@@ -3800,8 +3852,8 @@ export default function App() {
             {fila("Material", [j.material, j.color].filter(Boolean).join(" · "))}
             {fila("Por cobrar", porCobrarDe(j)>0 && fmtMoney(porCobrarDe(j)))}
           </div>
-          {j.notes && <div style={{ fontSize:14, color:C.t2, background:C.bg3, borderLeft:`3px solid ${C.orange}`, borderRadius:C.rSm, padding:"10px 12px", marginTop:12, whiteSpace:"pre-wrap" }}>{j.notes}</div>}
-          {accion && <button onClick={hacer(accion.f)} style={{ width:"100%", marginTop:16, minHeight:64, display:"flex", alignItems:"center", justifyContent:"center", gap:10, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:20, fontWeight:900, cursor:"pointer" }}><accion.I size={24} aria-hidden="true" />{accion.l}</button>}
+          {j.notes && <div style={{ fontSize:"var(--fs-base)", color:C.t2, background:C.bg3, borderLeft:`3px solid ${C.orange}`, borderRadius:C.rSm, padding:"10px 12px", marginTop:12, whiteSpace:"pre-wrap" }}>{j.notes}</div>}
+          {accion && <button onClick={hacer(accion.f)} style={{ width:"100%", marginTop:16, minHeight:64, display:"flex", alignItems:"center", justifyContent:"center", gap:10, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:"var(--fs-card-l)", fontWeight:900, cursor:"pointer" }}><accion.I size={24} aria-hidden="true" />{accion.l}</button>}
         </div>
       </div>
     );
@@ -3809,15 +3861,15 @@ export default function App() {
 
   // Aviso cuando la pantalla no recibe datos nuevos (con internet). Botón para recargar a mano.
   const AvisoDesactualizado = (grande) => cuotaAgotada ? (
-    <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.redBg||C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?16:13, fontWeight:800, padding:grande?"12px 20px":"8px 16px", textAlign:"center" }}>
+    <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.redBg||C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?17:15, fontWeight:800, padding:grande?"12px 20px":"8px 16px", textAlign:"center" }}>
       <AlertTriangle size={grande?20:16} color={C.red} aria-hidden="true" />
       Se acabó la cuota gratis de Firestore de hoy: el Manager no puede leer ni guardar hasta las {new Date(cuotaAgotada).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}. Lo que ves es de las {new Date(sinDiaDesde).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}.
     </div>
   ) : (
-    <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?16:13, fontWeight:800, padding:grande?"12px 20px":"8px 14px", textAlign:"center" }}>
+    <div role="alert" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap", background:C.yellowBg, borderBottom:"1px solid #4A3F36", color:C.t1, fontSize:grande?17:15, fontWeight:800, padding:grande?"12px 20px":"8px 14px", textAlign:"center" }}>
       <AlertTriangle size={grande?20:16} color={C.yellow} aria-hidden="true" />
       Reconectando… lo que ves puede no estar actualizado (desde las {new Date(sinDiaDesde).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})})
-      <button onClick={()=>window.location.reload()} style={{ minHeight:grande?48:36, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:grande?16:13, fontWeight:900, cursor:"pointer" }}>Actualizar ahora</button>
+      <button onClick={()=>window.location.reload()} style={{ minHeight:grande?48:36, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:grande?17:15, fontWeight:900, cursor:"pointer" }}>Actualizar ahora</button>
     </div>
   );
 
@@ -3920,11 +3972,11 @@ export default function App() {
   const TONOS_AV = { alerta:{ bg:C.redBg, borde:"#7A2A18", c:"#FF8A6B" }, aviso:{ bg:C.orangeBg, borde:`${C.orange}66`, c:C.orange }, info:{ bg:C.bg2, borde:C.bg5, c:C.t2 } };
   const BotonesPosponer = (a, cerrar) => (
     <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:10 }}>
-      <span style={{ fontSize:12, color:C.t3, fontWeight:700 }}>Posponer:</span>
+      <span style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700 }}>Posponer:</span>
       {[["15 min", 15*60000], ["1 h", 3600000], ["Mañana", null]].map(([t, ms]) => (
-        <button key={t} onClick={()=>{ a.posponer(ms ? Date.now()+ms : mananaALas8()); if (cerrar) cerrar(); }} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, fontSize:12, fontWeight:800, cursor:"pointer" }}>{t}</button>
+        <button key={t} onClick={()=>{ a.posponer(ms ? Date.now()+ms : mananaALas8()); if (cerrar) cerrar(); }} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>{t}</button>
       ))}
-      <button onClick={a.ignorar} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t3, border:"none", fontSize:12, fontWeight:700, cursor:"pointer", textDecoration:"underline", textUnderlineOffset:3 }}>Ocultar</button>
+      <button onClick={a.ignorar} style={{ minHeight:32, padding:"0 10px", background:"transparent", color:C.t3, border:"none", fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer", textDecoration:"underline", textUnderlineOffset:3 }}>Ocultar</button>
     </div>
   );
   // Campana del encabezado
@@ -3934,7 +3986,7 @@ export default function App() {
       <button onClick={()=>setShowAvisos(v=>!v)} aria-label={n ? `Avisos: ${n}` : "Avisos: ninguno"} aria-expanded={showAvisos} title="Avisos"
         style={{ position:"relative", width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background: showAvisos ? C.bg4 : C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer", color:C.t1 }}>
         <Bell size={18} aria-hidden="true" />
-        {n > 0 && <span aria-hidden="true" style={{ position:"absolute", top:-6, right:-6, minWidth:20, height:20, padding:"0 5px", borderRadius:10, background: hayAlerta ? C.red : C.orange, color: hayAlerta ? "#FFF7F3" : "#191513", fontSize:12, fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center", border:`2px solid ${C.bg0}` }}>{n}</span>}
+        {n > 0 && <span aria-hidden="true" style={{ position:"absolute", top:-6, right:-6, minWidth:20, height:20, padding:"0 5px", borderRadius:10, background: hayAlerta ? C.red : C.orange, color: hayAlerta ? "#FFF7F3" : "#191513", fontSize:"var(--fs-aux)", fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center", border:`2px solid ${C.bg0}` }}>{n}</span>}
       </button>
     );
   };
@@ -3948,19 +4000,19 @@ export default function App() {
       <div onClick={e=>{ if (e.target === e.currentTarget) cerrar(); }} style={{ position:"fixed", inset:0, top:"var(--w3d-cab, 66px)", zIndex:45, background: isMobile ? "rgba(0,0,0,.6)" : "transparent" }}>
         <div role="dialog" aria-label="Avisos" style={{ position:"absolute", top:8, right: isMobile ? 8 : 18, left: isMobile ? 8 : "auto", width: isMobile ? "auto" : 420, maxHeight:"75vh", overflowY:"auto", background:C.bg2, border:`1px solid ${C.bg5}`, borderRadius:C.r, boxShadow:"0 16px 48px rgba(0,0,0,.55)", padding:"14px 14px 6px" }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
-            <div style={{ fontSize:16, fontWeight:900, color:C.t1 }}>Avisos</div>
+            <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>Avisos</div>
             <button onClick={cerrar} aria-label="Cerrar avisos" style={{ minHeight:36, minWidth:36, background:"transparent", border:"none", color:C.t3, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={18} aria-hidden="true" /></button>
           </div>
-          {!lista.length && <div style={{ fontSize:14, color:C.t3, padding:"10px 0 16px" }}>Nada pendiente. Las máquinas están en orden.</div>}
+          {!lista.length && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"10px 0 16px" }}>Nada pendiente. Las máquinas están en orden.</div>}
           {grupos.map(g => (
             <div key={g.maq} style={{ marginBottom:10 }}>
-              <div style={{ fontSize:12, fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.8, margin:"4px 2px 6px" }}>{g.maq}</div>
+              <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.8, margin:"4px 2px 6px" }}>{g.maq}</div>
               {g.items.map(a => { const t = TONOS_AV[a.tono]; return (
                 <div key={a.k} style={{ background:t.bg, border:`1px solid ${t.borde}`, borderRadius:C.rMd, padding:"12px 12px 10px", marginBottom:8 }}>
-                  <div style={{ fontSize:14, fontWeight:900, color:C.t1 }}>{a.titulo}</div>
-                  <div style={{ fontSize:13, color:C.t2, marginTop:2, overflowWrap:"anywhere" }}>{a.texto}</div>
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{a.titulo}</div>
+                  <div style={{ fontSize:"var(--fs-sec)", color:C.t2, marginTop:2, overflowWrap:"anywhere" }}>{a.texto}</div>
                   {(a.acciones||[]).length > 0 && <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:10 }}>
-                    {a.acciones.map(b => <button key={b.t} onClick={()=>{ b.fn(); }} style={{ minHeight:40, padding:"0 14px", background:b.principal?C.orange:"transparent", color:b.principal?"#191513":C.t1, border:b.principal?"none":`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer" }}>{b.t}</button>)}
+                    {a.acciones.map(b => <button key={b.t} onClick={()=>{ b.fn(); }} style={{ minHeight:40, padding:"0 14px", background:b.principal?C.orange:"transparent", color:b.principal?"#191513":C.t1, border:b.principal?"none":`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer" }}>{b.t}</button>)}
                   </div>}
                   {BotonesPosponer(a)}
                 </div>
@@ -3981,11 +4033,11 @@ export default function App() {
           <div key={a.k} role="alert" style={{ display:"flex", alignItems:"center", gap:10, background:t.bg, border:`1px solid ${t.borde}`, borderLeft:`4px solid ${C.red}`, borderRadius:C.rMd, padding:"8px 10px 8px 12px" }}>
             <AlertTriangle size={18} color={t.c} aria-hidden="true" style={{ flexShrink:0 }} />
             <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:14, fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.titulo}</div>
-              <div style={{ fontSize:12, color:C.t2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.texto}</div>
+              <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.titulo}</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{a.texto}</div>
             </div>
-            {ppal && <button onClick={ppal.fn} style={{ minHeight:36, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer", flexShrink:0 }}>{ppal.t}</button>}
-            <button onClick={()=>a.posponer(Date.now()+3600000)} title="Posponer 1 hora" style={{ minHeight:36, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:12, fontWeight:800, cursor:"pointer", flexShrink:0 }}>1 h</button>
+            {ppal && <button onClick={ppal.fn} style={{ minHeight:36, padding:"0 12px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>{ppal.t}</button>}
+            <button onClick={()=>a.posponer(Date.now()+3600000)} title="Posponer 1 hora" style={{ minHeight:36, padding:"0 10px", background:"transparent", color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>1 h</button>
             <button onClick={()=>setShowAvisos(true)} aria-label="Ver todos los avisos" style={{ minHeight:36, minWidth:36, background:"transparent", color:C.t3, border:"none", cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}><ChevronRight size={18} aria-hidden="true" /></button>
           </div>
         ); })}
@@ -4002,12 +4054,12 @@ export default function App() {
           <div key={a.k} role="status" style={{ display:"flex", alignItems:"center", gap:12, flexWrap:"wrap", background:t.bg, border:`1px solid ${t.borde}`, borderRadius:C.r, padding: grande ? "14px 16px" : "12px 14px" }}>
             <Printer size={grande?26:20} color={t.c} aria-hidden="true" style={{ flexShrink:0 }} />
             <div style={{ flex:"1 1 220px", minWidth:0 }}>
-              <div style={{ fontSize: grande?18:15, fontWeight:900, color:C.t1 }}>{a.titulo}</div>
-              <div style={{ fontSize: grande?15:13, color:C.t2, marginTop:2 }}>{a.texto}</div>
+              <div style={{ fontSize:grande?19:16, fontWeight:900, color:C.t1 }}>{a.titulo}</div>
+              <div style={{ fontSize:grande?16:15, color:C.t2, marginTop:2 }}>{a.texto}</div>
             </div>
             <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
               {(a.acciones||[]).map(b => (
-                <button key={b.t} onClick={b.fn} style={{ minHeight:44, padding:"0 16px", background:b.principal?C.orange:"transparent", color:b.principal?"#191513":C.t1, border:b.principal?"none":`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>{b.t}</button>
+                <button key={b.t} onClick={b.fn} style={{ minHeight:44, padding:"0 16px", background:b.principal?C.orange:"transparent", color:b.principal?"#191513":C.t1, border:b.principal?"none":`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>{b.t}</button>
               ))}
               <button onClick={a.ignorar} aria-label="Ocultar este aviso" style={{ minHeight:44, minWidth:44, background:"transparent", color:C.t3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={18} aria-hidden="true" /></button>
             </div>
@@ -4040,25 +4092,25 @@ export default function App() {
     return (
       <div onClick={e=>{ if(e.target===e.currentTarget) setAsignarM(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
         <div role="dialog" aria-modal="true" aria-labelledby="asignar-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:480, border:`1px solid ${C.bg4}`, maxHeight:"92vh", overflowY:"auto" }}>
-          <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{nom}</div>
-          <div id="asignar-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1 }}>¿Qué pedido está imprimiendo?</div>
-          {m.archivo && <div style={{ fontSize:13, color:C.t3, marginTop:4 }}>Archivo en la impresora: «{m.archivo}»{m.progreso!=null?` · ${m.progreso}%`:""}</div>}
+          <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{nom}</div>
+          <div id="asignar-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>¿Qué pedido está imprimiendo?</div>
+          {m.archivo && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:4 }}>Archivo en la impresora: «{m.archivo}»{m.progreso!=null?` · ${m.progreso}%`:""}</div>}
           {cands.length > 6 && <input type="search" value={asignarBusca} onChange={e=>setAsignarBusca(e.target.value)} placeholder={`Buscar entre los ${cands.length} pedidos (trabajo o cliente)`} aria-label="Buscar pedido"
-            style={{ width:"100%", marginTop:14, minHeight:44, padding:"0 14px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, color:C.t1, fontSize:15 }} />}
+            style={{ width:"100%", marginTop:14, minHeight:44, padding:"0 14px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, color:C.t1, fontSize:"var(--fs-base)" }} />}
           <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:12 }}>
-            {cands.length === 0 && <div style={{ fontSize:14, color:C.t3, padding:"12px 0" }}>No hay pedidos en cola. Anotalo primero y después elegilo acá.</div>}
-            {cands.length > 0 && lista.length === 0 && <div style={{ fontSize:14, color:C.t3, padding:"12px 0" }}>Ningún pedido en cola coincide con «{asignarBusca}».</div>}
+            {cands.length === 0 && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"12px 0" }}>No hay pedidos en cola. Anotalo primero y después elegilo acá.</div>}
+            {cands.length > 0 && lista.length === 0 && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"12px 0" }}>Ningún pedido en cola coincide con «{asignarBusca}».</div>}
             {lista.map(({ j }) => (
               <button key={j.id} onClick={()=>asignar(j)} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"12px 14px", minHeight:56, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:15, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
-                  <div style={{ fontSize:12, color:C.t3 }}>{[j.clientName, piezasDe(j)>1&&hechasDe(j)>0 ? txtHechas(j) : j.status==="paused"?"en pausa":"en cola", j.printer!==pid ? `estaba en ${printers.find(p=>p.id===j.printer)?.name||"otra"}` : null].filter(Boolean).join(" · ")}</div>
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{j.fileName}{unidades(j)>1?` ×${unidades(j)}`:""}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{[j.clientName, piezasDe(j)>1&&hechasDe(j)>0 ? txtHechas(j) : j.status==="paused"?"en pausa":"en cola", j.printer!==pid ? `estaba en ${printers.find(p=>p.id===j.printer)?.name||"otra"}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <Play size={18} color={C.green} aria-hidden="true" />
               </button>
             ))}
           </div>
-          <button onClick={()=>setAsignarM(null)} style={{ width:"100%", marginTop:12, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+          <button onClick={()=>setAsignarM(null)} style={{ width:"100%", marginTop:12, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
         </div>
       </div>
     );
@@ -4072,9 +4124,9 @@ export default function App() {
     return (
       <div onClick={e=>{ if(e.target===e.currentTarget) cerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:75, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
         <div role="dialog" aria-modal="true" aria-labelledby="placa-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}` }}>
-          <div style={{ fontSize:12, color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}</div>
-          <div id="placa-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1 }}>¿Cuántas van en esta impresión?</div>
-          <div style={{ fontSize:14, color:C.t3, marginTop:6 }}>{pt>1 ? <>{unidades(j)>1?<>{unidades(j)} × </>:null}{pt} partes = <b style={{ color:C.t1 }}>{u} piezas</b></> : <>Pedido de <b style={{ color:C.t1 }}>{u}</b></>}{h>0 ? <> · ya hechas <b style={{ color:C.t1 }}>{h}</b></> : null} · faltan <b style={{ color:C.orange }}>{falta}</b></div>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{j.fileName}</div>
+          <div id="placa-titulo" style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>¿Cuántas van en esta impresión?</div>
+          <div style={{ fontSize:"var(--fs-base)", color:C.t3, marginTop:6 }}>{pt>1 ? <>{unidades(j)>1?<>{unidades(j)} × </>:null}{pt} partes = <b style={{ color:C.t1 }}>{u} piezas</b></> : <>Pedido de <b style={{ color:C.t1 }}>{u}</b></>}{h>0 ? <> · ya hechas <b style={{ color:C.t1 }}>{h}</b></> : null} · faltan <b style={{ color:C.orange }}>{falta}</b></div>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, margin:"20px 0 14px" }}>
             <button aria-label="Una menos" onClick={()=>setPlacaN(Math.max(1, n-1))} style={btnPaso}>−</button>
             <input type="number" inputMode="numeric" min={1} max={falta} value={placaN} aria-label="Piezas en esta impresión" onChange={e=>setPlacaN(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ placa.ok(n); cerrar(); } }}
@@ -4082,13 +4134,13 @@ export default function App() {
             <button aria-label="Una más" onClick={()=>setPlacaN(Math.min(falta, n+1))} style={btnPaso}>+</button>
           </div>
           {rapidas.length > 1 && <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:14 }}>
-            {rapidas.map(x => <button key={x} onClick={()=>setPlacaN(x)} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:13, fontWeight:800, cursor:"pointer" }}>{x===falta && x>1 ? `Todas (${x})` : x===Number(j.porPlaca) && x>1 ? `${x} (como la anterior)` : x}</button>)}
+            {rapidas.map(x => <button key={x} onClick={()=>setPlacaN(x)} style={{ minHeight:36, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${x===n?C.orange:C.bg5}`, background:x===n?C.orangeBg:"transparent", color:x===n?C.orange:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>{x===falta && x>1 ? `Todas (${x})` : x===Number(j.porPlaca) && x>1 ? `${x} (como la anterior)` : x}</button>)}
           </div>}
-          <div style={{ fontSize:13, color:C.t3, textAlign:"center", marginBottom:14 }}>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, textAlign:"center", marginBottom:14 }}>
             {n < falta ? `Cuando termine quedan ${falta-n} y el pedido sigue en cola, no pasa a listo.` : "Cuando termine, el pedido queda listo para entregar."}{dur>0 ? ` Unos ${fmtTime(Math.round(n*dur))}.` : ""}
           </div>
-          <button onClick={()=>{ placa.ok(n); cerrar(); }} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}>Imprimir {n} {n===1?"pieza":"piezas"}</button>
-          <button onClick={cerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+          <button onClick={()=>{ placa.ok(n); cerrar(); }} style={{ width:"100%", minHeight:52, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}>Imprimir {n} {n===1?"pieza":"piezas"}</button>
+          <button onClick={cerrar} style={{ width:"100%", marginTop:8, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
         </div>
       </div>
     );
@@ -4109,17 +4161,17 @@ export default function App() {
           <div style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 14px" }}>
             <Video size={20} color={C.orange} aria-hidden="true" />
             <div style={{ flex:1, minWidth:0 }}>
-              <div id="cam-titulo" style={{ fontSize:16, fontWeight:900, color:C.t1 }}>{nom}</div>
-              {m && <div style={{ fontSize:12, color:e.c, fontWeight:800 }}>{e.t}{m.estado==="imprimiendo"&&m.progreso!=null?` ${m.progreso}%`:""}{m.archivo && OCUPADA_M.includes(m.estado) ? <span style={{ color:C.t3, fontWeight:600 }}> · «{m.archivo}»</span> : null}</div>}
+              <div id="cam-titulo" style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>{nom}</div>
+              {m && <div style={{ fontSize:"var(--fs-aux)", color:e.c, fontWeight:800 }}>{e.t}{m.estado==="imprimiendo"&&m.progreso!=null?` ${m.progreso}%`:""}{m.archivo && OCUPADA_M.includes(m.estado) ? <span style={{ color:C.t3, fontWeight:600 }}> · «{m.archivo}»</span> : null}</div>}
             </div>
             <button onClick={cerrarCamara} aria-label="Cerrar cámara" style={{ minHeight:44, minWidth:44, background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={20} aria-hidden="true" /></button>
           </div>
           <div style={{ background:"#000", aspectRatio:"16 / 9", display:"flex", alignItems:"center", justifyContent:"center", position:"relative" }}>
             {camImg?.src ? <img src={camImg.src} alt={`Cámara de ${nom}`} style={{ width:"100%", height:"100%", objectFit:"contain", opacity: camPausa||viejo ? .5 : 1 }} />
-              : <div style={{ color:C.t3, fontSize:14, padding:20, textAlign:"center" }}>{camImg?.error ? (camImg.error.includes("navegador") ? "Llegan imágenes pero este navegador no las puede mostrar. Actualizá el iPad/celu o probá desde Chrome." : "Esta impresora no está dando imagen.") : camPausa ? "En pausa" : "Conectando con la cámara…"}</div>}
-            {camPausa && <button onClick={()=>setCamPausa(false)} style={{ position:"absolute", minHeight:48, padding:"0 22px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:16, fontWeight:900, cursor:"pointer" }}>Seguir mirando</button>}
+              : <div style={{ color:C.t3, fontSize:"var(--fs-base)", padding:20, textAlign:"center" }}>{camImg?.error ? (camImg.error.includes("navegador") ? "Llegan imágenes pero este navegador no las puede mostrar. Actualizá el iPad/celu o probá desde Chrome." : "Esta impresora no está dando imagen.") : camPausa ? "En pausa" : "Conectando con la cámara…"}</div>}
+            {camPausa && <button onClick={()=>setCamPausa(false)} style={{ position:"absolute", minHeight:48, padding:"0 22px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}>Seguir mirando</button>}
           </div>
-          <div style={{ padding:"10px 14px", fontSize:12, color:C.t3 }}>
+          <div style={{ padding:"10px 14px", fontSize:"var(--fs-aux)", color:C.t3 }}>
             {camPausa ? "Se pausó sola a los 3 minutos para no gastar datos." : camImg?.src ? (viejo ? "No llegan imágenes nuevas: ¿está prendida la PC (o el celu) del taller?" : "En vivo · una imagen cada 2 segundos, desde el puente del taller") : "Si en 15 segundos no aparece nada, revisá que el puente esté andando."}
           </div>
         </div>
@@ -4151,55 +4203,55 @@ export default function App() {
     const cmdPc = `$env:W3D_CLAVE='${k}'; irm ${base}/puente/instalar.ps1 | iex`, cmdCelu = `curl -fsSL ${base}/puente/instalar-celu.sh | W3D_CLAVE=${k} bash`;
     const bloque = (titulo, cmd) => (
       <div style={{ marginTop:10 }}>
-        <div style={{ fontSize:13, color:C.t2, fontWeight:800, marginBottom:6 }}>{titulo}</div>
+        <div style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:800, marginBottom:6 }}>{titulo}</div>
         <div style={{ display:"flex", gap:8, alignItems:"stretch" }}>
-          <code style={{ flex:1, minWidth:0, background:C.bg0, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, padding:"10px 12px", fontSize:13, color:C.t1, overflowX:"auto", whiteSpace:"nowrap" }}>{cmd}</code>
-          <button onClick={()=>copiar(cmd)} style={{ minHeight:44, padding:"0 14px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}>Copiar</button>
+          <code style={{ flex:1, minWidth:0, background:C.bg0, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, padding:"10px 12px", fontSize:"var(--fs-sec)", color:C.t1, overflowX:"auto", whiteSpace:"nowrap" }}>{cmd}</code>
+          <button onClick={()=>copiar(cmd)} style={{ minHeight:44, padding:"0 14px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>Copiar</button>
         </div>
       </div>
     );
     return (
       <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"16px", marginBottom:16 }}>
-        <div style={{ fontSize:16, fontWeight:900, color:C.t1 }}>Conexión con las impresoras</div>
+        <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>Conexión con las impresoras</div>
         <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:6 }}>
           <span style={{ width:8, height:8, borderRadius:"50%", background:estado.c, flexShrink:0 }} />
-          <span style={{ fontSize:13, color:C.t2 }}>{estado.t}</span>
+          <span style={{ fontSize:"var(--fs-sec)", color:C.t2 }}>{estado.t}</span>
         </div>
         {maquinas.length > 0 && (
           <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:14 }}>
             {maquinas.map(m => { const pid = pidDeMaq(m), e = ESTADO_M[m.estado] || ESTADO_M.libre; return (
               <div key={m.id} style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", background:C.bg3, border:`1px solid ${pid?C.bg5:C.orange+"66"}`, borderRadius:C.rMd, padding:"10px 12px" }}>
                 <div style={{ flex:"1 1 200px", minWidth:0 }}>
-                  <div style={{ fontSize:14, fontWeight:800, color:C.t1 }}>{m.modelo || m.nombre} <span style={{ color:C.t4, fontWeight:600, fontSize:12 }}>· {m.nombre !== m.modelo ? `${m.nombre} · ` : ""}{m.ip}</span></div>
-                  <div style={{ fontSize:12, color:e.c, fontWeight:800 }}>{e.t}{m.estado==="imprimiendo"&&m.progreso!=null?` ${m.progreso}%`:""}{m.archivo && OCUPADA_M.concat("terminada").includes(m.estado) ? <span style={{ color:C.t3, fontWeight:600 }}> · «{m.archivo}»</span> : null}</div>
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{m.modelo || m.nombre} <span style={{ color:C.t4, fontWeight:600, fontSize:"var(--fs-aux)" }}>· {m.nombre !== m.modelo ? `${m.nombre} · ` : ""}{m.ip}</span></div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:e.c, fontWeight:800 }}>{e.t}{m.estado==="imprimiendo"&&m.progreso!=null?` ${m.progreso}%`:""}{m.archivo && OCUPADA_M.concat("terminada").includes(m.estado) ? <span style={{ color:C.t3, fontWeight:600 }}> · «{m.archivo}»</span> : null}</div>
                 </div>
-                <label style={{ display:"flex", alignItems:"center", gap:6, fontSize:13, color:C.t3 }}>Es la
-                  <select value={pid || ""} onChange={e=>vincularMaq(m.id, e.target.value || null)} style={{ minHeight:44, background:C.bg2, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"0 10px", fontSize:14, fontWeight:700 }}>
+                <label style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-sec)", color:C.t3 }}>Es la
+                  <select value={pid || ""} onChange={e=>vincularMaq(m.id, e.target.value || null)} style={{ minHeight:44, background:C.bg2, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"0 10px", fontSize:"var(--fs-base)", fontWeight:700 }}>
                     <option value="">¿Cuál es?</option>
                     {fdm.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </label>
               </div>
             ); })}
-            {maquinas.some(m => !pidDeMaq(m)) && <div style={{ fontSize:12, color:C.t3 }}>Si tenés dos iguales y no sabés cuál es cuál, fijate qué archivo está imprimiendo cada una.</div>}
+            {maquinas.some(m => !pidDeMaq(m)) && <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Si tenés dos iguales y no sabés cuál es cuál, fijate qué archivo está imprimiendo cada una.</div>}
           </div>
         )}
-        <button onClick={()=>setVerInstalarPuente(v=>!v)} aria-expanded={verInstalarPuente} style={{ display:"flex", alignItems:"center", gap:6, marginTop:12, minHeight:44, padding:0, background:"none", border:"none", color:C.orange, fontSize:14, fontWeight:800, cursor:"pointer" }}>
+        <button onClick={()=>setVerInstalarPuente(v=>!v)} aria-expanded={verInstalarPuente} style={{ display:"flex", alignItems:"center", gap:6, marginTop:12, minHeight:44, padding:0, background:"none", border:"none", color:C.orange, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>
           {verInstalarPuente ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}{sinInstalar ? "Instalar el puente" : "Instalar en otro aparato"}
         </button>
         {verInstalarPuente && (
           <div style={{ borderTop:`1px solid ${C.bg4}`, paddingTop:12, marginTop:4 }}>
-            <div style={{ fontSize:13, color:C.t2, lineHeight:1.6 }}>El puente es un programita que queda prendido en la PC del taller (principal) y en un celular Android (respaldo). Lee las impresoras por el wifi y avisa acá. La de resina no tiene wifi: esa sigue a mano.</div>
-            <div style={{ fontSize:13, color:C.t2, fontWeight:800, margin:"12px 0 6px" }}>1. Clave del puente</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, lineHeight:1.6 }}>El puente es un programita que queda prendido en la PC del taller (principal) y en un celular Android (respaldo). Lee las impresoras por el wifi y avisa acá. La de resina no tiene wifi: esa sigue a mano.</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:800, margin:"12px 0 6px" }}>1. Clave del puente</div>
             {puenteCfg?.clave ? (
               <div style={{ display:"flex", gap:8 }}>
-                <code style={{ flex:1, background:C.bg0, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, padding:"10px 12px", fontSize:14, color:C.t1, letterSpacing:1 }}>{puenteCfg.clave}</code>
-                <button onClick={()=>copiar(puenteCfg.clave, "Clave copiada")} style={{ minHeight:44, padding:"0 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:13, fontWeight:900, cursor:"pointer" }}>Copiar</button>
+                <code style={{ flex:1, background:C.bg0, border:`1px solid ${C.bg4}`, borderRadius:C.rSm, padding:"10px 12px", fontSize:"var(--fs-base)", color:C.t1, letterSpacing:1 }}>{puenteCfg.clave}</code>
+                <button onClick={()=>copiar(puenteCfg.clave, "Clave copiada")} style={{ minHeight:44, padding:"0 14px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer" }}>Copiar</button>
               </div>
-            ) : <button onClick={crearClavePuente} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Crear clave</button>}
+            ) : <button onClick={crearClavePuente} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>Crear clave</button>}
             {puenteCfg?.clave && bloque("2. En la PC (Windows): tocá Inicio, escribí PowerShell, abrilo y pegá esto (clic derecho pega). Ya trae la clave.", cmdPc)}
-            <div style={{ fontSize:13, color:C.t2, fontWeight:800, margin:"14px 0 4px" }}>3. En el celular Android</div>
-            <ol style={{ margin:"0 0 0 18px", padding:0, fontSize:13, color:C.t2, lineHeight:1.7 }}>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:800, margin:"14px 0 4px" }}>3. En el celular Android</div>
+            <ol style={{ margin:"0 0 0 18px", padding:0, fontSize:"var(--fs-sec)", color:C.t2, lineHeight:1.7 }}>
               <li>Instalá <b>Termux</b> y <b>Termux:Boot</b> desde F-Droid (f-droid.org). La de Play Store no sirve.</li>
               <li>Abrí Termux:Boot una vez (así arranca solo al prender el celu).</li>
               <li>Abrí Termux y pegá el comando de abajo (ya trae la clave).</li>
@@ -4236,24 +4288,24 @@ export default function App() {
           <div style={{ display:"flex", alignItems:"center", gap:14 }}>
             <img src={ISOTIPO} alt="" style={{ width:36, height:44, objectFit:"contain" }} />
             <div>
-              <div className="w3d-titulo" style={{ fontSize:20, fontWeight:900, color:C.t1, letterSpacing:1 }}>WORLD<span style={{ color:C.orange }}>3D</span></div>
-              <div style={{ fontSize:12, color:C.t3, marginTop:1 }}>
+              <div className="w3d-titulo" style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, letterSpacing:1 }}>WORLD<span style={{ color:C.orange }}>3D</span></div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:1 }}>
                 {printing.length>0 && <span style={{ color:C.green, fontWeight:700 }}>{printing.length} imprimiendo · </span>}
                 {pending.length>0 && <span style={{ color:C.yellow, fontWeight:700 }}>{pending.length} en cola · </span>}
                 {paused.length>0 && <span style={{ color:C.red, fontWeight:700 }}>{paused.length} pausado · </span>}
                 {done.length>0 && <span style={{ color:C.t3 }}>{done.length} listos</span>}
               </div>
-              <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, fontWeight:800, marginTop:2, color:alDia||DEMO?C.green:C.yellow }}>
+              <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-aux)", fontWeight:800, marginTop:2, color:alDia||DEMO?C.green:C.yellow }}>
                 <span style={{ width:8, height:8, borderRadius:"50%", background:alDia||DEMO?C.green:C.yellow }} />{alDia||DEMO?"En vivo":"Reconectando…"}
               </div>
             </div>
           </div>
           <div role="tablist" aria-label="Vista del kiosco" style={{ display:"flex", background:C.bg2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, padding:4, gap:4 }}>
             {[["tablero","Pedidos",ListOrdered],["calendario","Calendario",CalendarDays]].map(([k,l,Ic])=>(
-              <button key={k} role="tab" aria-selected={kioskVista===k} onClick={()=>{ setKioskVista(k); setKioskSemana(0); }} style={{ display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 18px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:16, fontWeight:900, background:kioskVista===k?C.orange:"transparent", color:kioskVista===k?"#191513":C.t2 }}><Ic size={18} aria-hidden="true" />{l}</button>
+              <button key={k} role="tab" aria-selected={kioskVista===k} onClick={()=>{ setKioskVista(k); setKioskSemana(0); }} style={{ display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 18px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-bt)", fontWeight:900, background:kioskVista===k?C.orange:"transparent", color:kioskVista===k?"#191513":C.t2 }}><Ic size={18} aria-hidden="true" />{l}</button>
             ))}
           </div>
-          <button onClick={()=>setKioskMode(false)} style={{ minHeight:44, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"0 18px", color:C.t3, fontSize:13, fontWeight:700, cursor:"pointer" }}>
+          <button onClick={()=>setKioskMode(false)} style={{ minHeight:44, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"0 18px", color:C.t3, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer" }}>
             <X size={16} aria-hidden="true" style={{ verticalAlign:"-3px", marginRight:6 }} />Salir del kiosco
           </button>
         </div>
@@ -4263,9 +4315,9 @@ export default function App() {
           if (!conCam.length || !(camTema || DEMO)) return null;
           return (
             <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", padding:"12px 24px 0" }}>
-              <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:14, fontWeight:800, color:C.t3 }}><Video size={18} color={C.orange} aria-hidden="true" />Cámaras</span>
+              <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-base)", fontWeight:800, color:C.t3 }}><Video size={18} color={C.orange} aria-hidden="true" />Cámaras</span>
               {conCam.map(m => { const e = ESTADO_M[m.estado] || ESTADO_M.libre; return (
-                <button key={m.id} onClick={()=>abrirCamara(m.id)} style={{ display:"flex", alignItems:"center", gap:8, minHeight:48, padding:"0 16px", background:C.bg2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, color:C.t1, fontSize:15, fontWeight:800, cursor:"pointer" }}>
+                <button key={m.id} onClick={()=>abrirCamara(m.id)} style={{ display:"flex", alignItems:"center", gap:8, minHeight:48, padding:"0 16px", background:C.bg2, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, color:C.t1, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>
                   <span style={{ width:8, height:8, borderRadius:"50%", background:e.c }} />{nombreImp(pidDeMaq(m), m)}
                   {m.estado==="imprimiendo" && m.progreso!=null && <span style={{ color:C.t3, fontWeight:700 }}>{m.progreso}%</span>}
                 </button>
@@ -4288,7 +4340,7 @@ export default function App() {
           ];
           const horizontal = w >= 1000;
           const BotonGrande = ({ onClick, children, bg, color="#191513", borde }) => (
-            <button onClick={e=>{ e.stopPropagation(); onClick(); }} style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:10, minHeight:60, background:bg, color, border:borde||"none", borderRadius:C.rMd, fontSize:18, fontWeight:900, cursor:"pointer", padding:"0 12px" }}>{children}</button>
+            <button onClick={e=>{ e.stopPropagation(); onClick(); }} style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:10, minHeight:60, background:bg, color, border:borde||"none", borderRadius:C.rMd, fontSize:"var(--fs-card)", fontWeight:900, cursor:"pointer", padding:"0 12px" }}>{children}</button>
           );
           const entregaTxt = (j) => {
             if (!j.deliveryAt) return null;
@@ -4305,30 +4357,30 @@ export default function App() {
             const tiempo = j.status==="pending" && j.duration>0 ? fmtTime(minutosTotales(j)) : null;
             return (
               <article key={j.id} onClick={()=>setKioskSel(j.id)} style={{ background:C.bg2, border:`1.5px solid ${ent?.tarde?"#5C1F14":imp?STATUS.printing.border:pau?STATUS.paused.border:C.bg4}`, borderLeft:`6px solid ${ent?.tarde?"#E53212":etapa.color}`, borderRadius:C.r, padding:"16px 16px 14px", marginBottom:12, cursor:"pointer" }}>
-                <div style={{ fontSize:22, fontWeight:900, color:C.t1, lineHeight:1.2, overflowWrap:"anywhere" }}>{j.fileName}{qty>1 && <span style={{ color:C.purple }}> ×{qty}</span>}</div>
-                {j.clientName && <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:18, fontWeight:700, color:C.t2, marginTop:6 }}><User size={17} aria-hidden="true" />{j.clientName}</div>}
+                <div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.t1, lineHeight:1.2, overflowWrap:"anywhere" }}>{j.fileName}{qty>1 && <span style={{ color:C.purple }}> ×{qty}</span>}</div>
+                {j.clientName && <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-card)", fontWeight:700, color:C.t2, marginTop:6 }}><User size={17} aria-hidden="true" />{j.clientName}</div>}
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:10 }}>
-                  {[j.material, j.color, maq, tiempo].filter(Boolean).map((t,i)=><span key={i} style={{ fontSize:14, fontWeight:700, color:C.t2, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, padding:"3px 10px" }}>{t}</span>)}
-                  {ent && <span style={{ display:"inline-flex", alignItems:"center", gap:6, fontSize:14, fontWeight:900, color:ent.tarde?"#191513":ent.hoy?"#191513":C.t1, background:ent.tarde?"#E53212":ent.hoy?C.yellow:C.bg4, borderRadius:C.rPill, padding:"3px 10px" }}><CalendarClock size={14} aria-hidden="true" />{ent.txt}</span>}
-                  {sinRecoger(j) && <span style={{ fontSize:14, fontWeight:900, color:C.yellow, background:C.yellowBg, borderRadius:C.rPill, padding:"3px 10px" }}>Listo {haceDias(j.endedAt)} · sin recoger</span>}
+                  {[j.material, j.color, maq, tiempo].filter(Boolean).map((t,i)=><span key={i} style={{ fontSize:"var(--fs-base)", fontWeight:700, color:C.t2, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, padding:"3px 10px" }}>{t}</span>)}
+                  {ent && <span style={{ display:"inline-flex", alignItems:"center", gap:6, fontSize:"var(--fs-base)", fontWeight:900, color:ent.tarde?"#191513":ent.hoy?"#191513":C.t1, background:ent.tarde?"#E53212":ent.hoy?C.yellow:C.bg4, borderRadius:C.rPill, padding:"3px 10px" }}><CalendarClock size={14} aria-hidden="true" />{ent.txt}</span>}
+                  {sinRecoger(j) && <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.yellow, background:C.yellowBg, borderRadius:C.rPill, padding:"3px 10px" }}>Listo {haceDias(j.endedAt)} · sin recoger</span>}
                 </div>
                 {(imp||pau) && (<>
                   <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginTop:14 }}>
                     <span style={{ fontSize:42, fontWeight:900, color:imp&&j.vivo?.estado!=="pausada"?C.green:"#E53212", lineHeight:1, fontVariantNumeric:"tabular-nums" }}>{pau ? "Pausado" : j.vivo?.estado==="pausada" ? "En pausa" : `${pct}%`}</span>
-                    <span style={{ display:"inline-flex", alignItems:"center", gap:6, fontSize:20, fontWeight:800, color:C.t1, fontVariantNumeric:"tabular-nums" }}><Clock size={18} aria-hidden="true" />{j.duration>0 ? fmtTime(j.remaining) : "sin tiempo"}</span>
+                    <span style={{ display:"inline-flex", alignItems:"center", gap:6, fontSize:"var(--fs-card-l)", fontWeight:800, color:C.t1, fontVariantNumeric:"tabular-nums" }}><Clock size={18} aria-hidden="true" />{j.duration>0 ? fmtTime(j.remaining) : "sin tiempo"}</span>
                   </div>
                   <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Avance de ${j.fileName}`} style={{ height:12, background:C.bg4, borderRadius:C.rSm, marginTop:8, overflow:"hidden" }}>
                     <div style={{ height:"100%", width:`${pct}%`, background:imp?`linear-gradient(90deg,${C.greenD},${C.green})`:"#E53212", borderRadius:C.rSm, transition:"width 1s" }} />
                   </div>
-                  {j.vivo && <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:14, color:C.t3, marginTop:8 }}><span style={{ width:8, height:8, borderRadius:"50%", background:(ESTADO_M[j.vivo.estado]||ESTADO_M.libre).c }} />En vivo desde la impresora{j.vivo.capas ? ` · capa ${j.vivo.capa||0} de ${j.vivo.capas}` : ""}
-                    {j.vivo.camara && (camTema || DEMO) && <button onClick={ev=>{ ev.stopPropagation(); abrirCamara(j.vivo.id); }} style={{ marginLeft:"auto", minHeight:44, padding:"0 14px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:14, fontWeight:800, cursor:"pointer", display:"flex", alignItems:"center", gap:6 }}><Video size={18} color={C.orange} aria-hidden="true" />Cámara</button>}</div>}
+                  {j.vivo && <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-base)", color:C.t3, marginTop:8 }}><span style={{ width:8, height:8, borderRadius:"50%", background:(ESTADO_M[j.vivo.estado]||ESTADO_M.libre).c }} />En vivo desde la impresora{j.vivo.capas ? ` · capa ${j.vivo.capa||0} de ${j.vivo.capas}` : ""}
+                    {j.vivo.camara && (camTema || DEMO) && <button onClick={ev=>{ ev.stopPropagation(); abrirCamara(j.vivo.id); }} style={{ marginLeft:"auto", minHeight:44, padding:"0 14px", background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer", display:"flex", alignItems:"center", gap:6 }}><Video size={18} color={C.orange} aria-hidden="true" />Cámara</button>}</div>}
                 </>)}
                 <div style={{ display:"flex", flexWrap:"wrap", gap:10, marginTop:14 }}>
                   {j.status==="pending" && <BotonGrande onClick={()=>startJ(j)} bg={C.greenD}><Play size={22} aria-hidden="true" />{j.jobType==="design"?"Empezar diseño":"Iniciar impresión"}</BotonGrande>}
                   {imp && <div style={{ flex:"1 1 100%", display:"flex" }}><BotonGrande onClick={()=>completeJ(j.id)} bg={C.blueD}><CheckCircle2 size={22} aria-hidden="true" />Terminado</BotonGrande></div>}
                   {pau && <div style={{ flex:"1 1 100%", display:"flex" }}><BotonGrande onClick={()=>resumeJ(j.id)} bg={C.greenD}><Play size={22} aria-hidden="true" />Reanudar</BotonGrande></div>}
-                  {imp && <button onClick={e=>{ e.stopPropagation(); pauseJ(j.id); }} style={{ flex:1, minHeight:52, display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}><Pause size={20} aria-hidden="true" />Pausar</button>}
-                  {(imp||pau) && j.jobType!=="design" && <button onClick={e=>{ e.stopPropagation(); abrirFalla(j); }} style={{ flex:1, minHeight:52, padding:"0 10px", background:C.redBg, color:"#FF8A6B", border:"1px solid #5C1F14", borderRadius:C.rMd, fontSize:16, fontWeight:900, cursor:"pointer" }}>Falló</button>}
+                  {imp && <button onClick={e=>{ e.stopPropagation(); pauseJ(j.id); }} style={{ flex:1, minHeight:52, display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}><Pause size={20} aria-hidden="true" />Pausar</button>}
+                  {(imp||pau) && j.jobType!=="design" && <button onClick={e=>{ e.stopPropagation(); abrirFalla(j); }} style={{ flex:1, minHeight:52, padding:"0 10px", background:C.redBg, color:"#FF8A6B", border:"1px solid #5C1F14", borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}>Falló</button>}
                   {j.status==="done" && <BotonGrande onClick={()=>toShipJ(j.id)} bg={C.purpleBg} color={C.purple} borde="1px solid #4A3F36"><PackageOpen size={22} aria-hidden="true" />Para entregar</BotonGrande>}
                   {j.status==="shipping" && <BotonGrande onClick={()=>shippedJ(j.id,j)} bg={C.orange}><Truck size={22} aria-hidden="true" />Entregado{porCobrarDe(j)>0?` · cobrar ${fmtMoney(porCobrarDe(j))}`:""}</BotonGrande>}
                 </div>
@@ -4339,11 +4391,11 @@ export default function App() {
             <section key={et.k} aria-label={et.titulo} style={horizontal ? { display:"flex", flexDirection:"column", minWidth:0, background:C.bg1, border:`1px solid ${C.bg4}`, borderRadius:C.r, maxHeight:"calc(100vh - 110px)" } : { marginBottom:22 }}>
               <div style={{ display:"flex", alignItems:"center", gap:10, padding:horizontal?"14px 16px":"4px 2px 12px", borderBottom:horizontal?`1px solid ${C.bg4}`:"none", flexShrink:0 }}>
                 <et.icono size={22} color={et.color} aria-hidden="true" />
-                <h2 style={{ margin:0, fontSize:20, fontWeight:900, color:C.t1 }}>{et.titulo}</h2>
-                <span style={{ marginLeft:"auto", minWidth:34, textAlign:"center", fontSize:18, fontWeight:900, color:"#191513", background:et.color, borderRadius:C.rPill, padding:"2px 10px" }}>{et.lista.length}</span>
+                <h2 style={{ margin:0, fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1 }}>{et.titulo}</h2>
+                <span style={{ marginLeft:"auto", minWidth:34, textAlign:"center", fontSize:"var(--fs-card)", fontWeight:900, color:"#191513", background:et.color, borderRadius:C.rPill, padding:"2px 10px" }}>{et.lista.length}</span>
               </div>
               <div style={horizontal ? { padding:12, overflowY:"auto", flex:1 } : { display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:12 }}>
-                {et.lista.length ? et.lista.map(j=>horizontal ? Tarjeta(j, et) : <div key={j.id}>{Tarjeta(j, et)}</div>) : <div style={{ textAlign:"center", color:C.t4, fontSize:16, padding:"28px 0" }}>Nada por aquí</div>}
+                {et.lista.length ? et.lista.map(j=>horizontal ? Tarjeta(j, et) : <div key={j.id}>{Tarjeta(j, et)}</div>) : <div style={{ textAlign:"center", color:C.t4, fontSize:"var(--fs-bt)", padding:"28px 0" }}>Nada por aquí</div>}
               </div>
             </section>
           );
@@ -4366,18 +4418,19 @@ export default function App() {
   const TABS = [
     { key:"dashboard",     Icon:Home,        label:"Inicio" },
     // Cola: solo lo que espera turno o quedó en pausa (lo que se está imprimiendo no cuenta: ya está en marcha)
-    { key:"queue",         Icon:ListOrdered, label:"Cola",      badge:pending.filter(j=>j.jobType!=="design").length+paused.length||null },
-    { key:"web",           Icon:Globe,       label:"Web",       badge:webAtencion||null, urgente:true },
+    // El número es el mismo que la tarjeta "En cola" de Inicio (lo que espera turno; lo pausado cuenta en "Imprimiendo")
+    { key:"queue",         Icon:ListOrdered, label:"Cola",      badge:enCola.length||null },
+    { key:"web",           Icon:Globe,       label:isDesktop?"Pedidos web":"Web",       badge:webAtencion||null, urgente:true },
     { key:"shipping_view", Icon:Truck,       label:"Envíos",    badge:shipping.length||null },
     { key:"clients",       Icon:Users,       label:"Clientes",  extra:true },
-    { key:"stats",         Icon:BarChart3,   label:"Stats",     extra:true },
+    { key:"stats",         Icon:BarChart3,   label:"Estadísticas",     extra:true },
     { key:"products",      Icon:Package,     label:"Productos", extra:true },
     { key:"printers",      Icon:Printer,     label:"Máquinas",  extra:true },
     { key:"plan",          Icon:CalendarDays, label:"Planificador", extra:true },
   ];
   const irA = (key) => { setView(key); setShowMas(false); if(key!=="clients")setSelectedClient(null); if(key!=="queue")setSortMode(false); };
   const Insignia = ({ n, urgente }) => !n ? null : (
-    <span aria-hidden="true" style={{ position:"absolute", top:-6, right:-10, background:urgente?C.red:C.orange, color:urgente?"#fff":"#191513", fontSize:12, fontWeight:900, borderRadius:C.rSm, padding:"0 6px", minWidth:18, height:18, lineHeight:"18px", textAlign:"center", boxShadow:`0 0 0 2px ${C.bg0}` }}>{n}</span>
+    <span aria-hidden="true" style={{ position:"absolute", top:-6, right:-10, background:urgente?C.red:C.orange, color:urgente?"#fff":"#191513", fontSize:"var(--fs-aux)", fontWeight:900, borderRadius:C.rSm, padding:"0 6px", minWidth:18, height:18, lineHeight:"18px", textAlign:"center", boxShadow:`0 0 0 2px ${C.bg0}` }}>{n}</span>
   );
 
   // Solo se arma la pantalla que estás viendo (antes se armaban las 7 en cada actualización del reloj)
@@ -4420,8 +4473,8 @@ export default function App() {
         <button type="button" onClick={()=>setBloquesF(b=>({ ...b, [id]:!b[id] }))} aria-expanded={abierto}
           style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"14px 14px", minHeight:52, background:"transparent", border:"none", cursor:"pointer", color:C.t1, textAlign:"left" }}>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:13, fontWeight:900, textTransform:"uppercase", letterSpacing:.8, color: abierto ? C.orange : C.t1 }}>{titulo}</div>
-            {!abierto && <div style={{ fontSize:13, color: falta ? C.orange : C.t3, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{resumen || "Sin precio todavía"}</div>}
+            <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, textTransform:"uppercase", letterSpacing:.8, color: abierto ? C.orange : C.t1 }}>{titulo}</div>
+            {!abierto && <div style={{ fontSize:"var(--fs-sec)", color: falta ? C.orange : C.t3, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{resumen || "Sin precio todavía"}</div>}
           </div>
           <ChevronDown size={20} color={C.t3} aria-hidden="true" style={{ transform: abierto ? "rotate(180deg)" : "none", transition:"transform .2s", flexShrink:0 }} />
         </button>
@@ -4437,7 +4490,7 @@ export default function App() {
   if (fbUser === undefined) return <LoginView sesion={sesion} revisando />;
   if (!fbUser) return <LoginView sesion={sesion} reconectar={entrarConGoogle} error={fbError} />;
 
-  // ── Uso real de cada máquina (Stats › Máquinas) ──
+  // ── Uso real de cada máquina (Estadísticas › Máquinas) ──
   // Horario del taller: lun–vie 9:00–12:15 y 15:00–19:00, sáb 8:30–13:00
   const HORARIO = { 1:[[9,12.25],[15,19]], 2:[[9,12.25],[15,19]], 3:[[9,12.25],[15,19]], 4:[[9,12.25],[15,19]], 5:[[9,12.25],[15,19]], 6:[[8.5,13]] };
   const tramosLaborales = (desde, hasta) => {
@@ -4449,7 +4502,7 @@ export default function App() {
   };
   const solape = (a1,a2,b1,b2) => Math.max(0, Math.min(a2,b2) - Math.max(a1,b1));
   const UsoMaquinas = () => {
-    if (impresiones === null) return <div style={{ color:C.t3, fontSize:14, padding:"20px 0" }}>Cargando…</div>;
+    if (impresiones === null) return <div style={{ color:C.t3, fontSize:"var(--fs-base)", padding:"20px 0" }}>Cargando…</div>;
     const ahoraU = Date.now(), desde = ahoraU - usoDias*DIA, lab = tramosLaborales(desde, ahoraU), horasLab = lab.reduce((t,[a,b])=>t+(b-a),0);
     const primera = impresiones.reduce((m,i)=>Math.min(m, Number(i.inicio)||ahoraU), ahoraU);
     const fdm = printers.filter(p => p.type !== "Resina");
@@ -4467,24 +4520,24 @@ export default function App() {
       <div>
         <div style={{ display:"flex", gap:6, marginBottom:16, background:C.bg3, borderRadius:C.r, padding:6 }}>
           {[[7,"7 días"],[30,"30 días"]].map(([k,l]) => (
-            <button key={k} onClick={()=>setUsoDias(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:usoDias===k?C.orange:"transparent", color:usoDias===k?"#191513":C.t3 }}>{l}</button>
+            <button key={k} onClick={()=>setUsoDias(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:usoDias===k?C.orange:"transparent", color:usoDias===k?"#191513":C.t3 }}>{l}</button>
           ))}
         </div>
         {!impresiones.length && !enCurso.length ? (
-          <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 16px", color:C.t2, fontSize:14, lineHeight:1.6 }}>Todavía no hay impresiones registradas. El puente anota cada impresión que termina o se cancela; en unos días vas a ver acá cuánto trabaja cada máquina.</div>
+          <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 16px", color:C.t2, fontSize:"var(--fs-base)", lineHeight:1.6 }}>Todavía no hay impresiones registradas. El puente anota cada impresión que termina o se cancela; en unos días vas a ver acá cuánto trabaja cada máquina.</div>
         ) : (<>
-          <div style={{ fontSize:13, color:C.t3, marginBottom:12 }}>{primera > desde ? `Datos desde el ${new Date(primera).toLocaleDateString("es-ES",{day:"numeric",month:"long"})} (cuando se instaló el puente).` : `Últimos ${usoDias} días.`} Promedio de las máquinas: <b style={{ color:C.t1 }}>{Math.round(prom)}% del día imprimiendo</b>.</div>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:12 }}>{primera > desde ? `Datos desde el ${new Date(primera).toLocaleDateString("es-ES",{day:"numeric",month:"long"})} (cuando se instaló el puente).` : `Últimos ${usoDias} días.`} Promedio de las máquinas: <b style={{ color:C.t1 }}>{Math.round(prom)}% del día imprimiendo</b>.</div>
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
             {filas.map(f => (
               <div key={f.p.id} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"14px 16px" }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, flexWrap:"wrap" }}>
-                  <div style={{ fontSize:16, fontWeight:900, color:C.t1 }}>{f.p.name}</div>
-                  <div style={{ fontSize:22, fontWeight:900, color:C.orange, fontVariantNumeric:"tabular-nums" }}>{Math.round(f.pct)}%</div>
+                  <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>{f.p.name}</div>
+                  <div style={{ fontSize:"var(--fs-sec-t)", fontWeight:900, color:C.orange, fontVariantNumeric:"tabular-nums" }}>{Math.round(f.pct)}%</div>
                 </div>
                 <div role="progressbar" aria-valuenow={Math.round(f.pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uso de ${f.p.name}`} style={{ height:10, background:C.bg4, borderRadius:C.rXs, margin:"8px 0", overflow:"hidden" }}>
                   <div style={{ height:"100%", width:`${Math.min(100,f.pct)}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})` }} />
                 </div>
-                <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:13, color:C.t2 }}>
+                <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:"var(--fs-sec)", color:C.t2 }}>
                   <span><b style={{ color:C.t1 }}>{Math.round(f.horas)} h</b> imprimiendo</span>
                   <span>En horario del taller: <b style={{ color:C.t1 }}>{Math.round(f.pctLab)}%</b> · parada {Math.round(f.paradaLab)} h</span>
                   <span>{f.n} impresiones{f.canc ? <span style={{ color:"#FF8A6B" }}> · {f.canc} canceladas</span> : null}</span>
@@ -4492,13 +4545,13 @@ export default function App() {
               </div>
             ))}
           </div>
-          <div style={{ fontSize:12, color:C.t4, marginTop:12, lineHeight:1.6 }}>% del día = horas imprimiendo sobre las 24 h (cuenta las noches). Si todas pasan del 80%, hace falta otra máquina; si andan por debajo del 50%, conviene armar mejor la cola.</div>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:12, lineHeight:1.6 }}>% del día = horas imprimiendo sobre las 24 h (cuenta las noches). Si todas pasan del 80%, hace falta otra máquina; si andan por debajo del 50%, conviene armar mejor la cola.</div>
         </>)}
       </div>
     );
   };
 
-  // ── Mapa de clientes por zona (Stats › Zonas) ──
+  // ── Mapa de clientes por zona (Estadísticas › Zonas) ──
   // Cada cliente cuenta en la zona de su pedido más reciente que la tenga (anotada o sacada del pedido web).
   const datosZonas = () => {
     const m = {}; let sinZona = 0;
@@ -4517,26 +4570,26 @@ export default function App() {
       <div>
         <div style={{ display:"flex", gap:6, marginBottom:12, background:C.bg3, borderRadius:C.r, padding:6 }}>
           {[["sc","Santa Cruz"],["bo","Bolivia"]].map(([k,l]) => (
-            <button key={k} onClick={()=>setZonaVista(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:13, fontWeight:800, background:zonaVista===k?C.orange:"transparent", color:zonaVista===k?"#191513":C.t3 }}>{l}</button>
+            <button key={k} onClick={()=>setZonaVista(k)} style={{ flex:1, padding:"10px 0", borderRadius:C.rMd, border:"none", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:800, background:zonaVista===k?C.orange:"transparent", color:zonaVista===k?"#191513":C.t3 }}>{l}</button>
           ))}
         </div>
         <div id="mapa-zonas" role="img" aria-label="Mapa de clientes por zona" style={{ height:380, borderRadius:C.r, overflow:"hidden", border:`1px solid ${C.bg4}`, background:C.bg2, marginBottom:14 }} />
         {total === 0 ? (
-          <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 16px", color:C.t2, fontSize:14, lineHeight:1.6 }}>Todavía no hay pedidos con zona. Desde ahora, al cargar un pedido completá "Zona o ciudad" (se completa sola para clientes que ya la tienen) y acá vas a ver de dónde te compran más. Los pedidos web con envío o delivery se ubican solos.</div>
+          <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"18px 16px", color:C.t2, fontSize:"var(--fs-base)", lineHeight:1.6 }}>Todavía no hay pedidos con zona. Desde ahora, al cargar un pedido completá "Zona o ciudad" (se completa sola para clientes que ya la tienen) y acá vas a ver de dónde te compran más. Los pedidos web con envío o delivery se ubican solos.</div>
         ) : (<>
-          <div style={{ fontSize:13, color:C.t3, marginBottom:10 }}>{total} cliente{total!==1?"s":""} con zona · {enSC} en la ciudad · {fuera} en otros departamentos{sinZona?` · ${sinZona} sin zona todavía`:""}</div>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:10 }}>{total} cliente{total!==1?"s":""} con zona · {enSC} en la ciudad · {fuera} en otros departamentos{sinZona?` · ${sinZona} sin zona todavía`:""}</div>
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {lista.map(z => (
               <div key={z.zona} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.rMd, padding:"10px 14px" }}>
                 <div style={{ display:"flex", justifyContent:"space-between", gap:8, alignItems:"baseline", flexWrap:"wrap" }}>
-                  <span style={{ fontSize:15, fontWeight:800, color:C.t1 }}>{z.zona}{!z.info && <span style={{ fontSize:12, color:C.t4, fontWeight:600 }}> · sin ubicar en el mapa</span>}</span>
-                  <span style={{ fontSize:13, color:C.t2 }}><b style={{ color:C.orange }}>{z.clientes}</b> cliente{z.clientes!==1?"s":""} · {z.pedidos} pedidos · {fmtMoney(z.bs)}</span>
+                  <span style={{ fontSize:"var(--fs-base)", fontWeight:800, color:C.t1 }}>{z.zona}{!z.info && <span style={{ fontSize:"var(--fs-aux)", color:C.t4, fontWeight:600 }}> · sin ubicar en el mapa</span>}</span>
+                  <span style={{ fontSize:"var(--fs-sec)", color:C.t2 }}><b style={{ color:C.orange }}>{z.clientes}</b> cliente{z.clientes!==1?"s":""} · {z.pedidos} pedidos · {fmtMoney(z.bs)}</span>
                 </div>
                 <div style={{ height:6, background:C.bg4, borderRadius:C.rXs, marginTop:6, overflow:"hidden" }}><div style={{ height:"100%", width:`${z.clientes/max*100}%`, background:C.orange }} /></div>
               </div>
             ))}
           </div>
-          <div style={{ fontSize:12, color:C.t4, marginTop:12, lineHeight:1.6 }}>Sirve para segmentar la pauta de Meta Ads por zona y para ver si vale la pena delivery propio o envíos a otros departamentos.</div>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:12, lineHeight:1.6 }}>Sirve para segmentar la pauta de Meta Ads por zona y para ver si vale la pena delivery propio o envíos a otros departamentos.</div>
         </>)}
       </div>
     );
@@ -4547,23 +4600,23 @@ export default function App() {
     let a = null; try { a = JSON.parse(localStorage.getItem("w3d-arranque") || "null"); } catch (e) {}
     if (!a || !a.vivo) return null;
     const s = (ms) => (ms/1000).toLocaleString("es-ES",{maximumFractionDigits:1})+" s";
-    return <div style={{ fontSize:12, color:C.t4, textAlign:"center", padding:"4px 6px 2px" }}>Abrió en {s(a.ui)} · en vivo en {s(a.vivo)}</div>;
+    return <div style={{ fontSize:"var(--fs-aux)", color:C.t4, textAlign:"center", padding:"4px 6px 2px" }}>Abrió en {s(a.ui)} · en vivo en {s(a.vivo)}</div>;
   };
   const CartelPedido = () => !avisoNuevo ? null : (
     <div style={{ position:"fixed", top:"calc(env(safe-area-inset-top) + 12px)", left:12, right:12, zIndex:90, display:"flex", justifyContent:"center", pointerEvents:"none" }}>
       <div style={{ pointerEvents:"auto", width:"100%", maxWidth:560, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", borderRadius:C.r, padding:"16px 18px", boxShadow:"0 12px 40px rgba(0,0,0,.55)", display:"flex", alignItems:"center", gap:14, animation:"w3dEntra .35s ease-out" }}>
         <div style={{ fontSize:34 }}><Icono e="🛎" size={36} /></div>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontSize:13, fontWeight:800, opacity:.9, textTransform:"uppercase", letterSpacing:.8 }}>
+          <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, opacity:.9, textTransform:"uppercase", letterSpacing:.8 }}>
             {avisoNuevo.estado==="pago confirmado" ? "Pedido pagado" : avisoNuevo.tipo==="cotizacion" ? "Nueva cotización" : "Pedido nuevo en la web"}
           </div>
-          <div style={{ fontSize:18, fontWeight:900, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+          <div style={{ fontSize:"var(--fs-card)", fontWeight:900, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
             {numPedido(avisoNuevo)} · {avisoNuevo.cliente_nombre || "Sin nombre"}{Number(avisoNuevo.total)>0 ? ` · Bs. ${Number(avisoNuevo.total).toFixed(2)}` : ""}
           </div>
-          {avisoNuevo.otros>0 && <div style={{ fontSize:12, fontWeight:700, opacity:.9 }}>y {avisoNuevo.otros} más</div>}
+          {avisoNuevo.otros>0 && <div style={{ fontSize:"var(--fs-aux)", fontWeight:700, opacity:.9 }}>y {avisoNuevo.otros} más</div>}
         </div>
-        <button onClick={()=>{ setAvisoNuevo(null); setKioskMode(false); setView("web"); }} style={{ background:"#191513", color:C.orange, border:"none", borderRadius:C.rSm, padding:"10px 14px", fontSize:14, fontWeight:900, cursor:"pointer", whiteSpace:"nowrap" }}>Ver</button>
-        <button onClick={()=>setAvisoNuevo(null)} aria-label="Cerrar" style={{ background:"transparent", color:"#191513", border:"none", fontSize:22, cursor:"pointer", padding:"0 4px" }}>×</button>
+        <button onClick={()=>{ setAvisoNuevo(null); setKioskMode(false); setView("web"); }} style={{ background:"#191513", color:C.orange, border:"none", borderRadius:C.rSm, padding:"10px 14px", fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer", whiteSpace:"nowrap" }}>Ver</button>
+        <button onClick={()=>setAvisoNuevo(null)} aria-label="Cerrar" style={{ background:"transparent", color:"#191513", border:"none", fontSize:"var(--fs-sec-t)", cursor:"pointer", padding:"0 4px" }}>×</button>
       </div>
       <style>{`@keyframes w3dEntra{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}`}</style>
     </div>
@@ -4573,24 +4626,24 @@ export default function App() {
   const ModalCobro = () => {
     if (!cobro) return null;
     const { job, modo } = cobro, monto = saldoDe(job);
-    const btn = { flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:6, minHeight:76, borderRadius:C.rSm, fontSize:16, fontWeight:900, cursor:"pointer" };
+    const btn = { flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:6, minHeight:76, borderRadius:C.rSm, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" };
     return (
       <div onClick={e=>{ if(e.target===e.currentTarget) setCobro(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
         <div role="dialog" aria-modal="true" aria-labelledby="cobro-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:400, border:`1px solid ${C.bg4}` }}>
-          <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{modo==="entrega"?"Entregar":"Cobrar saldo"}</div>
-          <div id="cobro-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{job.fileName}</div>
-          {job.clientName && <div style={{ fontSize:13, color:C.t3, marginTop:2 }}>{job.clientName}</div>}
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>{modo==="entrega"?"Entregar":"Cobrar saldo"}</div>
+          <div id="cobro-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{job.fileName}</div>
+          {job.clientName && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{job.clientName}</div>}
           <div style={{ background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"14px", margin:"16px 0", textAlign:"center" }}>
-            <div style={{ fontSize:14, color:C.t2, fontWeight:700 }}>{modo==="entrega"?"¿Cobraste lo que faltaba?":"¿Cómo te pagó?"}</div>
+            <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700 }}>{modo==="entrega"?"¿Cobraste lo que faltaba?":"¿Cómo te pagó?"}</div>
             <div style={{ fontSize:32, fontWeight:900, color:C.yellow, letterSpacing:-.5 }}>{fmtMoney(monto)}</div>
-            {Number(job.deposit)>0 && <div style={{ fontSize:12, color:C.t3 }}>Total {fmtMoney(job.price)} · adelanto {fmtMoney(job.deposit)}</div>}
+            {Number(job.deposit)>0 && <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Total {fmtMoney(job.price)} · adelanto {fmtMoney(job.deposit)}</div>}
           </div>
           <div style={{ display:"flex", gap:10, marginBottom:10 }}>
             <button onClick={()=>resolverCobro("efectivo")} style={{ ...btn, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none" }}><Banknote size={24} aria-hidden="true" />Efectivo</button>
             <button onClick={()=>resolverCobro("qr")} style={{ ...btn, background:"#FFF0DE", color:"#191513", border:"none" }}><QrCode size={24} aria-hidden="true" />QR / transferencia</button>
           </div>
-          {modo==="entrega" && <button onClick={()=>resolverCobro(null)} style={{ width:"100%", minHeight:48, background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:14, fontWeight:800, cursor:"pointer", marginBottom:6 }}>Todavía no pagó · queda debiendo</button>}
-          <button onClick={()=>setCobro(null)} style={{ width:"100%", minHeight:44, background:"transparent", color:C.t3, border:"none", fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+          {modo==="entrega" && <button onClick={()=>resolverCobro(null)} style={{ width:"100%", minHeight:48, background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer", marginBottom:6 }}>Todavía no pagó · queda debiendo</button>}
+          <button onClick={()=>setCobro(null)} style={{ width:"100%", minHeight:44, background:"transparent", color:C.t3, border:"none", fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
         </div>
       </div>
     );
@@ -4604,20 +4657,20 @@ export default function App() {
     return (
       <div onClick={e=>{ if(e.target===e.currentTarget) setFalla(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
         <div role="dialog" aria-modal="true" aria-labelledby="falla-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:440, border:`1px solid ${C.bg4}`, maxHeight:"92vh", overflowY:"auto" }}>
-          <div style={{ fontSize:12, color:"#FF8A6B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>Anotar falla</div>
-          <div id="falla-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1 }}>{job.fileName}</div>
-          <div style={{ fontSize:13, color:C.t3, marginTop:2 }}>{printers.find(x=>x.id===job.printer)?.name||""}</div>
-          <div style={{ fontSize:14, color:C.t2, fontWeight:800, margin:"16px 0 8px" }}>¿Qué pasó?</div>
+          <div style={{ fontSize:"var(--fs-aux)", color:"#FF8A6B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>Anotar falla</div>
+          <div id="falla-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{job.fileName}</div>
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{printers.find(x=>x.id===job.printer)?.name||""}</div>
+          <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:800, margin:"16px 0 8px" }}>¿Qué pasó?</div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
             {MOTIVOS_FALLA.map(m=>(
-              <button key={m} onClick={()=>setFalla(f=>({...f, motivo:m}))} aria-pressed={falla.motivo===m} style={{ minHeight:52, padding:"8px 10px", borderRadius:C.rSm, fontSize:14, fontWeight:800, cursor:"pointer", background:falla.motivo===m?C.orange:C.bg3, color:falla.motivo===m?"#191513":C.t1, border:`1px solid ${falla.motivo===m?C.orange:C.bg5}` }}>{m}</button>
+              <button key={m} onClick={()=>setFalla(f=>({...f, motivo:m}))} aria-pressed={falla.motivo===m} style={{ minHeight:52, padding:"8px 10px", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer", background:falla.motivo===m?C.orange:C.bg3, color:falla.motivo===m?"#191513":C.t1, border:`1px solid ${falla.motivo===m?C.orange:C.bg5}` }}>{m}</button>
             ))}
           </div>
-          <div style={{ fontSize:14, color:C.t2, fontWeight:800, margin:"16px 0 8px" }}>Filamento perdido (gramos){falla.real && <span style={{ color:C.orange, fontWeight:700 }}> · según la impresora</span>}</div>
-          <input type="number" inputMode="numeric" value={falla.gramos} onChange={e=>setFalla(f=>({...f, gramos:e.target.value}))} style={{ ...inputSt, fontSize:18 }} />
-          <div style={{ fontSize:13, color:C.t3, marginTop:6 }}>Calculado según lo que llevaba impreso ({fmtTime(falla.minutos)}). Pérdida: <b style={{ color:"#FF8A6B" }}>{fmtMoney(costo)}</b></div>
-          <button onClick={registrarFalla} disabled={!falla.motivo} style={{ width:"100%", marginTop:18, minHeight:54, background:falla.motivo?`linear-gradient(135deg,${C.orange},${C.orangeD})`:C.bg4, color:falla.motivo?"#191513":C.t3, border:"none", borderRadius:C.rSm, fontSize:16, fontWeight:900, cursor:falla.motivo?"pointer":"not-allowed" }}>Anotar y volver a la cola</button>
-          <button onClick={()=>setFalla(null)} style={{ width:"100%", minHeight:44, background:"transparent", color:C.t3, border:"none", fontSize:14, fontWeight:700, cursor:"pointer", marginTop:4 }}>Cancelar</button>
+          <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:800, margin:"16px 0 8px" }}>Filamento perdido (gramos){falla.real && <span style={{ color:C.orange, fontWeight:700 }}> · según la impresora</span>}</div>
+          <input type="number" inputMode="numeric" value={falla.gramos} onChange={e=>setFalla(f=>({...f, gramos:e.target.value}))} style={{ ...inputSt, fontSize:"var(--fs-card)" }} />
+          <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:6 }}>Calculado según lo que llevaba impreso ({fmtTime(falla.minutos)}). Pérdida: <b style={{ color:"#FF8A6B" }}>{fmtMoney(costo)}</b></div>
+          <button onClick={registrarFalla} disabled={!falla.motivo} style={{ width:"100%", marginTop:18, minHeight:54, background:falla.motivo?`linear-gradient(135deg,${C.orange},${C.orangeD})`:C.bg4, color:falla.motivo?"#191513":C.t3, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-bt)", fontWeight:900, cursor:falla.motivo?"pointer":"not-allowed" }}>Anotar y volver a la cola</button>
+          <button onClick={()=>setFalla(null)} style={{ width:"100%", minHeight:44, background:"transparent", color:C.t3, border:"none", fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:4 }}>Cancelar</button>
         </div>
       </div>
     );
@@ -4642,23 +4695,23 @@ export default function App() {
             <div style={{ position:"relative", flex:1 }}>
               <Search size={20} color={C.t3} aria-hidden="true" style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)" }} />
               <input autoFocus value={buscarQ} onChange={e=>setBuscarQ(e.target.value)} placeholder="Cliente, teléfono, producto o n.º de pedido" aria-label="Buscar"
-                style={{ ...inputSt, paddingLeft:44, fontSize:16, background:C.bg3, borderColor:C.orange }} />
+                style={{ ...inputSt, paddingLeft:44, fontSize:"var(--fs-bt)", background:C.bg3, borderColor:C.orange }} />
             </div>
             <button onClick={()=>setShowBuscar(false)} aria-label="Cerrar búsqueda" style={{ width:46, height:46, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer", flexShrink:0 }}><X size={22} aria-hidden="true" /></button>
           </div>
         </div>
         <div style={{ maxWidth:900, margin:"0 auto", padding:"16px 14px 60px" }}>
-          {!hay && <div style={{ textAlign:"center", color:C.t3, fontSize:14, padding:"40px 10px", lineHeight:1.6 }}>Escribí al menos 2 letras o 3 números.<br/>Busca en clientes, teléfonos, productos, notas y pedidos de la web.</div>}
+          {!hay && <div style={{ textAlign:"center", color:C.t3, fontSize:"var(--fs-base)", padding:"40px 10px", lineHeight:1.6 }}>Escribí al menos 2 letras o 3 números.<br/>Busca en clientes, teléfonos, productos, notas y pedidos de la web.</div>}
           {hay && !clientesR.length && !trabajosR.length && !webR.length && <Empty icon="🔍" title="Sin resultados" sub={`Nada coincide con "${buscarQ}"`} />}
           {clientesR.length>0 && <>{SectionLabel({color:C.t3, children:<>Clientes</>})}
             {clientesR.map(c=>{ const deb=c.jobs.reduce((t,j)=>t+porCobrarDe(j),0); return (
               <button key={c.key} onClick={()=>{ setSelectedClient(c.key); setShowBuscar(false); setView("clients"); }} style={fila}>
-                <div style={{ width:40, height:40, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
+                <div style={{ width:40, height:40, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-base)", fontWeight:900, color:"#191513", flexShrink:0 }}>{initials(c.name)}</div>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:16, fontWeight:800, color:C.t1 }}>{c.name}</div>
-                  <div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}{c.active?` · ${c.active} en proceso`:""}</div>
+                  <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin teléfono"} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}{c.active?` · ${c.active} en proceso`:""}</div>
                 </div>
-                {deb>0 && <span style={{ fontSize:12, color:C.yellow, fontWeight:800, flexShrink:0 }}>Por cobrar {fmtMoney(deb)}</span>}
+                {deb>0 && <span style={{ fontSize:"var(--fs-aux)", color:C.yellow, fontWeight:800, flexShrink:0 }}>Por cobrar {fmtMoney(deb)}</span>}
                 <ChevronRight size={18} color={C.t3} aria-hidden="true" />
               </button>); })}
           </>}
@@ -4667,8 +4720,8 @@ export default function App() {
               <button key={p.id} onClick={()=>{ setShowBuscar(false); setView("web"); }} style={fila}>
                 <Globe size={20} color={C.orange} aria-hidden="true" />
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:16, fontWeight:800, color:C.t1 }}>{numPedido(p)} · {p.cliente_nombre||"Sin nombre"}</div>
-                  <div style={{ fontSize:12, color:C.t3 }}>{p.estado}{Number(p.total)>0?` · ${fmtMoney(p.total)}`:""}</div>
+                  <div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:C.t1 }}>{numPedido(p)} · {p.cliente_nombre||"Sin nombre"}</div>
+                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{p.estado}{Number(p.total)>0?` · ${fmtMoney(p.total)}`:""}</div>
                 </div>
                 <ChevronRight size={18} color={C.t3} aria-hidden="true" />
               </button>))}
@@ -4688,25 +4741,25 @@ export default function App() {
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", maxWidth: isDesktop?"100%":isTablet?"100%":430, margin:"0 auto", padding: isDesktop?"0 12px":isTablet?"0 8px":"0" }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:isMobile?8:12, flex:1, minWidth:0 }}>
             <div style={{ width:40, height:40, borderRadius:12, overflow:"hidden", border:`1px solid ${C.orange}44`, flexShrink:0 }}>
               <img src={ISOTIPO} alt="W3D" style={{ width:"100%", height:"100%", objectFit:"contain" }} />
             </div>
-            <div>
-              <div className="w3d-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1, letterSpacing:1.5, display:"flex", alignItems:"center", gap:8 }}>
+            <div style={{ minWidth:0 }}>
+              <div className="w3d-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, letterSpacing:1.5, display:"flex", alignItems:"center", gap:8 }}>
                 <span>WORLD<span style={{ color:C.orange }}>3D</span></span>
                 {needs_attention>0 && <div style={{ width:8, height:8, borderRadius:"50%", background:C.green, boxShadow:`0 0 8px ${C.green}` }} />}
               </div>
-              <div style={{ fontSize:12, color:C.t3, marginTop:1 }}>{jobs.length} trabajos{isMobile?"":` · ${clients.length} clientes`} · {shipping.length+done.length} por entregar</div>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{jobs.length} trabajos{isMobile?"":` · ${clients.length} clientes`} · {shipping.length+done.length} por entregar</div>
             </div>
           </div>
-          <div style={{ display:"flex", gap:8 }}>
+          <div style={{ display:"flex", gap:isMobile?6:8, flexShrink:0, marginLeft:8 }}>
             {CampanaAvisos()}
             <button onClick={()=>{ setBuscarQ(""); setShowBuscar(true); }} aria-label="Buscar" title="Buscar ( / )" style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer" }}><Search size={20} aria-hidden="true" /></button>
             <div style={{ display:"flex", borderRadius:C.rSm, overflow:"hidden", boxShadow:`0 3px 16px rgba(241,132,27,.4)` }}>
-              <button onClick={()=>abrirNuevoTrabajo()} aria-label={leerBorr(BORR.trabajo)?"Nuevo trabajo (tenés un borrador)":"Nuevo trabajo"} style={{ position:"relative", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", padding:"0 16px", height:38, fontSize:22, fontWeight:900, cursor:"pointer", lineHeight:1 }}>+{!showForm && leerBorr(BORR.trabajo) && <span aria-hidden="true" style={{ position:"absolute", top:5, right:5, width:9, height:9, borderRadius:"50%", background:"#191513", boxShadow:"0 0 0 2px #FFF7F3" }} />}</button>
+              <button onClick={()=>abrirNuevoTrabajo()} aria-label={leerBorr(BORR.trabajo)?"Nuevo trabajo (tenés un borrador)":"Nuevo trabajo"} style={{ position:"relative", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", padding:"0 16px", height:38, fontSize:"var(--fs-sec-t)", fontWeight:900, cursor:"pointer", lineHeight:1 }}>+{!showForm && leerBorr(BORR.trabajo) && <span aria-hidden="true" style={{ position:"absolute", top:5, right:5, width:9, height:9, borderRadius:"50%", background:"#191513", boxShadow:"0 0 0 2px #FFF7F3" }} />}</button>
               <div style={{ width:1, background:"rgba(0,0,0,.3)" }} />
-              <button onClick={openMultiForm} title="Pedido con múltiples productos" style={{ position:"relative", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", padding:"0 14px", height:38, fontSize:16, fontWeight:800, cursor:"pointer", lineHeight:1 }}>⊞{!showForm && leerBorr(BORR.pedido) && <span aria-hidden="true" style={{ position:"absolute", top:5, right:5, width:9, height:9, borderRadius:"50%", background:"#191513", boxShadow:"0 0 0 2px #FFF7F3" }} />}</button>
+              <button onClick={openMultiForm} title="Pedido con múltiples productos" style={{ position:"relative", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", padding:"0 14px", height:38, fontSize:"var(--fs-bt)", fontWeight:800, cursor:"pointer", lineHeight:1 }}>⊞{!showForm && leerBorr(BORR.pedido) && <span aria-hidden="true" style={{ position:"absolute", top:5, right:5, width:9, height:9, borderRadius:"50%", background:"#191513", boxShadow:"0 0 0 2px #FFF7F3" }} />}</button>
             </div>
           </div>
         </div>
@@ -4715,7 +4768,7 @@ export default function App() {
       {PanelAvisos()}
       {enLinea && !alDia && !DEMO && !loading && Date.now()-sinDiaDesde > 20000 && AvisoDesactualizado()}
       {!enLinea && (
-        <div role="status" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.redBg, borderBottom:`1px solid #5C1F14`, color:C.t1, fontSize:13, fontWeight:700, padding:"8px 14px", textAlign:"center" }}>
+        <div role="status" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.redBg, borderBottom:`1px solid #5C1F14`, color:C.t1, fontSize:"var(--fs-sec)", fontWeight:700, padding:"8px 14px", textAlign:"center" }}>
           <WifiOff size={16} color={C.red} aria-hidden="true" />
           Sin conexión · lo que hagas se guarda en este dispositivo y se sube solo cuando vuelva la señal
         </div>
@@ -4738,7 +4791,7 @@ export default function App() {
                       <Icon size={22} strokeWidth={isActive?2.4:1.8} color={isActive?C.orange:C.t2} aria-hidden="true" />
                       <Insignia n={badge} urgente={urgente} />
                     </span>
-                    <span style={{ fontSize:isDesktop?14:12, fontWeight:isActive?800:600, color:isActive?C.orange:C.t2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", maxWidth:"100%" }}>{label}</span>
+                    <span style={{ fontSize:isDesktop?16:14, fontWeight:isActive?800:600, color:isActive?C.orange:C.t2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", maxWidth:"100%" }}>{label}</span>
                     {isActive && <span style={{ position:"absolute", left:0, top:"20%", bottom:"20%", width:3, background:C.orange, borderRadius:"0 3px 3px 0" }} />}
                   </button>
                 );
@@ -4746,13 +4799,12 @@ export default function App() {
             </div>
             {/* Kiosk + export in sidebar */}
             <div style={{ padding: isDesktop?"10px":"8px 6px", borderTop:`1px solid ${C.bg4}`, display:"flex", flexDirection:"column", gap:6 }}>
-              <button onClick={()=>exportExcel(jobs,printers)} style={{ display:"flex", flexDirection:isDesktop?"row":"column", alignItems:"center", gap:isDesktop?10:0, justifyContent:isDesktop?"flex-start":"center", padding: isDesktop?"10px 14px":"10px 0", borderRadius:C.rMd, background:"none", border:"none", color:C.green, cursor:"pointer", fontSize:isDesktop?13:18, fontWeight:700, width:"100%" }}>
-                <FileSpreadsheet size={20} color={C.green} aria-hidden="true" />{isDesktop?" Exportar":<span style={{ fontSize:12 }}>Excel</span>}
+              <button onClick={()=>exportExcel(jobs,printers)} style={{ display:"flex", flexDirection:isDesktop?"row":"column", alignItems:"center", gap:isDesktop?10:0, justifyContent:isDesktop?"flex-start":"center", padding: isDesktop?"10px 14px":"10px 0", borderRadius:C.rMd, background:"none", border:"none", color:C.green, cursor:"pointer", fontSize:isDesktop?15:19, fontWeight:700, width:"100%" }}>
+                <FileSpreadsheet size={20} color={C.green} aria-hidden="true" />{isDesktop?" Exportar":<span style={{ fontSize:"var(--fs-aux)" }}>Excel</span>}
               </button>
-              <button onClick={()=>setKioskMode(true)} style={{ display:"flex", flexDirection:isDesktop?"row":"column", alignItems:"center", gap:isDesktop?10:0, justifyContent:isDesktop?"flex-start":"center", padding: isDesktop?"10px 14px":"10px 0", borderRadius:C.rMd, background:"none", border:"none", color:C.t3, cursor:"pointer", fontSize:isDesktop?13:18, fontWeight:700, width:"100%" }}>
-                <MonitorSmartphone size={20} color={C.t2} aria-hidden="true" />{isDesktop?" Modo kiosco":<span style={{ fontSize:12 }}>Kiosco</span>}
+              <button onClick={()=>setKioskMode(true)} style={{ display:"flex", flexDirection:isDesktop?"row":"column", alignItems:"center", gap:isDesktop?10:0, justifyContent:isDesktop?"flex-start":"center", padding: isDesktop?"10px 14px":"10px 0", borderRadius:C.rMd, background:"none", border:"none", color:C.t3, cursor:"pointer", fontSize:isDesktop?15:19, fontWeight:700, width:"100%" }}>
+                <MonitorSmartphone size={20} color={C.t2} aria-hidden="true" />{isDesktop?" Modo kiosco":<span style={{ fontSize:"var(--fs-aux)" }}>Kiosco</span>}
               </button>
-              {isDesktop && TextoArranque()}
             </div>
           </div>
         )}
@@ -4788,7 +4840,7 @@ export default function App() {
                 <Icon size={22} strokeWidth={isActive?2.4:1.8} color={isActive?C.orange:C.t2} aria-hidden="true" />
                 <Insignia n={badge} urgente={urgente} />
               </span>
-              <span style={{ fontSize:12, fontWeight:isActive?800:600, color:isActive?C.orange:C.t2 }}>{label}</span>
+              <span style={{ fontSize:"var(--fs-aux)", fontWeight:isActive?800:600, color:isActive?C.orange:C.t2 }}>{label}</span>
             </button>
           );
         })}
@@ -4799,19 +4851,18 @@ export default function App() {
           <div role="menu" aria-label="Más secciones" style={{ position:"absolute", left:10, right:10, bottom:"calc(env(safe-area-inset-bottom) + 80px)", background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:10, boxShadow:"0 -8px 30px rgba(0,0,0,.5)", animation:"w3dSube .2s ease-out" }}>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
               {TABS.filter(t=>t.extra).map(({ key, Icon, label }) => (
-                <button key={key} role="menuitem" onClick={()=>irA(key)} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${view===key?C.orange:C.bg4}`, background:view===key?`${C.orange}1F`:C.bg3, color:view===key?C.orange:C.t1, fontSize:16, fontWeight:700, cursor:"pointer" }}>
+                <button key={key} role="menuitem" onClick={()=>irA(key)} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${view===key?C.orange:C.bg4}`, background:view===key?`${C.orange}1F`:C.bg3, color:view===key?C.orange:C.t1, fontSize:"var(--fs-bt)", fontWeight:700, cursor:"pointer" }}>
                   <Icon size={20} aria-hidden="true" />{label}
                 </button>
               ))}
-              <button role="menuitem" onClick={()=>{ setShowMas(false); exportExcel(jobs,printers); }} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${C.bg4}`, background:C.bg3, color:C.green, fontSize:16, fontWeight:700, cursor:"pointer" }}>
+              <button role="menuitem" onClick={()=>{ setShowMas(false); exportExcel(jobs,printers); }} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${C.bg4}`, background:C.bg3, color:C.green, fontSize:"var(--fs-bt)", fontWeight:700, cursor:"pointer" }}>
                 <FileSpreadsheet size={20} aria-hidden="true" />Exportar Excel
               </button>
-              <button role="menuitem" onClick={()=>{ setShowMas(false); setKioskMode(true); }} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${C.bg4}`, background:C.bg3, color:C.t1, fontSize:16, fontWeight:700, cursor:"pointer" }}>
+              <button role="menuitem" onClick={()=>{ setShowMas(false); setKioskMode(true); }} style={{ display:"flex", alignItems:"center", gap:10, padding:"14px", minHeight:52, borderRadius:C.rMd, border:`1px solid ${C.bg4}`, background:C.bg3, color:C.t1, fontSize:"var(--fs-bt)", fontWeight:700, cursor:"pointer" }}>
                 <MonitorSmartphone size={20} aria-hidden="true" />Modo kiosco
               </button>
             </div>
-            {TextoArranque()}
-            <button onClick={()=>setShowMas(false)} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:6, width:"100%", marginTop:8, minHeight:44, border:"none", background:"transparent", color:C.t3, fontSize:14, fontWeight:700, cursor:"pointer" }}><X size={16} aria-hidden="true" />Cerrar</button>
+            <button onClick={()=>setShowMas(false)} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:6, width:"100%", marginTop:8, minHeight:44, border:"none", background:"transparent", color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}><X size={16} aria-hidden="true" />Cerrar</button>
           </div>
           <style>{`@keyframes w3dSube{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}`}</style>
         </div>
@@ -4822,24 +4873,24 @@ export default function App() {
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget) cerrarForm(false);}}>
           <div style={sheetStyle}>
             <div style={handleStyle} />
-            <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:4 }}>{editJob?"Editar trabajo":"➕ Nuevo trabajo"}</div>
-            <div style={{ fontSize:13, color:C.t3, marginBottom:16 }}>{editJob?"Modifica los datos del trabajo":"Completa los datos para agregar a la cola"}</div>
+            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{editJob?"Editar trabajo":"➕ Nuevo trabajo"}</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:16 }}>{editJob?"Modifica los datos del trabajo":"Completa los datos para agregar a la cola"}</div>
             {borradorAviso && (
               <div role="status" style={{ display:"flex", alignItems:"center", gap:10, background:C.orangeBg, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, padding:"10px 10px 10px 14px", marginBottom:16 }}>
-                <div style={{ flex:1, fontSize:13, color:C.t1, fontWeight:700 }}>Seguís con tu borrador <span style={{ color:C.t3, fontWeight:600 }}>({new Date(borradorAviso).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-borradorAviso>DIA?`, ${haceDias(borradorAviso)}`:""})</span></div>
-                <button onClick={empezarDeCero} style={{ minHeight:38, padding:"0 12px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}>{editJob?"Descartar cambios":"Empezar de cero"}</button>
+                <div style={{ flex:1, fontSize:"var(--fs-sec)", color:C.t1, fontWeight:700 }}>Seguís con tu borrador <span style={{ color:C.t3, fontWeight:600 }}>({new Date(borradorAviso).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-borradorAviso>DIA?`, ${haceDias(borradorAviso)}`:""})</span></div>
+                <button onClick={empezarDeCero} style={{ minHeight:38, padding:"0 12px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>{editJob?"Descartar cambios":"Empezar de cero"}</button>
               </div>
             )}
 
             {/* Job type selector */}
             <div style={{ display:"flex", gap:8, marginBottom:20 }}>
               <button onClick={()=>setForm(f=>({...f,jobType:"print"}))} style={{ flex:1, padding:"14px 0", borderRadius:C.rMd, border:`2px solid ${form.jobType==="print"?C.orange:C.bg5}`, background:form.jobType==="print"?C.orangeBg:C.bg3, cursor:"pointer", textAlign:"center" }}>
-                <div style={{ fontSize:22 }}><Icono e="🖨" size={24} /></div>
-                <div style={{ fontSize:13, fontWeight:900, color:form.jobType==="print"?C.orange:C.t2, marginTop:4 }}>Impresión 3D</div>
+                <div style={{ fontSize:"var(--fs-sec-t)" }}><Icono e="🖨" size={24} /></div>
+                <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, color:form.jobType==="print"?C.orange:C.t2, marginTop:4 }}>Impresión 3D</div>
               </button>
               <button onClick={()=>setForm(f=>({...f,jobType:"design"}))} style={{ flex:1, padding:"14px 0", borderRadius:C.rMd, border:`2px solid ${form.jobType==="design"?"#E9521E":C.bg5}`, background:form.jobType==="design"?"#2E1309":C.bg3, cursor:"pointer", textAlign:"center" }}>
-                <div style={{ fontSize:22 }}><Icono e="🎨" size={24} /></div>
-                <div style={{ fontSize:13, fontWeight:900, color:form.jobType==="design"?"#FFF0DE":C.t2, marginTop:4 }}>Diseño 3D</div>
+                <div style={{ fontSize:"var(--fs-sec-t)" }}><Icono e="🎨" size={24} /></div>
+                <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, color:form.jobType==="design"?"#FFF0DE":C.t2, marginTop:4 }}>Diseño 3D</div>
               </button>
             </div>
 
@@ -4857,7 +4908,7 @@ export default function App() {
                   if(matches.length===0) return null;
                   return (
                     <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
-                      <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Productos guardados</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Productos guardados</div>
                       {matches.slice(0,5).map(prod=>(
                         <div key={prod.id} onMouseDown={()=>{
                           setForm(f=>({
@@ -4875,17 +4926,17 @@ export default function App() {
                         }} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }}
                           onMouseEnter={e=>e.currentTarget.style.background=C.bg4}
                           onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                          <div style={{ width:36, height:36, borderRadius:C.rSm, background:C.orangeBg, border:`1px solid ${C.orange}44`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, flexShrink:0 }}><Icono e="📦" size={20} /></div>
+                          <div style={{ width:36, height:36, borderRadius:C.rSm, background:C.orangeBg, border:`1px solid ${C.orange}44`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-card)", flexShrink:0 }}><Icono e="📦" size={20} /></div>
                           <div style={{ flex:1, minWidth:0 }}>
-                            <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{prod.name}</div>
-                            <div style={{ fontSize:12, color:C.t3, marginTop:1 }}>
+                            <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{prod.name}</div>
+                            <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:1 }}>
                               {prod.material&&<span>{prod.material} </span>}
                               {prod.color&&<span>· {prod.color} </span>}
                               {prod.duration>0&&<span>· {fmtTime(Number(prod.duration))} </span>}
                               {prod.weight>0&&<span>· {prod.weight}g</span>}
                             </div>
                           </div>
-                          {prod.price&&<div style={{ fontSize:14, fontWeight:900, color:C.green, flexShrink:0 }}>Bs. {Number(prod.price).toFixed(2)}</div>}
+                          {prod.price&&<div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.green, flexShrink:0 }}>Bs. {Number(prod.price).toFixed(2)}</div>}
                         </div>
                       ))}
                     </div>
@@ -4902,15 +4953,15 @@ export default function App() {
                   if(matches.length===0) return null;
                   return (
                     <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
-                      <div style={{ fontSize:12, color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Clientes anteriores</div>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.8, padding:"8px 14px 4px" }}>Clientes anteriores</div>
                       {matches.slice(0,5).map(c=>(
                         <div key={c.name} onMouseDown={()=>{setForm(f=>({...f,clientName:c.name,clientPhone:c.phone||f.clientPhone,zona:f.zona||c.zona||""}));setClientSugOpen(false);}} style={{ padding:"12px 14px", cursor:"pointer", borderTop:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:12 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                          <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
+                          <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-sec)", fontWeight:900, color:"#fff", flexShrink:0 }}>{c.name.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("")}</div>
                           <div>
-                            <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div>
-                            <div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin tel."} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
+                            <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{c.name}</div>
+                            <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin tel."} · {c.totalJobs} pedido{c.totalJobs!==1?"s":""}</div>
                           </div>
-                          <div style={{ marginLeft:"auto", fontSize:12, color:C.orange, fontWeight:700 }}>Seleccionar</div>
+                          <div style={{ marginLeft:"auto", fontSize:"var(--fs-aux)", color:C.orange, fontWeight:700 }}>Seleccionar</div>
                         </div>
                       ))}
                     </div>
@@ -4921,7 +4972,7 @@ export default function App() {
             <FormField label="Teléfono (para WhatsApp)">
               <input style={inputSt} placeholder="+591 77123456" value={form.clientPhone} onChange={e=>setForm(f=>({...f,clientPhone:e.target.value}))} />
             </FormField>
-            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
+            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Estadísticas › Zonas.">
               <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={form.zona||""} onChange={e=>setForm(f=>({...f,zona:e.target.value}))} />
             </FormField>
 
@@ -4936,8 +4987,8 @@ export default function App() {
                 : <BotonPonerFecha onClick={()=>setForm(f=>({...f,deliveryAt:fechaPropuesta()}))} />}
               {form.deliveryAt && (
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8 }}>
-                  <div style={{ fontSize:12, color:"#F1841B", fontWeight:700 }}>{new Date(form.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
-                  <button onClick={()=>setForm(f=>({...f,deliveryAt:null}))} style={{ fontSize:12, color:C.t4, background:"none", border:"none", cursor:"pointer", padding:"2px 6px" }}>✕ Quitar</button>
+                  <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:700 }}>{new Date(form.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
+                  <button onClick={()=>setForm(f=>({...f,deliveryAt:null}))} style={{ fontSize:"var(--fs-aux)", color:C.t4, background:"none", border:"none", cursor:"pointer", padding:"2px 6px" }}>✕ Quitar</button>
                 </div>
               )}
             </FormField>
@@ -4990,9 +5041,9 @@ export default function App() {
               return (
                 <div style={{ marginBottom:16 }}>
                   <div style={{ background:"linear-gradient(135deg,#221D1B,#221D1B)", border:"1px solid #372F2C", borderRadius:C.rMd, padding:"14px 16px", marginBottom:8 }}>
-                    <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:6 }}>Estimado listo — {selP?.name}</div>
-                    <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:6 }}>{fmtReadyDate(readyAt)}</div>
-                    <div style={{ display:"flex", gap:10, fontSize:12, color:C.t3, flexWrap:"wrap" }}>
+                    <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:6 }}>Estimado listo — {selP?.name}</div>
+                    <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:6 }}>{fmtReadyDate(readyAt)}</div>
+                    <div style={{ display:"flex", gap:10, fontSize:"var(--fs-aux)", color:C.t3, flexWrap:"wrap" }}>
                       {selInfo.activeJob&&<span>Imprimiendo: {fmtTime(selInfo.activeMins)}</span>}
                       {selInfo.queueCount>0&&<span>Cola: {selInfo.queueCount} trabajo{selInfo.queueCount>1?"s":""} ({fmtTime(selInfo.queuedMins)})</span>}
                       {selInfo.totalWait===0&&<span style={{ color:C.green }}>Libre — empieza de inmediato</span>}
@@ -5000,12 +5051,12 @@ export default function App() {
                   </div>
                   {!isBest&&bestFDM&&bestReady&&(
                     <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"10px 14px", display:"flex", alignItems:"center", gap:10 }}>
-                      <span style={{ fontSize:16 }}><Icono e="💡" size={17} /></span>
+                      <span style={{ fontSize:"var(--fs-bt)" }}><Icono e="💡" size={17} /></span>
                       <div style={{ flex:1 }}>
-                        <div style={{ fontSize:12, fontWeight:800, color:C.green }}>Más rápida: {bestFDM.name}</div>
-                        <div style={{ fontSize:12, color:C.t3 }}>Lista {fmtReadyDate(bestReady)}</div>
+                        <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.green }}>Más rápida: {bestFDM.name}</div>
+                        <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Lista {fmtReadyDate(bestReady)}</div>
                       </div>
-                      <button onClick={()=>setForm(f=>({...f,printer:bestFDM.id}))} style={{ padding:"8px 14px", background:C.green, color:"#000", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>Usar</button>
+                      <button onClick={()=>setForm(f=>({...f,printer:bestFDM.id}))} style={{ padding:"8px 14px", background:C.green, color:"#000", border:"none", borderRadius:C.rXs, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer" }}>Usar</button>
                     </div>
                   )}
                 </div>
@@ -5072,9 +5123,9 @@ export default function App() {
               return (
                 <div style={{ marginBottom:16 }}>
                   <div style={{ background:"linear-gradient(135deg,#221D1B,#221D1B)", border:"1px solid #372F2C", borderRadius:C.rMd, padding:"14px 16px", marginBottom:8 }}>
-                    <div style={{ fontSize:12, color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:6 }}>Estimado listo — {selP?.name}</div>
-                    <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:6 }}>{fmtReadyDate(readyAt)}</div>
-                    <div style={{ display:"flex", gap:10, fontSize:12, color:C.t3, flexWrap:"wrap" }}>
+                    <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:6 }}>Estimado listo — {selP?.name}</div>
+                    <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:6 }}>{fmtReadyDate(readyAt)}</div>
+                    <div style={{ display:"flex", gap:10, fontSize:"var(--fs-aux)", color:C.t3, flexWrap:"wrap" }}>
                       {selInfo.activeJob&&<span>Imprimiendo: {fmtTime(selInfo.activeMins)}</span>}
                       {selInfo.queueCount>0&&<span>Cola: {selInfo.queueCount} trabajo{selInfo.queueCount>1?"s":""} ({fmtTime(selInfo.queuedMins)})</span>}
                       {selInfo.totalWait===0&&<span style={{ color:C.green }}>Libre — empieza de inmediato</span>}
@@ -5082,12 +5133,12 @@ export default function App() {
                   </div>
                   {!isBest&&bestFDM&&bestReady&&(
                     <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"10px 14px", display:"flex", alignItems:"center", gap:10 }}>
-                      <span style={{ fontSize:16 }}><Icono e="💡" size={17} /></span>
+                      <span style={{ fontSize:"var(--fs-bt)" }}><Icono e="💡" size={17} /></span>
                       <div style={{ flex:1 }}>
-                        <div style={{ fontSize:12, fontWeight:800, color:C.green }}>Más rápida: {bestFDM.name}</div>
-                        <div style={{ fontSize:12, color:C.t3 }}>Lista {fmtReadyDate(bestReady)}</div>
+                        <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.green }}>Más rápida: {bestFDM.name}</div>
+                        <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>Lista {fmtReadyDate(bestReady)}</div>
                       </div>
-                      <button onClick={()=>setForm(f=>({...f,printer:bestFDM.id}))} style={{ padding:"8px 14px", background:C.green, color:"#000", border:"none", borderRadius:C.rXs, fontSize:12, fontWeight:900, cursor:"pointer" }}>Usar</button>
+                      <button onClick={()=>setForm(f=>({...f,printer:bestFDM.id}))} style={{ padding:"8px 14px", background:C.green, color:"#000", border:"none", borderRadius:C.rXs, fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer" }}>Usar</button>
                     </div>
                   )}
                 </div>
@@ -5113,7 +5164,7 @@ export default function App() {
               </FormField>
             </div>
             {Number(form.quantity)>1&&form.unitPrice&&(
-              <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"12px 14px", marginBottom:16, fontSize:14, color:C.green, fontWeight:800, textAlign:"center" }}>
+              <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}33`, borderRadius:C.rSm, padding:"12px 14px", marginBottom:16, fontSize:"var(--fs-base)", color:C.green, fontWeight:800, textAlign:"center" }}>
                 {form.quantity} × Bs.{Number(form.unitPrice).toFixed(2)} = Bs.{(Number(form.quantity)*Number(form.unitPrice)).toFixed(2)}
               </div>
             )}
@@ -5127,18 +5178,18 @@ export default function App() {
               const pend=Number(form.price)-Number(form.deposit);
               return (
                 <div style={{ background:pend>0?C.yellowBg:C.greenBg, border:`1px solid ${pend>0?"#4A3F36":C.greenD+"33"}`, borderRadius:C.rSm, padding:"12px 14px", marginBottom:16, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                  <div><div style={{ fontSize:12, color:C.t3, marginBottom:2 }}>Adelanto</div><div style={{ fontSize:16, fontWeight:800, color:"#F1841B" }}>{fmtMoney(Number(form.deposit))}</div></div>
-                  <div style={{ fontSize:18, color:C.t4 }}>→</div>
-                  <div style={{ textAlign:"right" }}><div style={{ fontSize:12, color:C.t3, marginBottom:2 }}>{pend>0?"Por cobrar":"Pagado"}</div><div style={{ fontSize:16, fontWeight:800, color:pend>0?C.yellow:C.green }}>{pend>0?fmtMoney(pend):"Bs. 0.00"}</div></div>
+                  <div><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>Adelanto</div><div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:"#F1841B" }}>{fmtMoney(Number(form.deposit))}</div></div>
+                  <div style={{ fontSize:"var(--fs-card)", color:C.t4 }}>→</div>
+                  <div style={{ textAlign:"right" }}><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>{pend>0?"Por cobrar":"Pagado"}</div><div style={{ fontSize:"var(--fs-bt)", fontWeight:800, color:pend>0?C.yellow:C.green }}>{pend>0?fmtMoney(pend):"Bs. 0.00"}</div></div>
                 </div>
               );
             })()}
             </>)}
             <div style={{ position:"sticky", bottom:-32, margin:"8px -18px -32px", padding:"12px 18px calc(env(safe-area-inset-bottom) + 16px)", background:`linear-gradient(180deg, ${C.bg2}00, ${C.bg2} 18px)`, zIndex:5 }}>
-            <button onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editJob?"Guardar cambios":"Agregar a la cola"}
             </button>
-            <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
+            <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
             </div>
           </div>
         </div>
@@ -5149,12 +5200,12 @@ export default function App() {
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget) cerrarForm(false);}}>
           <div style={sheetStyle}>
             <div style={handleStyle} />
-            <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:4 }}>Pedido con múltiples productos</div>
-            <div style={{ fontSize:13, color:C.t3, marginBottom:20 }}>Agrupa varios productos en un solo pedido para un cliente</div>
+            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>Pedido con múltiples productos</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:20 }}>Agrupa varios productos en un solo pedido para un cliente</div>
             {borradorAviso && (
               <div role="status" style={{ display:"flex", alignItems:"center", gap:10, background:C.orangeBg, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, padding:"10px 10px 10px 14px", marginBottom:16 }}>
-                <div style={{ flex:1, fontSize:13, color:C.t1, fontWeight:700 }}>Seguís con tu borrador <span style={{ color:C.t3, fontWeight:600 }}>({new Date(borradorAviso).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-borradorAviso>DIA?`, ${haceDias(borradorAviso)}`:""})</span></div>
-                <button onClick={empezarDeCero} style={{ minHeight:38, padding:"0 12px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:13, fontWeight:800, cursor:"pointer", flexShrink:0 }}>{editJob?"Descartar cambios":"Empezar de cero"}</button>
+                <div style={{ flex:1, fontSize:"var(--fs-sec)", color:C.t1, fontWeight:700 }}>Seguís con tu borrador <span style={{ color:C.t3, fontWeight:600 }}>({new Date(borradorAviso).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-borradorAviso>DIA?`, ${haceDias(borradorAviso)}`:""})</span></div>
+                <button onClick={empezarDeCero} style={{ minHeight:38, padding:"0 12px", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>{editJob?"Descartar cambios":"Empezar de cero"}</button>
               </div>
             )}
 
@@ -5173,8 +5224,8 @@ export default function App() {
                     <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
                       {matches.slice(0,4).map(c=>(
                         <div key={c.name} onMouseDown={()=>{setOrderClient(oc=>({...oc,name:c.name,phone:c.phone||oc.phone,zona:oc.zona||c.zona||""}));setOrderClientSugOpen(false);}} style={{ padding:"10px 14px", cursor:"pointer", borderBottom:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:10 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                          <div style={{ width:32, height:32, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:900, color:"#fff" }}>{initials(c.name)}</div>
-                          <div><div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{c.name}</div><div style={{ fontSize:12, color:C.t3 }}>{c.phone||"Sin tel."}</div></div>
+                          <div style={{ width:32, height:32, borderRadius:"50%", background:`linear-gradient(135deg,${C.orange}88,${C.orangeD}88)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:"var(--fs-aux)", fontWeight:900, color:"#fff" }}>{initials(c.name)}</div>
+                          <div><div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{c.name}</div><div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{c.phone||"Sin tel."}</div></div>
                         </div>
                       ))}
                     </div>
@@ -5185,7 +5236,7 @@ export default function App() {
             <FormField label="Teléfono">
               <input style={inputSt} placeholder="+591 77123456" value={orderClient.phone} onChange={e=>setOrderClient(c=>({...c,phone:e.target.value}))} />
             </FormField>
-            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Stats › Zonas.">
+            <FormField label="Zona o ciudad" hint="Opcional. Para el mapa de clientes en Estadísticas › Zonas.">
               <input style={inputSt} list="zonas-lista" placeholder="ej: Equipetrol, Plan 3000, Cochabamba" value={orderClient.zona||""} onChange={e=>setOrderClient(c=>({...c,zona:e.target.value}))} />
             </FormField>
 
@@ -5196,8 +5247,8 @@ export default function App() {
                 : <BotonPonerFecha onClick={()=>setOrderClient(c=>({...c,deliveryAt:fechaPropuesta()}))} />}
               {orderClient.deliveryAt && (
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8 }}>
-                  <div style={{ fontSize:12, color:"#F1841B", fontWeight:700 }}>{new Date(orderClient.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
-                  <button onClick={()=>setOrderClient(c=>({...c,deliveryAt:null}))} style={{ fontSize:12, color:C.t4, background:"none", border:"none", cursor:"pointer" }}>✕ Quitar</button>
+                  <div style={{ fontSize:"var(--fs-aux)", color:"#F1841B", fontWeight:700 }}>{new Date(orderClient.deliveryAt).toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"})}</div>
+                  <button onClick={()=>setOrderClient(c=>({...c,deliveryAt:null}))} style={{ fontSize:"var(--fs-aux)", color:C.t4, background:"none", border:"none", cursor:"pointer" }}>✕ Quitar</button>
                 </div>
               )}
             </FormField>
@@ -5208,13 +5259,13 @@ export default function App() {
               {orderItems.map((item,idx)=>(
                 <div key={item.id} style={{ background:C.bg3, borderRadius:C.rMd, border:`1px solid ${C.bg5}`, overflow:"hidden" }}>
                   <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", borderBottom:`1px solid ${C.bg5}`, background:C.bg4 }}>
-                    <span style={{ fontSize:12, fontWeight:800, color:C.orange }}>Producto {idx+1}</span>
-                    {orderItems.length>1 && <button onClick={()=>removeOrderItem(item.id)} style={{ fontSize:13, color:C.red, background:"none", border:"none", cursor:"pointer", fontWeight:800 }}>✕ Quitar</button>}
+                    <span style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.orange }}>Producto {idx+1}</span>
+                    {orderItems.length>1 && <button onClick={()=>removeOrderItem(item.id)} style={{ fontSize:"var(--fs-sec)", color:C.red, background:"none", border:"none", cursor:"pointer", fontWeight:800 }}>✕ Quitar</button>}
                   </div>
                   <div style={{ padding:"12px 14px", display:"flex", flexDirection:"column", gap:10 }}>
                     {/* Name with product autocomplete */}
                     <div style={{ position:"relative" }}>
-                      <input style={{ ...inputSt, fontSize:14, fontWeight:700 }} placeholder="Nombre del producto *" value={item.fileName}
+                      <input style={{ ...inputSt, fontSize:"var(--fs-base)", fontWeight:700 }} placeholder="Nombre del producto *" value={item.fileName}
                         onChange={e=>updateOrderItem(item.id,"fileName",e.target.value)}
                         onFocus={()=>updateOrderItem(item.id,"_sug",true)} onBlur={()=>setTimeout(()=>updateOrderItem(item.id,"_sug",false),150)} />
                       {item._sug&&item.fileName.trim().length>=1&&(()=>{
@@ -5225,12 +5276,12 @@ export default function App() {
                           <div style={{ position:"absolute", top:"100%", left:0, right:0, background:C.bg3, border:`1.5px solid ${C.orange}55`, borderRadius:C.rMd, zIndex:99, marginTop:4, overflow:"hidden", boxShadow:"0 12px 36px rgba(0,0,0,.7)" }}>
                             {matches.slice(0,4).map(prod=>(
                               <div key={prod.id} onMouseDown={()=>{ updateOrderItem(item.id,"fileName",prod.name); updateOrderItem(item.id,"material",prod.material||""); updateOrderItem(item.id,"color",prod.color||""); updateOrderItem(item.id,"weight",prod.weight||""); updateOrderItem(item.id,"duration",prod.duration||""); updateOrderItem(item.id,"partes",prod.partes||""); updateOrderItem(item.id,"unitPrice",prod.price||""); }} style={{ padding:"10px 12px", cursor:"pointer", borderBottom:`1px solid ${C.bg5}`, display:"flex", alignItems:"center", gap:8 }} onMouseEnter={e=>e.currentTarget.style.background=C.bg4} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                                <span style={{ fontSize:16 }}><Icono e="📦" size={18} /></span>
+                                <span style={{ fontSize:"var(--fs-bt)" }}><Icono e="📦" size={18} /></span>
                                 <div style={{ flex:1, minWidth:0 }}>
-                                  <div style={{ fontSize:13, fontWeight:800, color:C.t1 }}>{prod.name}</div>
-                                  <div style={{ fontSize:12, color:C.t3 }}>{prod.material} {prod.color} {prod.duration>0?`· ${fmtTime(Number(prod.duration))}`:""}{prod.weight>0?` · ${prod.weight}g`:""}</div>
+                                  <div style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:C.t1 }}>{prod.name}</div>
+                                  <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{prod.material} {prod.color} {prod.duration>0?`· ${fmtTime(Number(prod.duration))}`:""}{prod.weight>0?` · ${prod.weight}g`:""}</div>
                                 </div>
-                                {prod.price&&<span style={{ fontSize:13, color:C.green, fontWeight:900 }}>Bs.{Number(prod.price).toFixed(2)}</span>}
+                                {prod.price&&<span style={{ fontSize:"var(--fs-sec)", color:C.green, fontWeight:900 }}>Bs.{Number(prod.price).toFixed(2)}</span>}
                               </div>
                             ))}
                           </div>
@@ -5239,13 +5290,13 @@ export default function App() {
                     </div>
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                       <div>
-                        <label style={{ fontSize:12, fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Material</label>
+                        <label style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Material</label>
                         <select style={inputSt} value={item.material} onChange={e=>updateOrderItem(item.id,"material",e.target.value)}>
                           <option value="">—</option>{MATERIALS.map(m=><option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label style={{ fontSize:12, fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Color</label>
+                        <label style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Color</label>
                         <select style={inputSt} value={item.color} onChange={e=>elegirColor(e.target.value, v=>updateOrderItem(item.id,"color",v))}>
                           <option value="">—</option>{opcionesColor(item.color)}
                         </select>
@@ -5253,20 +5304,20 @@ export default function App() {
                     </div>
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
                       <div>
-                        <label style={{ fontSize:12, fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Cant.</label>
+                        <label style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Cant.</label>
                         <input style={inputSt} type="number" min="1" placeholder="1" value={item.quantity} onChange={e=>updateOrderItem(item.id,"quantity",e.target.value)} />
                       </div>
                       <div>
-                        <label style={{ fontSize:12, fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Precio u.</label>
+                        <label style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>Precio u.</label>
                         <input style={inputSt} type="number" placeholder="0.00" value={item.unitPrice} onChange={e=>updateOrderItem(item.id,"unitPrice",e.target.value)} />
                       </div>
                       <div>
-                        <label style={{ fontSize:12, fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>min</label>
+                        <label style={{ fontSize:"var(--fs-aux)", fontWeight:700, color:C.t4, textTransform:"uppercase", letterSpacing:.6, display:"block", marginBottom:6 }}>min</label>
                         <input style={inputSt} type="number" placeholder="120" value={item.duration} onChange={e=>updateOrderItem(item.id,"duration",e.target.value)} />
                       </div>
                     </div>
                     {item.unitPrice&&Number(item.unitPrice)>0&&Number(item.quantity)>1&&(
-                      <div style={{ fontSize:12, color:C.green, fontWeight:800, textAlign:"right" }}>
+                      <div style={{ fontSize:"var(--fs-aux)", color:C.green, fontWeight:800, textAlign:"right" }}>
                         Subtotal: Bs. {(Number(item.unitPrice)*Number(item.quantity)).toFixed(2)}
                       </div>
                     )}
@@ -5276,7 +5327,7 @@ export default function App() {
             </div>
 
             {/* Add item button */}
-            <button onClick={()=>addOrderItem({printer:printers[0]?.id??""})} style={{ width:"100%", padding:"12px", background:"transparent", border:`2px dashed ${C.orange}66`, borderRadius:C.rMd, color:C.orange, fontSize:14, fontWeight:800, cursor:"pointer", marginBottom:16 }}>
+            <button onClick={()=>addOrderItem({printer:printers[0]?.id??""})} style={{ width:"100%", padding:"12px", background:"transparent", border:`2px dashed ${C.orange}66`, borderRadius:C.rMd, color:C.orange, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer", marginBottom:16 }}>
               + Agregar otro producto
             </button>
 
@@ -5287,10 +5338,10 @@ export default function App() {
               return (
                 <div style={{ background:C.greenBg, border:`1px solid ${C.greenD}44`, borderRadius:C.rMd, padding:"14px 16px", marginBottom:16, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
                   <div>
-                    <div style={{ fontSize:12, color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.6 }}>Total del pedido</div>
-                    <div style={{ fontSize:12, color:C.t4, marginTop:2 }}>{orderItems.filter(x=>x.fileName).length} producto{orderItems.filter(x=>x.fileName).length!==1?"s":""}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, textTransform:"uppercase", letterSpacing:.6 }}>Total del pedido</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:2 }}>{orderItems.filter(x=>x.fileName).length} producto{orderItems.filter(x=>x.fileName).length!==1?"s":""}</div>
                   </div>
-                  <div style={{ fontSize:24, fontWeight:900, color:C.green }}>Bs. {total.toFixed(2)}</div>
+                  <div style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.green }}>Bs. {total.toFixed(2)}</div>
                 </div>
               );
             })()}
@@ -5299,10 +5350,10 @@ export default function App() {
               <input style={inputSt} placeholder="Instrucciones generales del pedido..." value={orderClient.notes} onChange={e=>setOrderClient(c=>({...c,notes:e.target.value}))} />
             </FormField>
 
-            <button onClick={submitOrder} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button onClick={submitOrder} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               Crear pedido ({orderItems.filter(x=>x.fileName.trim()).length} producto{orderItems.filter(x=>x.fileName.trim()).length!==1?"s":""})
             </button>
-            <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
+            <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
           </div>
         </div>
       )}
@@ -5312,7 +5363,7 @@ export default function App() {
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget){setShowPForm(false);setEditP(null);}}}>
           <div style={sheetStyle}>
             <div style={handleStyle} />
-            <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:22 }}>{editP?"Editar impresora":"➕ Nueva impresora"}</div>
+            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:22 }}>{editP?"Editar impresora":"➕ Nueva impresora"}</div>
             <FormField label="Nombre de la impresora"><input style={inputSt} placeholder="ej: Creality K1 Max" value={pForm.name} onChange={e=>setPForm(f=>({...f,name:e.target.value}))} /></FormField>
             <FormField label="Marca"><input style={inputSt} placeholder="ej: Creality, Bambu Lab..." value={pForm.brand} onChange={e=>setPForm(f=>({...f,brand:e.target.value}))} /></FormField>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
@@ -5335,10 +5386,10 @@ export default function App() {
                 ))}
               </div>
             </FormField>
-            <button onClick={submitP} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:900, cursor:"pointer", marginTop:6, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button onClick={submitP} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:6, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editP?"Guardar cambios":"Agregar impresora"}
             </button>
-            <button onClick={()=>{setShowPForm(false);setEditP(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
+            <button onClick={()=>{setShowPForm(false);setEditP(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
           </div>
         </div>
       )}
@@ -5349,8 +5400,8 @@ export default function App() {
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget){setShowProductForm(false);setEditProduct(null);}}}>
           <div style={sheetStyle}>
             <div style={handleStyle} />
-            <div style={{ fontSize:20, fontWeight:900, color:C.t1, marginBottom:4 }}>{editProduct?"Editar producto":"Nuevo producto"}</div>
-            <div style={{ fontSize:13, color:C.t3, marginBottom:22 }}>Guarda un producto frecuente para añadirlo rápido a la cola</div>
+            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{editProduct?"Editar producto":"Nuevo producto"}</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:22 }}>Guarda un producto frecuente para añadirlo rápido a la cola</div>
             <FormField label="Nombre del producto *">
               <input style={inputSt} placeholder="ej: Mango DJI Mini" value={prodForm.name} onChange={e=>setProdForm(f=>({...f,name:e.target.value}))} />
             </FormField>
@@ -5397,7 +5448,7 @@ export default function App() {
                     {existingCats.length>0 && (
                       <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:8 }}>
                         {existingCats.map(c=>(
-                          <button key={c} type="button" onClick={()=>setProdForm(f=>({...f,category:c}))} style={{ padding:"6px 12px", borderRadius:C.rPill, border:`1.5px solid ${prodForm.category===c?C.orange:C.bg5}`, background:prodForm.category===c?C.orangeBg:C.bg3, color:prodForm.category===c?C.orange:C.t3, fontSize:12, fontWeight:700, cursor:"pointer" }}>{c}</button>
+                          <button key={c} type="button" onClick={()=>setProdForm(f=>({...f,category:c}))} style={{ padding:"6px 12px", borderRadius:C.rPill, border:`1.5px solid ${prodForm.category===c?C.orange:C.bg5}`, background:prodForm.category===c?C.orangeBg:C.bg3, color:prodForm.category===c?C.orange:C.t3, fontSize:"var(--fs-aux)", fontWeight:700, cursor:"pointer" }}>{c}</button>
                         ))}
                       </div>
                     )}
@@ -5405,10 +5456,10 @@ export default function App() {
                 );
               })()}
             </FormField>
-            <button onClick={submitProduct} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:16, fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button onClick={submitProduct} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editProduct?"Guardar cambios":"Guardar producto"}
             </button>
-            <button onClick={()=>{setShowProductForm(false);setEditProduct(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:14, fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
+            <button onClick={()=>{setShowProductForm(false);setEditProduct(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
           </div>
         </div>
       )}
@@ -5418,11 +5469,11 @@ export default function App() {
         <div className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"26px 22px", width:"100%", maxWidth:320, border:`1px solid ${C.bg4}`, textAlign:"center" }}>
             <div style={{ fontSize:42, marginBottom:12 }}><Icono e="🗑️" size={44} /></div>
-            <div style={{ fontSize:18, fontWeight:900, color:C.t1, marginBottom:8 }}>¿Eliminar este trabajo?</div>
-            <div style={{ fontSize:13, color:C.t3, marginBottom:24 }}>Esta acción no se puede deshacer</div>
+            <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginBottom:8 }}>¿Eliminar este trabajo?</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:24 }}>Esta acción no se puede deshacer</div>
             <div style={{ display:"flex", gap:10 }}>
-              <button onClick={()=>setConfirmDel(null)} style={{ flex:1, padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
-              <button onClick={()=>deleteJ(confirmDel)} style={{ flex:1, padding:"14px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:14, fontWeight:800, cursor:"pointer" }}>Eliminar</button>
+              <button onClick={()=>setConfirmDel(null)} style={{ flex:1, padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+              <button onClick={()=>deleteJ(confirmDel)} style={{ flex:1, padding:"14px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>Eliminar</button>
             </div>
           </div>
         </div>
@@ -5439,7 +5490,7 @@ export default function App() {
       {nuevoColor && (
         <div onClick={e=>{ if(e.target===e.currentTarget) setNuevoColor(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
           <div role="dialog" aria-modal="true" aria-labelledby="color-titulo" style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:380 }}>
-            <div id="color-titulo" style={{ fontSize:18, fontWeight:900, color:C.t1, marginBottom:14 }}>Agregar color</div>
+            <div id="color-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginBottom:14 }}>Agregar color</div>
             <FormField label="Nombre del color">
               <input autoFocus style={inputSt} placeholder="Ej: Plateado seda" value={nuevoColor.nombre} onChange={e=>setNuevoColor(n=>({...n, nombre:e.target.value}))} onKeyDown={e=>{ if(e.key==="Enter") guardarColorNuevo(); }} />
             </FormField>
@@ -5448,20 +5499,20 @@ export default function App() {
             </FormField>
             {coloresExtra.length>0 && (
               <div style={{ marginBottom:14 }}>
-                <div style={{ fontSize:12, color:C.t3, fontWeight:700, marginBottom:6 }}>Colores que agregaste</div>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:700, marginBottom:6 }}>Colores que agregaste</div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
                   {coloresExtra.map(c=>(
-                    <span key={c.nombre} style={{ display:"inline-flex", alignItems:"center", gap:4, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, padding:"2px 4px 2px 10px", fontSize:13, color:C.t1 }}>
+                    <span key={c.nombre} style={{ display:"inline-flex", alignItems:"center", gap:4, background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rPill, padding:"2px 4px 2px 10px", fontSize:"var(--fs-sec)", color:C.t1 }}>
                       {etiquetaCol(c.nombre)}
-                      <button onClick={()=>borrarColorExtra(c.nombre)} aria-label={`Quitar ${c.nombre}`} style={{ background:"none", border:"none", color:C.t3, cursor:"pointer", minHeight:28, minWidth:28, fontSize:16 }}>×</button>
+                      <button onClick={()=>borrarColorExtra(c.nombre)} aria-label={`Quitar ${c.nombre}`} style={{ background:"none", border:"none", color:C.t3, cursor:"pointer", minHeight:28, minWidth:28, fontSize:"var(--fs-bt)" }}>×</button>
                     </span>
                   ))}
                 </div>
               </div>
             )}
             <div style={{ display:"flex", gap:10 }}>
-              <button onClick={()=>setNuevoColor(null)} style={{ flex:1, minHeight:48, background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:700, cursor:"pointer" }}>Cancelar</button>
-              <button onClick={guardarColorNuevo} disabled={!nuevoColor.nombre.trim()} style={{ flex:1, minHeight:48, background:nuevoColor.nombre.trim()?C.orange:C.bg4, color:nuevoColor.nombre.trim()?"#191513":C.t3, border:"none", borderRadius:C.rSm, fontSize:14, fontWeight:900, cursor:"pointer" }}>Agregar</button>
+              <button onClick={()=>setNuevoColor(null)} style={{ flex:1, minHeight:48, background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+              <button onClick={guardarColorNuevo} disabled={!nuevoColor.nombre.trim()} style={{ flex:1, minHeight:48, background:nuevoColor.nombre.trim()?C.orange:C.bg4, color:nuevoColor.nombre.trim()?"#191513":C.t3, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>Agregar</button>
             </div>
           </div>
         </div>
@@ -5469,9 +5520,9 @@ export default function App() {
       {/* ── TOAST ── */}
       {CartelPedido()}
       {toast && (
-        <div role="status" aria-live="polite" key={toast.id} style={{ position:"fixed", bottom: isMobile?"calc(env(safe-area-inset-bottom) + 84px)":24, left:"50%", transform:"translateX(-50%)", width:"max-content", maxWidth:"calc(100vw - 24px)", display:"flex", alignItems:"center", gap:14, background:toast.type==="err"?"#3A1510":"#2E1A0B", border:`1px solid ${toast.type==="err"?"#6B2A1F":"#6B3A12"}`, color:C.t1, padding: toast.deshacer?"8px 8px 8px 20px":"13px 22px", borderRadius:C.rPill, fontSize:16, fontWeight:700, zIndex:100, boxShadow:"0 10px 30px rgba(0,0,0,.5)", animation:"w3dSubeT .2s ease-out" }}>
+        <div role="status" aria-live="polite" key={toast.id} style={{ position:"fixed", bottom: isMobile?"calc(env(safe-area-inset-bottom) + 84px)":24, left:"50%", transform:"translateX(-50%)", width:"max-content", maxWidth:"calc(100vw - 24px)", display:"flex", alignItems:"center", gap:14, background:toast.type==="err"?"#3A1510":"#2E1A0B", border:`1px solid ${toast.type==="err"?"#6B2A1F":"#6B3A12"}`, color:C.t1, padding: toast.deshacer?"8px 8px 8px 20px":"13px 22px", borderRadius:C.rPill, fontSize:"var(--fs-bt)", fontWeight:700, zIndex:100, boxShadow:"0 10px 30px rgba(0,0,0,.5)", animation:"w3dSubeT .2s ease-out" }}>
           <span>{toast.msg}</span>
-          {toast.deshacer && <button onClick={()=>{ const f=toast.deshacer; setToast(null); clearTimeout(toastTimer.current); f(); }} style={{ background:C.orange, color:"#191513", border:"none", borderRadius:C.rPill, padding:"0 16px", minHeight:40, fontSize:14, fontWeight:900, cursor:"pointer" }}>Deshacer</button>}
+          {toast.deshacer && <button onClick={()=>{ const f=toast.deshacer; setToast(null); clearTimeout(toastTimer.current); f(); }} style={{ background:C.orange, color:"#191513", border:"none", borderRadius:C.rPill, padding:"0 16px", minHeight:40, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>Deshacer</button>}
           <style>{`@keyframes w3dSubeT{from{transform:translate(-50%,12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}`}</style>
         </div>
       )}
