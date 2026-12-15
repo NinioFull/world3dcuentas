@@ -25,8 +25,8 @@ export const C = {
   bg5: "#473D39",
   t1: "#FFF7F3",    // Sauvignon
   t2: "#D9CCC4",
-  t3: "#B3A59C",    // texto secundario: 6.3:1 sobre las tarjetas
-  t4: "#9C8E85",    // texto apagado: 4.7:1 sobre las tarjetas
+  t3: "#C4B7AE",    // texto secundario: más claro para leer mejor sobre fondo oscuro (~8:1)
+  t4: "#ADA096",    // texto apagado: ~6:1 sobre las tarjetas
   orange: "#F1841B",      // Trendy Orange
   orangeD: "#E9521E",     // Heliconia
   orangeBg: "#2E1A0B",

@@ -163,6 +163,11 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - **Vendido** suma el precio de los pedidos tomados; **Cobrado**, la plata que entró (adelantos el día del pedido y saldos el día que se cobraron).
 - Con ‹ › vas a períodos anteriores y ves cuánto subió o bajó contra el anterior. Tocando una barra ves el detalle y podés abrir ese mes o ese día.
 
+## Letra y legibilidad
+- Una sola escala de letra en `src/estilos.css` (`--fs-aux` 14 px … `--fs-h` 25 px): nada que se lea a diario baja de 14 px. Para agrandar o achicar todo, se cambian esas variables.
+- Textos secundarios más claros, barras de desplazamiento oscuras, tarjetas de producción en 2 columnas (4 solo en pantallas muy anchas).
+- Probado sin desbordes en 360, 390, 768, 1024, 1366 y 1920 px.
+
 ## Avisos (campana)
 - Los avisos de las impresoras y los pedidos atrasados van a la **campana** del encabezado, con un contador (rojo si hay algo crítico). El panel los agrupa por máquina.
 - A la vista, arriba de cada pantalla, solo quedan los **críticos** (pausa, cancelada, error), en una línea cada uno.
