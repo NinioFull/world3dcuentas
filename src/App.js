@@ -2213,7 +2213,22 @@ export default function App() {
             ));
           })()}
         </div>
-        {/* Debajo de lo urgente, lo cobrado (como estaba antes) */}
+        {/* Las etapas en el mismo orden que la cola: En cola → Imprimiendo → Listos → Para entregar */}
+        <div className="stats-row-4" style={{ marginBottom:16 }}>
+          {(() => { const listosL = done.filter(j=>j.jobType!=="design"), envL = shipping.filter(j=>j.jobType!=="design"); return [
+            { status:"pending",  Icon:Hourglass,    label:"En cola",       count:enCola.length,   sub:enCola[0]&&`Sigue: ${enCola[0].fileName}`, color:STATUS.pending.color },
+            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:enMarcha.length, sub:enMarcha[0]&&`${enMarcha[0].fileName} · ${enMarcha[0].status==="paused"?"en pausa":`quedan ${fmtTime(enMarcha[0].remaining)}`}`, color:C.green },
+            { status:"done",     Icon:CheckCircle2, label:"Listos",        count:listosL.length,  sub:listosL[0]&&listosL[0].fileName, color:STATUS.done.color },
+            { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
+          ]; })().map(({ status, Icon, label, count, sub, color }) => (
+            <button key={status} onClick={()=>abrirCola(status)} style={{ textAlign:"left", background:STATUS[status].bg, border:`1px solid ${STATUS[status].border}`, borderRadius:C.r, padding:"16px", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" style={{ flexShrink:0 }} />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7, flexShrink:0 }} aria-hidden="true" /></div>
+              <div style={{ fontSize:36, fontWeight:900, color:C.t1, lineHeight:1 }}>{count}</div>
+              {sub && <div className="w3d-tit-tarjeta" style={{ fontSize:"var(--fs-sec)", color, marginTop:8, lineHeight:1.35 }}>{sub}</div>}
+            </button>
+          ))}
+        </div>
+        {/* Lo cobrado: debajo de todas las tarjetas de arriba, antes de las impresoras */}
         <div style={{ background:C.bg2, borderRadius:C.r, padding:"18px 20px", marginBottom:16, border:`1px solid ${C.bg4}`, position:"relative" }}>
           {/* Eye toggle */}
           <button onClick={()=>setShowRevenue(v=>!v)} style={{ position:"absolute", top:14, right:14, background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:C.rSm, width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:2 }} aria-label={showRevenue?"Ocultar ingresos":"Mostrar ingresos"} title={showRevenue?"Ocultar":"Mostrar"}>
@@ -2241,21 +2256,6 @@ export default function App() {
               ))}
             </div>
           </div>
-        </div>
-        {/* Las etapas en el mismo orden que la cola: En cola → Imprimiendo → Listos → Para entregar */}
-        <div className="stats-row-4" style={{ marginBottom:16 }}>
-          {(() => { const listosL = done.filter(j=>j.jobType!=="design"), envL = shipping.filter(j=>j.jobType!=="design"); return [
-            { status:"pending",  Icon:Hourglass,    label:"En cola",       count:enCola.length,   sub:enCola[0]&&`Sigue: ${enCola[0].fileName}`, color:STATUS.pending.color },
-            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:enMarcha.length, sub:enMarcha[0]&&`${enMarcha[0].fileName} · ${enMarcha[0].status==="paused"?"en pausa":`quedan ${fmtTime(enMarcha[0].remaining)}`}`, color:C.green },
-            { status:"done",     Icon:CheckCircle2, label:"Listos",        count:listosL.length,  sub:listosL[0]&&listosL[0].fileName, color:STATUS.done.color },
-            { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
-          ]; })().map(({ status, Icon, label, count, sub, color }) => (
-            <button key={status} onClick={()=>abrirCola(status)} style={{ textAlign:"left", background:STATUS[status].bg, border:`1px solid ${STATUS[status].border}`, borderRadius:C.r, padding:"16px", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
-              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:10 }}><Icon size={16} aria-hidden="true" style={{ flexShrink:0 }} />{label}<ChevronRight size={16} style={{ marginLeft:"auto", opacity:.7, flexShrink:0 }} aria-hidden="true" /></div>
-              <div style={{ fontSize:36, fontWeight:900, color:C.t1, lineHeight:1 }}>{count}</div>
-              {sub && <div className="w3d-tit-tarjeta" style={{ fontSize:"var(--fs-sec)", color, marginTop:8, lineHeight:1.35 }}>{sub}</div>}
-            </button>
-          ))}
         </div>
         {!isDesktop && seccionImpresoras}
         {seccionProximas}
