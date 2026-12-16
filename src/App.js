@@ -2195,6 +2195,35 @@ export default function App() {
             <button onClick={d.seguir} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Seguir</button>
           </div>
         ))}
+        {/* Primero el monto cobrado (así lo prefiere); después lo urgente */}
+        <div style={{ background:C.bg2, borderRadius:C.r, padding:"18px 20px", marginBottom:16, border:`1px solid ${C.bg4}`, position:"relative" }}>
+          {/* Eye toggle */}
+          <button onClick={()=>setShowRevenue(v=>!v)} style={{ position:"absolute", top:14, right:14, background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:C.rSm, width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:2 }} aria-label={showRevenue?"Ocultar ingresos":"Mostrar ingresos"} title={showRevenue?"Ocultar":"Mostrar"}>
+            {showRevenue
+              ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D9CCC4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D9CCC4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M6.71 6.71A10 10 0 0 0 1 12s4 8 11 8a9.9 9.9 0 0 0 5.29-1.51"/><path d="M17.94 17.94A10 10 0 0 0 23 12s-4-8-11-8a9.9 9.9 0 0 0-5.29 1.51"/><circle cx="12" cy="12" r="3"/></svg>
+            }
+          </button>
+          <div style={{ filter:showRevenue?"none":"blur(10px)", userSelect:showRevenue?"auto":"none", transition:"filter .25s", pointerEvents:showRevenue?"auto":"none" }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+              <div>
+                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}><Wallet size={16} aria-hidden="true" />Cobrado este mes</div>
+                <div style={{ fontSize:32, fontWeight:900, color:C.t1, letterSpacing:-1 }}>{fmtMoney(cobradoMes)}</div>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>adelantos + saldos cobrados al entregar</div>
+              </div>
+              <div style={{ textAlign:"right", paddingRight:40 }}>
+                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:4 }}>Cobrado hoy</div>
+                <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.green }}>{fmtMoney(cobradoHoy)}</div>
+              </div>
+            </div>
+            <div style={{ height:1, background:C.bg4, margin:"14px 0" }} />
+            <div style={{ display:"flex", gap:20 }}>
+              {[["Pedidos este mes",jobs.filter(j=>(j.createdAt||0)>=startOfMonth()).length],["Entregados este mes",jobs.filter(j=>j.status==="shipped"&&(j.shippedAt||0)>=startOfMonth()).length],["Por cobrar",fmtMoney(jobs.reduce((t,j)=>t+porCobrarDe(j),0))]].map(([l,v])=>(
+                <div key={l}><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{v}</div></div>
+              ))}
+            </div>
+          </div>
+        </div>
         {/* Primero lo urgente: web por atender, atrasados y lo que se entrega hoy */}
         <div className="stats-row-sm" style={{ marginBottom:12, gridTemplateColumns:"repeat(3,1fr)" }}>
           {(() => {
@@ -2230,34 +2259,6 @@ export default function App() {
         </div>
         {!isDesktop && seccionImpresoras}
         {seccionProximas}
-        <div style={{ background:C.bg2, borderRadius:C.r, padding:"18px 20px", marginBottom:16, border:`1px solid ${C.bg4}`, position:"relative" }}>
-          {/* Eye toggle */}
-          <button onClick={()=>setShowRevenue(v=>!v)} style={{ position:"absolute", top:14, right:14, background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:C.rSm, width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:2 }} aria-label={showRevenue?"Ocultar ingresos":"Mostrar ingresos"} title={showRevenue?"Ocultar":"Mostrar"}>
-            {showRevenue
-              ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D9CCC4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D9CCC4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M6.71 6.71A10 10 0 0 0 1 12s4 8 11 8a9.9 9.9 0 0 0 5.29-1.51"/><path d="M17.94 17.94A10 10 0 0 0 23 12s-4-8-11-8a9.9 9.9 0 0 0-5.29 1.51"/><circle cx="12" cy="12" r="3"/></svg>
-            }
-          </button>
-          <div style={{ filter:showRevenue?"none":"blur(10px)", userSelect:showRevenue?"auto":"none", transition:"filter .25s", pointerEvents:showRevenue?"auto":"none" }}>
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
-              <div>
-                <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.9, marginBottom:8 }}><Wallet size={16} aria-hidden="true" />Cobrado este mes</div>
-                <div style={{ fontSize:32, fontWeight:900, color:C.t1, letterSpacing:-1 }}>{fmtMoney(cobradoMes)}</div>
-                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:2 }}>adelantos + saldos cobrados al entregar</div>
-              </div>
-              <div style={{ textAlign:"right", paddingRight:40 }}>
-                <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:4 }}>Cobrado hoy</div>
-                <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.green }}>{fmtMoney(cobradoHoy)}</div>
-              </div>
-            </div>
-            <div style={{ height:1, background:C.bg4, margin:"14px 0" }} />
-            <div style={{ display:"flex", gap:20 }}>
-              {[["Pedidos este mes",jobs.filter(j=>(j.createdAt||0)>=startOfMonth()).length],["Entregados este mes",jobs.filter(j=>j.status==="shipped"&&(j.shippedAt||0)>=startOfMonth()).length],["Por cobrar",fmtMoney(jobs.reduce((t,j)=>t+porCobrarDe(j),0))]].map(([l,v])=>(
-                <div key={l}><div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginBottom:2 }}>{l}</div><div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{v}</div></div>
-              ))}
-            </div>
-          </div>
-        </div>
         {(listosSinRecoger.length>0||deudores.length>0||mantPendiente.length>0) && (<>
           {SectionLabel({color:C.yellow, dot:C.yellow, children:<>Para hacer seguimiento</>})}
           <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:18 }}>
