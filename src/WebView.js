@@ -106,8 +106,8 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
               <div style={{ color: C.t3, flexShrink: 0 }}>{bs((Number(it.precio) || 0) * (it.cant || 1))}</div>
             </div>
           ))}
-          {p.recepcion && <div style={{ fontSize:"var(--fs-aux)", color: envio ? C.purple : C.t3, marginTop: 6 }}>{p.recepcion}</div>}
-          {p.nota && <div style={{ fontSize:"var(--fs-aux)", color: C.t3, marginTop: 3, whiteSpace: "pre-wrap" }}>{p.nota}</div>}
+          {p.recepcion && <div style={{ fontSize:"var(--fs-aux)", color: envio ? C.purple : C.t3, marginTop: 6 }}>{PRIVADO ? (envio ? "Envío · dirección oculta" : "Recojo") : p.recepcion}</div>}
+          {p.nota && <div style={{ fontSize:"var(--fs-aux)", color: C.t3, marginTop: 3, whiteSpace: "pre-wrap" }}>{PRIVADO ? "Nota oculta (modo privado)" : p.nota}</div>}
           {p.aviso && <div style={{ fontSize:"var(--fs-aux)", color: C.t4, marginTop: 3 }}>Aviso: {p.aviso}</div>}
         </div>
 

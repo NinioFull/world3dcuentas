@@ -172,6 +172,16 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - «Producción atrasada» (lo que todavía no se imprimió y ya pasó la fecha) es distinto de «Entregas vencidas» (cualquier pedido sin entregar con la fecha pasada, aunque ya esté listo).
 - Los nombres de archivo del laminador se muestran legibles («Soporte L abrazadera hongos · PETG · 0,2 mm · 1 h 32 min»); el original queda en el detalle.
 
+## Modo privado (ojo del encabezado)
+- Tapa en pantalla nombres de clientes (quedan las iniciales), teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
+- Además de lo que tapa cada pantalla, hay una red de seguridad (`filtroPrivado`) que revisa todo lo que se dibuja y tapa nombres, teléfonos y Bs que se hayan escapado. Al apagarlo, la pantalla se vuelve a dibujar con los datos reales.
+
+## Capacidad y fin de impresión
+- La capacidad de 24 h cuenta solo máquinas **conectadas**, separa **FDM y resina**, dice cuántas están en pausa y avisa **«Cálculo parcial»** cuando hay trabajos sin duración (con el % de trabajos con datos y el botón «Completar tiempos»). En el celu la lista de máquinas libres se despliega.
+- Inicio: «Imprimiendo» cuenta solo lo que imprime; lo pausado se dice aparte.
+- Cuando el puente cierra solo una impresión, aparece el aviso **«Terminó … ¿Salió bien?»** con Salió bien / Falló / Siguiente (arranca el próximo de esa máquina).
+- Al anotar un trabajo que ya se hizo antes (mismo nombre), se completan duración (la real si la midió la impresora), peso, material, color, máquina y precio de la última vez, solo en los campos vacíos.
+
 ## Avisos (campana)
 - Los avisos de las impresoras y los pedidos atrasados van a la **campana** del encabezado, con un contador (rojo si hay algo crítico). El panel los agrupa por máquina.
 - A la vista, arriba de cada pantalla, solo quedan los **críticos** (pausa, cancelada, error), en una línea cada uno.

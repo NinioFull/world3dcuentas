@@ -241,6 +241,36 @@ const PRIV = { on: false };
 const fmtMoney = (n) => PRIV.on ? "Bs. •••" : `Bs. ${Number(n||0).toFixed(2)}`;
 const vNom = (n) => !PRIV.on || !n ? n : String(n).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + ".").join(" ");
 const vTel = (t) => !PRIV.on || !t ? t : "••• " + String(t).replace(/\D/g, "").slice(-2);
+const inicialesDe = (n) => String(n).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + ".").join(" ");
+const vNota = (t) => !PRIV.on || !t ? t : "Nota oculta (modo privado)";
+// Red de seguridad del modo privado: recorre lo que se ve en pantalla (textos, títulos, avisos, buscador, mapa)
+// y tapa nombres de clientes, teléfonos y montos en Bs, aunque alguna parte del Manager no lo haga por su cuenta.
+// Solo cambia lo que se muestra; los datos guardados no se tocan. Al apagarlo, la pantalla se vuelve a dibujar.
+const filtroPrivado = (nombres) => {
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const lista = [...new Set(nombres.map(n => String(n || "").trim()).filter(n => n.length >= 3))].sort((a, b) => b.length - a.length);
+  const reNom = lista.length ? new RegExp(lista.map(esc).join("|"), "g") : null;
+  const reTel = /(\+?591[\s-]?)?\b[67]\d{7}\b/g, reBs = /Bs\.?\s?-?\d[\d.,]*/g;
+  const tapar = (t) => { if (!t) return t; let r = t; if (reNom) r = r.replace(reNom, inicialesDe); return r.replace(reTel, "••• ••").replace(reBs, "Bs. •••"); };
+  const nodo = (n) => {
+    if (n.nodeType === 3) {
+      const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+      let v = tapar(n.nodeValue);
+      // React parte "Bs." y el número en dos textos: si el anterior termina en "Bs." y este es solo un número, se tapa
+      const ant = n.previousSibling;
+      if (/^\s*-?\d[\d.,]*\s*$/.test(v) && ant && ant.nodeType === 3 && /Bs\.?\s*$/.test(ant.nodeValue)) v = "•••";
+      if (v !== n.nodeValue) n.nodeValue = v;
+      return;
+    }
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE|INPUT|TEXTAREA|SELECT)$/.test(n.nodeName)) return;
+    ["title", "aria-label"].forEach(a => { const v = n.getAttribute(a); if (v) { const w = tapar(v); if (w !== v) n.setAttribute(a, w); } });
+    n.childNodes.forEach(nodo);
+  };
+  nodo(document.body);
+  const mo = new MutationObserver(ms => ms.forEach(m => { if (m.type === "characterData") nodo(m.target); else if (m.type === "attributes") nodo(m.target); else m.addedNodes.forEach(nodo); }));
+  mo.observe(document.body, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["title","aria-label"] });
+  return () => mo.disconnect();
+};
 const startOfDay = (d=new Date()) => { const x=new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
 const startOfMonth = (d=new Date()) => new Date(d.getFullYear(),d.getMonth(),1).getTime();
 const initials = (n) => n.split(" ").slice(0,2).map(w=>w[0]?.toUpperCase()||"").join("");
@@ -465,7 +495,8 @@ export default function App() {
   const [showRevenue, setShowRevenue] = useState(false); // default pin
   const [privado, setPrivado] = useState(() => { try { return localStorage.getItem("w3d-privado") === "1"; } catch (e) { return false; } });
   PRIV.on = privado;
-  const cambiarPrivado = () => setPrivado(v => { const n = !v; try { localStorage.setItem("w3d-privado", n ? "1" : "0"); } catch (e) {} toast_(n ? "Modo privado: plata y datos de clientes tapados" : "Modo privado desactivado"); return n; });
+  const [vueltaPriv, setVueltaPriv] = useState(0);   // al apagar el modo privado se redibuja todo con los datos reales
+  const cambiarPrivado = () => setPrivado(v => { const n = !v; try { localStorage.setItem("w3d-privado", n ? "1" : "0"); } catch (e) {} toast_(n ? "Modo privado: plata y datos de clientes tapados" : "Modo privado desactivado"); if (!n) setVueltaPriv(x => x + 1); return n; });
   const [printers, setPrinters] = useState([]);
   // ── Puente de impresoras: lo que la PC (o el celu de respaldo) lee de cada máquina por el wifi ──
   const [maquinas, setMaquinas] = useState(DEMO ? MAQ_DEMO : []);
@@ -876,6 +907,7 @@ export default function App() {
   // (iPad días en kiosco, la app suspendida por iOS), la pantalla queda mostrando datos viejos sin avisar.
   // alDia = el último aviso de la cola vino del servidor. Si no, se reconecta y, si hace falta, se recarga la página.
   const [reintentoFs, setReintentoFs] = useState(0);
+  const nombresPriv = useRef([]);
   // Cuota gratis de Firestore (50.000 lecturas por día): si se acaba, Google rechaza todo hasta las 00:00 de California
   // (04:00 en Bolivia en invierno de allá, 03:00 en verano). Reintentar antes no sirve y solo gasta: se espera hasta esa hora.
   const [cuotaAgotada, setCuotaAgotada] = useState(null);   // null o la hora (ms) en que vuelve
@@ -1373,6 +1405,9 @@ export default function App() {
   const shipped  = jobs.filter(j=>j.status==="shipped");
   // Para Inicio: lo de impresión (los diseños tienen su propio filtro)
   const enMarcha = [...printing, ...paused].filter(j=>j.jobType!=="design");
+  const soloImprimiendo = printing.filter(j=>j.jobType!=="design"), soloPausados = paused.filter(j=>j.jobType!=="design");
+  nombresPriv.current = jobs.map(j => j.clientName);
+  useEffect(() => { if (!privado) return; return filtroPrivado(nombresPriv.current); }, [privado, jobs.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const enCola   = pending.filter(j=>j.jobType!=="design");
   // Abre la Cola mostrando exactamente lo que cuenta la tarjeta tocada (sin filtros viejos de impresora o búsqueda)
   const abrirCola = (filtro) => { setFStatus(filtro); setFPrinter("all"); setQueueSearch(""); setQueueViewMode("detail"); setQueueSort(filtro==="hoy"||filtro==="atrasados"?"delivery":"priority"); setSortMode(false); setView("queue"); };
@@ -1612,6 +1647,29 @@ export default function App() {
     return out;
   }, [jobsDb]);
   const realDeProducto = (prod) => realesPorProducto[normNombre(prod?.name)] || null;
+  // Si el trabajo ya se hizo antes (mismo nombre) y faltan datos, los toma de la última vez: duración (la real si la
+  // impresora la midió), peso, material, color, máquina y precio. Solo completa lo vacío; se puede cambiar antes de guardar.
+  const completarDeHistorial = () => {
+    const f = form, k = normNombre(f.fileName || "");
+    if (!k || f.jobType === "design" || (Number(f.duration) > 0 && Number(f.unitPrice) > 0)) return;
+    const prev = jobsDb.filter(j => j.id !== editJob?.id && normNombre(j.fileName) === k && (Number(j.duration) > 0 || Number(j.unitPrice) > 0))
+      .sort((a,b) => Number(b.createdAt||0) - Number(a.createdAt||0))[0];
+    if (!prev) return;
+    const r = realesPorProducto[k], cambios = {};
+    if (!(Number(f.duration) > 0) && (r?.min || Number(prev.duration) > 0)) cambios.duration = String(r?.min || prev.duration);
+    if (!(Number(f.weight) > 0) && (r?.g || Number(prev.weight) > 0)) cambios.weight = String(r?.g ? Math.round(r.g) : prev.weight);
+    if (!f.material && prev.material) cambios.material = prev.material;
+    if (!f.color && prev.color) cambios.color = prev.color;
+    if (!f.printer && prev.printer && printers.some(p => p.id === prev.printer)) cambios.printer = prev.printer;
+    if (!(Number(f.unitPrice) > 0) && Number(prev.unitPrice || prev.price) > 0) {
+      const u = Number(prev.unitPrice) || Number(prev.price) / unidades(prev), q = Number(f.quantity) || 1;
+      cambios.unitPrice = String(u); cambios.price = String(Math.round(u * q * 100) / 100);
+    }
+    if (Number(prev.partes) > 1 && !f.partes) cambios.partes = String(prev.partes);
+    if (!Object.keys(cambios).length) return;
+    setForm(x => ({ ...x, ...cambios }));
+    toast_(`Completado con la última vez (${new Date(Number(prev.createdAt||Date.now())).toLocaleDateString("es-ES",{ day:"numeric", month:"short" })}${r?.min ? ", tiempo real medido" : ""}). Revisalo antes de guardar.`);
+  };
   const usarReales = (prod, r) => {
     const cambios = { duration: String(r.min), ...(r.g ? { weight: String(Math.round(r.g)) } : {}) };
     updateDoc(doc(db,"products",prod.id), cambios);
@@ -1909,7 +1967,7 @@ export default function App() {
             {/* Pedido web */}
             {!resumida && job.webPedido && <button onClick={()=>setView("web")} style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.orange, background:C.orangeBg, border:`1px solid ${C.orange}44`, borderRadius:C.rPill, padding:"3px 10px", marginBottom:10, cursor:"pointer" }}>Pedido web #{String(job.webPedido).padStart(5,"0")}</button>}
             {/* Notes */}
-            {!resumida && job.notes && <div style={{ fontSize:"var(--fs-aux)", color:C.t2, background:C.bg3, borderRadius:C.rSm, padding:"8px 12px", marginBottom:12, borderLeft:`3px solid ${C.orange}`, whiteSpace:"pre-wrap" }}>{job.notes}</div>}
+            {!resumida && job.notes && <div data-nota style={{ fontSize:"var(--fs-aux)", color:C.t2, background:C.bg3, borderRadius:C.rSm, padding:"8px 12px", marginBottom:12, borderLeft:`3px solid ${C.orange}`, whiteSpace:"pre-wrap" }}>{vNota(job.notes)}</div>}
 
             {/* Delivery date */}
             {job.deliveryAt&&job.status!=="shipped"&&(!resumida||esAtrasado(job)||esParaHoy(job))&&(()=>{
@@ -2081,6 +2139,7 @@ export default function App() {
   // ─── DASHBOARD ────────────────────────────────────────────────────────────
   // Estado de cada pantalla (vive acá arriba porque solo se arma la pantalla que estás viendo)
   const [verFiltros, setVerFiltros] = useState(false);
+  const [verDisp, setVerDisp] = useState(false);     // capacidad: lista de máquinas libres desplegada (en el celu)
   const [planHoras, setPlanHoras] = useState(24);     // planificador: cuántas horas se ven (12, 24 o 72)
   const [planSel, setPlanSel] = useState(null);       // bloque elegido en el planificador
   const [planModo, setPlanModo] = useState(null);     // "agenda" o "linea"; sin elegir: agenda en el celu, línea en la compu
@@ -2217,7 +2276,7 @@ export default function App() {
         <div className="stats-row-4" style={{ marginBottom:16 }}>
           {(() => { const listosL = done.filter(j=>j.jobType!=="design"), envL = shipping.filter(j=>j.jobType!=="design"); return [
             { status:"pending",  Icon:Hourglass,    label:"En cola",       count:enCola.length,   sub:enCola[0]&&`Sigue: ${enCola[0].fileName}`, color:STATUS.pending.color },
-            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:enMarcha.length, sub:enMarcha[0]&&`${enMarcha[0].fileName} · ${enMarcha[0].status==="paused"?"en pausa":`quedan ${fmtTime(enMarcha[0].remaining)}`}`, color:C.green },
+            { status:"printing", Icon:Printer,      label:"Imprimiendo",   count:soloImprimiendo.length, sub:((soloImprimiendo[0]?`${soloImprimiendo[0].fileName} · quedan ${fmtTime(soloImprimiendo[0].remaining)}`:"")+(soloPausados.length?`${soloImprimiendo[0]?" · ":""}${soloPausados.length} en pausa`:""))||null, color:C.green },
             { status:"done",     Icon:CheckCircle2, label:"Listos",        count:listosL.length,  sub:listosL[0]&&listosL[0].fileName, color:STATUS.done.color },
             { status:"shipping", Icon:Truck,        label:"Para entregar", count:envL.length,     sub:envL[0]&&(envL[0].clientName||envL[0].fileName), color:C.purple },
           ]; })().map(({ status, Icon, label, count, sub, color }) => (
@@ -3450,40 +3509,63 @@ export default function App() {
     });
     return out;
   };
-  // Capacidad: horas de impresión ya comprometidas en las próximas 24 h (todas las máquinas) y qué máquinas están libres ahora
+  // ¿La máquina está conectada? Con el puente andando lo dice la impresora; si no, lo que diga la ficha de la máquina.
+  const conectadaP = (p) => maqDe(p.id) && puenteVivo ? !!vivaDe(p.id) : !!p.connected;
+  // Capacidad de las próximas 24 h, por tipo (FDM y resina no se reemplazan entre sí). Solo cuentan las máquinas conectadas.
+  // Los trabajos sin duración no suman horas: se avisa que el cálculo es parcial y cuántos datos faltan.
   const resumenCapacidad = () => {
     const ahoraT = Date.now(), finT = ahoraT + 24 * 3600000;
-    let comprometido = 0, sinDur = 0;
-    const libres = [];
+    const tipos = {};
     printers.forEach(p => {
-      const bl = planDe(p);
-      bl.forEach(b => { if (b.sinTiempo) { sinDur++; return; } comprometido += Math.max(0, Math.min(b.fin, finT) - Math.max(b.ini, ahoraT)); });
-      const ocupada = bl.some(b => b.tipo === "ahora" || b.tipo === "sinpedido");
-      const viva = vivaDe(p.id), apagada = maqDe(p.id) && puenteVivo && !viva;
-      if (!ocupada && !apagada) libres.push({ p, cola: bl.length });
+      const tipo = /resina|resin|ld-?00/i.test(`${p.type} ${p.name}`) ? "Resina" : "FDM";
+      const t = tipos[tipo] = tipos[tipo] || { tipo, horas:0, maquinas:0, libres:[], sinConexion:[], trabajos:0, sinDur:0, pausadas:0 };
+      const bl = planDe(p), conectada = conectadaP(p);
+      bl.forEach(b => { if (b.j) t.trabajos++; if (b.sinTiempo) { t.sinDur++; return; } t.horas += Math.max(0, Math.min(b.fin, finT) - Math.max(b.ini, ahoraT)) / 3600000; });
+      if (!conectada) { t.sinConexion.push(p); return; }
+      t.maquinas++;
+      const viva = vivaDe(p.id), ocupada = bl.some(b => b.tipo === "ahora" || b.tipo === "sinpedido") || (viva && ["imprimiendo","preparando","pausada"].includes(viva.estado));
+      if (viva && viva.estado === "pausada") t.pausadas++;
+      if (!ocupada) t.libres.push({ p, cola: bl.length });
     });
-    const capacidad = printers.length * 24;
-    return { horas: comprometido / 3600000, capacidad, pct: capacidad ? Math.min(100, Math.round(comprometido / 3600000 / capacidad * 100)) : 0, libres, sinDur };
+    const lista = Object.values(tipos).map(t => ({ ...t, capacidad: t.maquinas * 24, pct: t.maquinas ? Math.min(100, Math.round(t.horas / (t.maquinas * 24) * 100)) : 0 }));
+    const trabajos = lista.reduce((a,t) => a + t.trabajos, 0), sinDur = lista.reduce((a,t) => a + t.sinDur, 0);
+    return { lista, sinDur, trabajos, conDatos: trabajos ? Math.round((trabajos - sinDur) / trabajos * 100) : 100,
+      libres: lista.flatMap(t => t.libres), sinConexion: lista.flatMap(t => t.sinConexion) };
   };
   const BarraCapacidad = () => {
     if (!printers.length) return null;
-    const r = resumenCapacidad();
+    const r = resumenCapacidad(), abierto = verDisp || !isMobile;
     return (
       <div style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:"12px 14px", margin:"10px 0" }}>
-        <div style={{ display:"flex", alignItems:"baseline", gap:8, flexWrap:"wrap" }}>
-          <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>Próximas 24 h: {Math.round(r.horas)} h de impresión comprometidas</span>
-          <span style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>de {r.capacidad} h posibles en {printers.length} máquina{printers.length===1?"":"s"} ({r.pct}%){r.sinDur ? ` · ${r.sinDur} sin duración no cuentan` : ""}</span>
-        </div>
-        <div aria-hidden="true" style={{ height:6, background:C.bg4, borderRadius:4, marginTop:8 }}><div style={{ height:"100%", width:`${r.pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>
-        <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:10 }}>
-          <span style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:r.libres.length ? C.orange : C.t3 }}>{r.libres.length ? "Libres ahora:" : "Todas las máquinas están ocupadas"}</span>
+        <div style={{ fontSize:"var(--fs-aux)", fontWeight:800, color:C.t3, textTransform:"uppercase", letterSpacing:.7 }}>Capacidad próximas 24 h</div>
+        {r.lista.filter(t => t.maquinas || t.trabajos).map(t => (
+          <div key={t.tipo} style={{ marginTop:8 }}>
+            <div style={{ display:"flex", alignItems:"baseline", gap:8, flexWrap:"wrap" }}>
+              <span style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{r.lista.length>1 ? `${t.tipo} · ` : ""}{t.maquinas ? `Ocupación estimada ${t.pct}%` : "Sin máquinas conectadas"}</span>
+              {t.maquinas > 0 && <span style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>{Math.round(t.horas)} h programadas de {t.capacidad} h · {t.maquinas} conectada{t.maquinas===1?"":"s"}{t.pausadas?` (${t.pausadas} en pausa)`:""}</span>}
+            </div>
+            {t.maquinas > 0 && <div aria-hidden="true" style={{ height:6, background:C.bg4, borderRadius:4, marginTop:6 }}><div style={{ height:"100%", width:`${t.pct}%`, background:`linear-gradient(90deg,${C.orangeD},${C.orange})`, borderRadius:4 }} /></div>}
+          </div>
+        ))}
+        {r.sinDur > 0 && (
+          <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", marginTop:10, fontSize:"var(--fs-sec)", color:C.orange, fontWeight:800 }}>
+            <span>Cálculo parcial · {r.sinDur} trabajo{r.sinDur===1?"":"s"} sin duración ({r.conDatos}% con datos)</span>
+            <button onClick={()=>{ setPlanModo("agenda"); setView("plan"); }} style={{ minHeight:36, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.orange}66`, background:C.orangeBg, color:C.orange, fontSize:"var(--fs-sec)", fontWeight:900, cursor:"pointer" }}>Completar tiempos</button>
+          </div>
+        )}
+        {isMobile && <button onClick={()=>setVerDisp(v=>!v)} aria-expanded={abierto} style={{ display:"flex", alignItems:"center", gap:6, marginTop:10, minHeight:36, padding:0, background:"transparent", border:"none", color:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer", textAlign:"left" }}>
+          {r.libres.length ? `${r.libres.length} libre${r.libres.length===1?"":"s"}` : "Ninguna libre"}{r.sinConexion.length ? ` · ${r.sinConexion.length} sin conexión` : ""} · Ver disponibilidad <ChevronDown size={16} aria-hidden="true" style={{ transform: abierto ? "rotate(180deg)" : "none", flexShrink:0 }} />
+        </button>}
+        {abierto && <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:10 }}>
+          <span style={{ fontSize:"var(--fs-sec)", fontWeight:800, color:r.libres.length ? C.orange : C.t3 }}>{r.libres.length ? "Libres ahora:" : "No hay máquinas libres"}</span>
           {r.libres.map(({ p, cola }) => (
             <button key={p.id} onClick={()=>{ setFStatus("pending"); setFPrinter(p.id); setQueueSearch(""); setView("queue"); }} title={`Ver la cola de ${p.name}`}
               style={{ minHeight:36, padding:"0 12px", borderRadius:C.rPill, border:`1px solid ${C.orange}66`, background:C.orangeBg, color:C.t1, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>
               {p.name}<span style={{ color:C.t3, fontWeight:600 }}> · {cola ? `${cola} en su cola` : "sin cola"}</span>
             </button>
           ))}
-        </div>
+          {r.sinConexion.map(p => <span key={p.id} style={{ minHeight:36, display:"inline-flex", alignItems:"center", padding:"0 12px", borderRadius:C.rPill, border:`1px solid ${C.bg5}`, color:C.t3, fontSize:"var(--fs-sec)", fontWeight:700 }}>{p.name} · sin conexión</span>)}
+        </div>}
       </div>
     );
   };
@@ -3526,7 +3608,7 @@ export default function App() {
                 <span aria-hidden="true" style={{ width:10, height:10, borderRadius:"50%", background: est ? est.c : C.t4, flexShrink:0 }} />
                 <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, flex:1, minWidth:0, lineHeight:1.25 }}>{p.name}</div>
               </div>
-              {!bloques.length && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"4px 0 8px" }}>Sin trabajos asignados · libre ahora</div>}
+              {!bloques.length && <div style={{ fontSize:"var(--fs-base)", color:C.t3, padding:"4px 0 8px" }}>Sin trabajos asignados · {conectadaP(p) ? "libre ahora" : "sin conexión"}</div>}
               {bloques.map(b => (
                 <button key={b.k} onClick={()=>setPlanSel(planSel===b.k?null:b.k)} aria-pressed={planSel===b.k}
                   style={{ width:"100%", display:"flex", gap:12, alignItems:"flex-start", textAlign:"left", padding:"10px 0", background:"transparent", border:"none", borderTop:`1px solid ${C.bg4}`, cursor:"pointer", color:C.t1 }}>
@@ -3614,7 +3696,7 @@ export default function App() {
                 <div key={p.id} style={{ display:"flex", alignItems:"center", minHeight:58, borderTop:`1px solid ${C.bg4}` }}>
                   <div style={{ width:ANCHO_NOMBRE, flexShrink:0, paddingRight:10, minWidth:0 }}>
                     <div title={p.name} style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
-                    <div style={{ fontSize:"var(--fs-aux)", color: ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ultimo ? `Libre ${ultimo.provisional||ultimo.sinTiempo?"≈":""}${hora(ultimo.fin)}` : "Libre ahora"}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color: !conectadaP(p) ? C.t4 : ultimo ? C.t3 : C.green, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{!conectadaP(p) ? "Sin conexión" : ultimo ? `Libre ${ultimo.provisional||ultimo.sinTiempo?"≈":""}${hora(ultimo.fin)}` : "Libre ahora"}</div>
                   </div>
                   <div style={{ position:"relative", flex:1, height:42 }}>
                     {marcas.map(t => <div key={t} aria-hidden="true" style={{ position:"absolute", left:`${pos(t)}%`, top:-8, bottom:-8, width:1, background: new Date(t).getHours()===0 ? C.bg5 : C.bg3 }} />)}
@@ -3979,7 +4061,7 @@ export default function App() {
             {fila("Material", [j.material, j.color].filter(Boolean).join(" · "))}
             {fila("Por cobrar", porCobrarDe(j)>0 && fmtMoney(porCobrarDe(j)))}
           </div>
-          {j.notes && <div style={{ fontSize:"var(--fs-base)", color:C.t2, background:C.bg3, borderLeft:`3px solid ${C.orange}`, borderRadius:C.rSm, padding:"10px 12px", marginTop:12, whiteSpace:"pre-wrap" }}>{j.notes}</div>}
+          {j.notes && <div style={{ fontSize:"var(--fs-base)", color:C.t2, background:C.bg3, borderLeft:`3px solid ${C.orange}`, borderRadius:C.rSm, padding:"10px 12px", marginTop:12, whiteSpace:"pre-wrap" }}>{vNota(j.notes)}</div>}
           {accion && <button onClick={hacer(accion.f)} style={{ width:"100%", marginTop:16, minHeight:64, display:"flex", alignItems:"center", justifyContent:"center", gap:10, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rMd, fontSize:"var(--fs-card-l)", fontWeight:900, cursor:"pointer" }}><accion.I size={24} aria-hidden="true" />{accion.l}</button>}
         </div>
       </div>
@@ -4091,6 +4173,21 @@ export default function App() {
       if (m.estado === "terminada" && enMgr.length && Date.now() - Number(m.cambioAt || 0) > 90000)
         push("termino", { tono:"aviso", titulo:`La ${nom} terminó`, texto:`«${enMgr[0].fileName}» sigue como imprimiendo en el Manager.`, acciones:[{ t:"Marcar listo", principal:true, fn:()=>enMgr.forEach(j=>completeJ(j.id)) }] });
       if (m.error) pushFalla(m.error, { tono:"alerta", corto:`${nom} · Error ${m.error}`, sub:"Revisar impresora", titulo:`La ${nom} marca un error`, texto:`Código ${m.error}. Mirá la pantalla de la impresora.` });
+    });
+    // Impresiones que el puente cerró solo en las últimas 12 h y nadie revisó todavía: confirmar, anotar falla o arrancar la siguiente
+    jobs.filter(j => j.status === "done" && j.finImpresora && Number(j.finAuto) > Date.now() - 12 * 3600000 && !j.revisadoAt).forEach(j => {
+      const p = printers.find(x => x.id === j.printer), nom = p?.name || "la impresora", k = `${j.id}:termino:${j.finAuto}`;
+      if (ignoradosM[k] || (pospuestosM[k] || 0) > Date.now()) return;
+      const sig = jobs.filter(x => x.printer === j.printer && x.status === "pending" && x.jobType !== "design").sort((a,b) => (a.priority ?? a.createdAt ?? 0) - (b.priority ?? b.createdAt ?? 0))[0];
+      const ocupada = vivaDe(j.printer) && OCUPADA_M.includes(vivaDe(j.printer).estado);
+      out.push({ k, maq: nom, tipo:"maquina", tono:"aviso", corto:`${nom} · Terminó`, sub:"¿Salió bien?",
+        titulo:`Terminó «${j.fileName}» en la ${nom}`, texto:`Hace ${fmtTime(Math.max(1, Math.round((Date.now() - Number(j.finAuto)) / 60000)))}. ¿Salió bien?`,
+        acciones:[
+          { t:"Salió bien", principal:true, fn:()=>updateDoc(doc(db,"jobs",j.id), { revisadoAt: Date.now() }) },
+          { t:"Falló", fn:()=>{ updateDoc(doc(db,"jobs",j.id), { revisadoAt: Date.now() }); abrirFalla(j); } },
+          ...(sig && !ocupada ? [{ t:`Siguiente: ${sig.fileName.length > 22 ? sig.fileName.slice(0,21) + "…" : sig.fileName}`, fn:()=>{ updateDoc(doc(db,"jobs",j.id), { revisadoAt: Date.now() }); startJ(sig); } }] : []),
+        ],
+        ignorar: () => ignorarM(k), posponer: (h) => posponerM(k, h) });
     });
     return out;
   };
@@ -4884,8 +4981,8 @@ export default function App() {
   };
 
   return (
-    kioskMode ? <>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</> :
-    <div style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
+    kioskMode ? <Fragment key={"k"+vueltaPriv}>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</Fragment> :
+    <div key={"v"+vueltaPriv} style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", maxWidth: isDesktop?"100%":isTablet?"100%":430, margin:"0 auto", padding: isDesktop?"0 12px":isTablet?"0 8px":"0" }}>
@@ -5057,7 +5154,7 @@ export default function App() {
                 <input style={inputSt} placeholder="ej: soporte_mesa_v2.stl" value={form.fileName} autoComplete="off"
                   onChange={e=>{ setForm(f=>({...f,fileName:e.target.value})); setProdSugOpen(true); }}
                   onFocus={()=>setProdSugOpen(true)}
-                  onBlur={()=>setTimeout(()=>setProdSugOpen(false),150)}
+                  onBlur={()=>{ setTimeout(()=>setProdSugOpen(false),150); completarDeHistorial(); }}
                 />
                 {prodSugOpen&&form.fileName.trim().length>=1&&(()=>{
                   const q=form.fileName.toLowerCase();
