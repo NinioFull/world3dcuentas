@@ -2195,7 +2195,25 @@ export default function App() {
             <button onClick={d.seguir} style={{ minHeight:44, padding:"0 16px", background:C.orange, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Seguir</button>
           </div>
         ))}
-        {/* Primero el monto cobrado (así lo prefiere); después lo urgente */}
+        {/* Primero lo urgente: web por atender, atrasados y lo que se entrega hoy */}
+        <div className="stats-row-sm" style={{ marginBottom:12, gridTemplateColumns:"repeat(3,1fr)" }}>
+          {(() => {
+            const hoy = jobs.filter(esParaHoy);
+            const atrasados = jobs.filter(esAtrasado);
+            return [
+              { key:"web",   Icon:Globe,         n:webAtencion,      label:"Web por atender",color:webAtencion?C.orange:C.t3, bg:webAtencion?C.orangeBg:C.bg2, borde:webAtencion?`${C.orange}55`:C.bg4, ir:()=>setView("web") },
+              { key:"atr",   Icon:AlertTriangle, n:atrasados.length, label:"Producción atrasada",color:atrasados.length?"#E53212":C.t3, bg:atrasados.length?C.redBg:C.bg2, borde:atrasados.length?"#5C1F14":C.bg4, ir:()=>abrirCola("atrasados") },
+              { key:"hoy",   Icon:CalendarClock, n:hoy.length,       label:"Entregar hoy",   color:C.yellow, bg:C.yellowBg, borde:"#4A3F36", ir:()=>abrirCola("hoy") },
+            ].map(({ key, Icon, n, label, color, bg, borde, ir }) => (
+              <button key={key} onClick={ir} style={{ background:bg, border:`1px solid ${borde}`, borderRadius:C.r, padding:"12px 8px", textAlign:"center", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
+                <Icon size={20} color={color} aria-hidden="true" style={{ marginBottom:4 }} />
+                <div style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.t1, lineHeight:1.1 }}>{n}</div>
+                <div style={{ fontSize:"var(--fs-aux)", color, fontWeight:700, marginTop:3, lineHeight:1.2 }}>{label}</div>
+              </button>
+            ));
+          })()}
+        </div>
+        {/* Debajo de lo urgente, lo cobrado (como estaba antes) */}
         <div style={{ background:C.bg2, borderRadius:C.r, padding:"18px 20px", marginBottom:16, border:`1px solid ${C.bg4}`, position:"relative" }}>
           {/* Eye toggle */}
           <button onClick={()=>setShowRevenue(v=>!v)} style={{ position:"absolute", top:14, right:14, background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:C.rSm, width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:2 }} aria-label={showRevenue?"Ocultar ingresos":"Mostrar ingresos"} title={showRevenue?"Ocultar":"Mostrar"}>
@@ -2223,24 +2241,6 @@ export default function App() {
               ))}
             </div>
           </div>
-        </div>
-        {/* Primero lo urgente: web por atender, atrasados y lo que se entrega hoy */}
-        <div className="stats-row-sm" style={{ marginBottom:12, gridTemplateColumns:"repeat(3,1fr)" }}>
-          {(() => {
-            const hoy = jobs.filter(esParaHoy);
-            const atrasados = jobs.filter(esAtrasado);
-            return [
-              { key:"web",   Icon:Globe,         n:webAtencion,      label:"Web por atender",color:webAtencion?C.orange:C.t3, bg:webAtencion?C.orangeBg:C.bg2, borde:webAtencion?`${C.orange}55`:C.bg4, ir:()=>setView("web") },
-              { key:"atr",   Icon:AlertTriangle, n:atrasados.length, label:"Producción atrasada",color:atrasados.length?"#E53212":C.t3, bg:atrasados.length?C.redBg:C.bg2, borde:atrasados.length?"#5C1F14":C.bg4, ir:()=>abrirCola("atrasados") },
-              { key:"hoy",   Icon:CalendarClock, n:hoy.length,       label:"Entregar hoy",   color:C.yellow, bg:C.yellowBg, borde:"#4A3F36", ir:()=>abrirCola("hoy") },
-            ].map(({ key, Icon, n, label, color, bg, borde, ir }) => (
-              <button key={key} onClick={ir} style={{ background:bg, border:`1px solid ${borde}`, borderRadius:C.r, padding:"12px 8px", textAlign:"center", cursor:"pointer", color:"inherit", fontFamily:"inherit", minWidth:0 }}>
-                <Icon size={20} color={color} aria-hidden="true" style={{ marginBottom:4 }} />
-                <div style={{ fontSize:"var(--fs-h)", fontWeight:900, color:C.t1, lineHeight:1.1 }}>{n}</div>
-                <div style={{ fontSize:"var(--fs-aux)", color, fontWeight:700, marginTop:3, lineHeight:1.2 }}>{label}</div>
-              </button>
-            ));
-          })()}
         </div>
         {/* Las etapas en el mismo orden que la cola: En cola → Imprimiendo → Listos → Para entregar */}
         <div className="stats-row-4" style={{ marginBottom:16 }}>
