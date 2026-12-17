@@ -173,8 +173,8 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - Los nombres de archivo del laminador se muestran legibles («Soporte L abrazadera hongos · PETG · 0,2 mm · 1 h 32 min»); el original queda en el detalle.
 
 ## Modo privado (ojo del encabezado)
-- Tapa en pantalla nombres de clientes (quedan las iniciales), teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
-- Además de lo que tapa cada pantalla, hay una red de seguridad (`filtroPrivado`) que revisa todo lo que se dibuja y tapa nombres, teléfonos y Bs que se hayan escapado. Al apagarlo, la pantalla se vuelve a dibujar con los datos reales.
+- Tapa en pantalla teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
+- Además de lo que tapa cada pantalla, hay una red de seguridad (`filtroPrivado`) que revisa todo lo que se dibuja y tapa teléfonos y Bs que se hayan escapado. Los nombres de clientes se ven completos (con iniciales no se sabía quién era quién). Al apagarlo, la pantalla se vuelve a dibujar con los datos reales.
 
 ## Capacidad y fin de impresión
 - La capacidad de 24 h cuenta solo máquinas **conectadas**, separa **FDM y resina**, dice cuántas están en pausa y avisa **«Cálculo parcial»** cuando hay trabajos sin duración (con el % de trabajos con datos y el botón «Completar tiempos»). En el celu la lista de máquinas libres se despliega.

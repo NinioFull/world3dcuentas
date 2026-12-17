@@ -239,19 +239,16 @@ const haceDias = (ts) => { const d = Math.floor((Date.now() - Number(ts)) / DIA)
 // Modo privado: con gente cerca, la plata y los datos de clientes se muestran tapados (solo en pantalla; no cambia nada guardado)
 const PRIV = { on: false };
 const fmtMoney = (n) => PRIV.on ? "Bs. •••" : `Bs. ${Number(n||0).toFixed(2)}`;
-const vNom = (n) => !PRIV.on || !n ? n : String(n).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + ".").join(" ");
+// El modo privado ya no achica los nombres a iniciales (con iniciales no se sabe quién es quién): se ven completos
+const vNom = (n) => n;
 const vTel = (t) => !PRIV.on || !t ? t : "••• " + String(t).replace(/\D/g, "").slice(-2);
-const inicialesDe = (n) => String(n).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + ".").join(" ");
 const vNota = (t) => !PRIV.on || !t ? t : "Nota oculta (modo privado)";
 // Red de seguridad del modo privado: recorre lo que se ve en pantalla (textos, títulos, avisos, buscador, mapa)
-// y tapa nombres de clientes, teléfonos y montos en Bs, aunque alguna parte del Manager no lo haga por su cuenta.
+// y tapa teléfonos y montos en Bs, aunque alguna parte del Manager no lo haga por su cuenta.
 // Solo cambia lo que se muestra; los datos guardados no se tocan. Al apagarlo, la pantalla se vuelve a dibujar.
-const filtroPrivado = (nombres) => {
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const lista = [...new Set(nombres.map(n => String(n || "").trim()).filter(n => n.length >= 3))].sort((a, b) => b.length - a.length);
-  const reNom = lista.length ? new RegExp(lista.map(esc).join("|"), "g") : null;
+const filtroPrivado = () => {
   const reTel = /(\+?591[\s-]?)?\b[67]\d{7}\b/g, reBs = /Bs\.?\s?-?\d[\d.,]*/g;
-  const tapar = (t) => { if (!t) return t; let r = t; if (reNom) r = r.replace(reNom, inicialesDe); return r.replace(reTel, "••• ••").replace(reBs, "Bs. •••"); };
+  const tapar = (t) => { if (!t) return t; return t.replace(reTel, "••• ••").replace(reBs, "Bs. •••"); };   // nombres: completos
   const nodo = (n) => {
     if (n.nodeType === 3) {
       const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
@@ -496,7 +493,7 @@ export default function App() {
   const [privado, setPrivado] = useState(() => { try { return localStorage.getItem("w3d-privado") === "1"; } catch (e) { return false; } });
   PRIV.on = privado;
   const [vueltaPriv, setVueltaPriv] = useState(0);   // al apagar el modo privado se redibuja todo con los datos reales
-  const cambiarPrivado = () => setPrivado(v => { const n = !v; try { localStorage.setItem("w3d-privado", n ? "1" : "0"); } catch (e) {} toast_(n ? "Modo privado: plata y datos de clientes tapados" : "Modo privado desactivado"); if (!n) setVueltaPriv(x => x + 1); return n; });
+  const cambiarPrivado = () => setPrivado(v => { const n = !v; try { localStorage.setItem("w3d-privado", n ? "1" : "0"); } catch (e) {} toast_(n ? "Modo privado: plata, teléfonos y notas tapados" : "Modo privado desactivado"); if (!n) setVueltaPriv(x => x + 1); return n; });
   const [printers, setPrinters] = useState([]);
   // ── Puente de impresoras: lo que la PC (o el celu de respaldo) lee de cada máquina por el wifi ──
   const [maquinas, setMaquinas] = useState(DEMO ? MAQ_DEMO : []);
@@ -907,7 +904,6 @@ export default function App() {
   // (iPad días en kiosco, la app suspendida por iOS), la pantalla queda mostrando datos viejos sin avisar.
   // alDia = el último aviso de la cola vino del servidor. Si no, se reconecta y, si hace falta, se recarga la página.
   const [reintentoFs, setReintentoFs] = useState(0);
-  const nombresPriv = useRef([]);
   // Cuota gratis de Firestore (50.000 lecturas por día): si se acaba, Google rechaza todo hasta las 00:00 de California
   // (04:00 en Bolivia en invierno de allá, 03:00 en verano). Reintentar antes no sirve y solo gasta: se espera hasta esa hora.
   const [cuotaAgotada, setCuotaAgotada] = useState(null);   // null o la hora (ms) en que vuelve
@@ -1406,8 +1402,7 @@ export default function App() {
   // Para Inicio: lo de impresión (los diseños tienen su propio filtro)
   const enMarcha = [...printing, ...paused].filter(j=>j.jobType!=="design");
   const soloImprimiendo = printing.filter(j=>j.jobType!=="design"), soloPausados = paused.filter(j=>j.jobType!=="design");
-  nombresPriv.current = jobs.map(j => j.clientName);
-  useEffect(() => { if (!privado) return; return filtroPrivado(nombresPriv.current); }, [privado, jobs.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!privado) return; return filtroPrivado(); }, [privado, jobs.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const enCola   = pending.filter(j=>j.jobType!=="design");
   // Abre la Cola mostrando exactamente lo que cuenta la tarjeta tocada (sin filtros viejos de impresora o búsqueda)
   const abrirCola = (filtro) => { setFStatus(filtro); setFPrinter("all"); setQueueSearch(""); setQueueViewMode("detail"); setQueueSort(filtro==="hoy"||filtro==="atrasados"?"delivery":"priority"); setSortMode(false); setView("queue"); };
