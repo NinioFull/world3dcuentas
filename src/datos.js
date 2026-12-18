@@ -88,15 +88,22 @@ export const runTransaction = DEMO
 export const addDoc = DEMO
   ? async (ref, data) => { const id = "d" + (++sec); (memoria[ref.col] = memoria[ref.col] || {})[id] = data; avisar(ref.col); return { id }; }
   : (ref, data) => { const r = fs.doc(ref); return sinEsperarRed(fs.setDoc(r, data)).then(() => r); };  // id generado en el dispositivo
+// Aviso de escritura: el Manager lo usa para mantener al día su copia local del historial (pedidos entregados
+// hace tiempo), que no se escucha en vivo para no gastar lecturas.
+let alEscribirFn = null;
+export const alEscribir = (fn) => { alEscribirFn = fn; };
+const escrito = (tipo, ref, data) => { try { if (alEscribirFn && ref && (ref.col || ref.path)) alEscribirFn(tipo, ref.col || ref.path.split("/")[0], ref.id, data); } catch (e) {} };
 export const setDoc = DEMO
   ? async (ref, data) => { (memoria[ref.col] = memoria[ref.col] || {})[ref.id] = data; avisar(ref.col); }
-  : (...a) => sinEsperarRed(fs.setDoc(...a));
+  : (...a) => { escrito("set", a[0], a[1]); return sinEsperarRed(fs.setDoc(...a)); };
 export const updateDoc = DEMO
   ? async (ref, data) => { const c = memoria[ref.col] || {}; c[ref.id] = { ...(c[ref.id] || {}), ...data }; avisar(ref.col); }
-  : (...a) => sinEsperarRed(fs.updateDoc(...a));
+  : (...a) => { escrito("update", a[0], a[1]); return sinEsperarRed(fs.updateDoc(...a)); };
 // Consultas con filtro (en demo se ignora el filtro: la base de ejemplo es chica)
 export const query = DEMO ? (ref) => ref : fs.query;
 export const where = DEMO ? () => null : fs.where;
+// Lectura de una vez (sin escuchar). En demo devuelve todo lo de la colección.
+export const getDocs = DEMO ? async (ref) => foto(ref.col) : fs.getDocs;
 export const deleteDoc = DEMO
   ? async (ref) => { delete (memoria[ref.col] || {})[ref.id]; avisar(ref.col); }
-  : (...a) => sinEsperarRed(fs.deleteDoc(...a));
+  : (...a) => { escrito("delete", a[0]); return sinEsperarRed(fs.deleteDoc(...a)); };

@@ -172,6 +172,10 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - «Producción atrasada» (lo que todavía no se imprimió y ya pasó la fecha) es distinto de «Entregas vencidas» (cualquier pedido sin entregar con la fecha pasada, aunque ya esté listo).
 - Los nombres de archivo del laminador se muestran legibles («Soporte L abrazadera hongos · PETG · 0,2 mm · 1 h 32 min»); el original queda en el detalle.
 
+## Cómo se lee la cola (para no gastar la cuota)
+- En vivo se escuchan solo tres cosas chicas: lo **activo** (en cola, imprimiendo, pausado, listo, para envío), lo **entregado en las últimas 3 semanas** y lo que quedó **debiendo**. Antes se escuchaba toda la colección y cada aparato que se conectaba de cero bajaba los 600+ pedidos.
+- El **historial** (todo lo entregado) se baja una vez por día por aparato y se guarda en el aparato (`w3d-historial-v1`). Lo que el Manager escribe sobre un pedido viejo se aplica también a esa copia. En Máquinas se ve cuántos hay y se puede «Actualizar ahora».
+
 ## Control por voz (Claude)
 - Botón del micrófono en el encabezado: decís, por ejemplo, «el pedido de Chloe ya está listo», «Linda ya recogió», «pausá la Hi» o «anotá 10 llaveros negros para Juan para el viernes». También se puede escribir.
 - El navegador pasa la voz a texto y `/api/voz` se lo manda a Claude (claude-haiku-5-5) con un resumen de los pedidos activos, el catálogo y las máquinas. Claude devuelve qué haría; **nada se guarda hasta tocar «Confirmar»**, y un pedido nuevo abre el formulario ya completado para revisarlo.
