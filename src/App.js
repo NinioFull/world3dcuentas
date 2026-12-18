@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { initializeApp } from "firebase/app";
 import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
-  deleteDoc, doc, setDoc, runTransaction, query, where,
+  deleteDoc, doc, setDoc, runTransaction, query, where, getDocs, alEscribir,
 } from "./datos";
 import { ZONAS, zonaDeTexto, zonaPorNombre } from "./zonas";
 import { getAuth, onAuthStateChanged, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
@@ -145,6 +145,9 @@ const nombreArchivo = (a) => {
   const h = tiempo ? tiempo.replace(/(\d+)h(\d+)m?/i, "$1 h $2 min").replace(/^(\d+)m$/i, "$1 min") : null;
   return { nombre: t, meta: [mat && mat.toUpperCase(), capa && `${capa.replace(".", ",")} mm`, h].filter(Boolean).join(" · ") };
 };
+const HIST_KEY = "w3d-historial-v1", HIST_DIAS = 21;
+const leerHistorial = () => { try { const h = JSON.parse(localStorage.getItem(HIST_KEY) || "null"); if (h && Array.isArray(h.docs)) return h; } catch (e) {} return { at: 0, docs: [] }; };
+const guardarHistorial = (h) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) { /* sin lugar: queda solo en memoria */ } };
 const finDelDia = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); };
 const esAtrasado = (j) => EN_PRODUCCION.includes(j.status) && !!j.deliveryAt && Number(j.deliveryAt) < Date.now();
 const esParaHoy = (j) => j.status !== "shipped" && !!j.deliveryAt && Number(j.deliveryAt) >= Date.now() && Number(j.deliveryAt) <= finDelDia();
@@ -478,7 +481,18 @@ export default function App() {
     ro.observe(el); return () => ro.disconnect();
   });
   // jobsDb: tal cual vienen de Firebase. jobs: con el tiempo restante calculado al momento (ver más abajo)
-  const [jobsDb, setJobs] = useState([]);
+  // La cola se arma con dos partes (antes era una sola escucha de los 600+ pedidos, que se volvían a bajar enteros
+  // cada vez que un aparato se conectaba de cero):
+  //  · en vivo: lo activo (en cola, imprimiendo, pausado, listo, para envío), lo entregado en las últimas 3 semanas
+  //    y lo que quedó debiendo. Son unas decenas de pedidos.
+  //  · historial: lo entregado antes. Se baja una vez por día por aparato y se guarda en el aparato; lo que el Manager
+  //    escribe sobre esos pedidos se aplica también a la copia guardada.
+  const [jobsVivo, setJobsVivo] = useState([]);
+  const [historial, setHistorial] = useState(() => leerHistorial());
+  const jobsDb = useMemo(() => {
+    const m = new Map(); historial.docs.forEach(j => m.set(j.id, j)); jobsVivo.forEach(j => m.set(j.id, j));
+    return [...m.values()];
+  }, [jobsVivo, historial]);
   const [ahora, setAhora] = useState(Date.now());
   const [kioskMode, setKioskMode] = useState(false);
   // Al cambiar de sección o entrar/salir del kiosco se empieza desde arriba
@@ -945,14 +959,23 @@ export default function App() {
 
   useEffect(() => {
     if (!fbUser) return;
-    const unsubJ = onSnapshot(collection(db,"jobs"), { includeMetadataChanges:true }, (snap) => {
-      setJobs(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
-      const srv = !(snap.metadata && snap.metadata.fromCache);
+    // Tres escuchas chicas en vez de una de toda la colección (ver jobsVivo arriba)
+    const partes = { activos:null, recientes:null, deudas:null }, delServidor = { activos:false, recientes:false, deudas:false };
+    const juntar = () => { if (!partes.activos) return; const m = new Map(); Object.values(partes).forEach(l => (l || []).forEach(j => m.set(j.id, j))); setJobsVivo([...m.values()]); };
+    const ACTIVOS = ["pending","printing","paused","done","shipping"];
+    const escuchar = (nombre, q, primaria) => onSnapshot(q, { includeMetadataChanges:true }, (snap) => {
+      partes[nombre] = snap.docs.map(d=>({id:d.id,...d.data()})); delServidor[nombre] = !(snap.metadata && snap.metadata.fromCache);
+      juntar(); if (primaria) setLoading(false);
+      alSnapshot(snap);
+    }, alError);
+    const alSnapshot = (snap) => {
+      const srv = delServidor.activos && delServidor.recientes && delServidor.deudas;
       if (srv) { fallosFs.current = 0; if (cuotaRef.current) { cuotaRef.current = null; setCuotaAgotada(null); } }
       marcarAlDia(srv);
       if (arranque.current.ui === null) arranque.current.ui = Math.round(performance.now());
       if (srv && arranque.current.vivo === null) { arranque.current.vivo = Math.round(performance.now()); try { localStorage.setItem("w3d-arranque", JSON.stringify({ ...arranque.current, at: Date.now() })); } catch (e) {} }
-    }, (e) => {
+    };
+    const alError = (e) => {
       console.error("Cola desconectada:", e); marcarAlDia(false); setLoading(false);
       if (e && e.code === "resource-exhausted") {   // cuota del día agotada: no insistir hasta que se renueve
         const v = vuelveCuota(); cuotaRef.current = v; setCuotaAgotada(v);
@@ -962,7 +985,12 @@ export default function App() {
       // Otros errores: esperar cada vez más (15 s, 30 s, 1 min… hasta 10 min) en vez de reintentar cada 15 s para siempre
       const espera = Math.min(15000 * 2 ** fallosFs.current, 600000); fallosFs.current++;
       setTimeout(()=>setReintentoFs(n=>n+1), espera);
-    });
+    };
+    const col = collection(db,"jobs");
+    const u1 = escuchar("activos", query(col, where("status", "in", ACTIVOS)), true);
+    const u2 = escuchar("recientes", query(col, where("shippedAt", ">=", Date.now() - HIST_DIAS * DIA)));
+    const u3 = escuchar("deudas", query(col, where("debe", "==", true)));
+    const unsubJ = () => { u1(); u2(); u3(); };
     const unsubProd = onSnapshot(collection(db,"products"),(snap)=>{ setProducts(snap.docs.map(d=>({id:d.id,...d.data()}))); });
     const unsubStock = onSnapshot(collection(db,"stock"),(snap)=>{ const s={}; snap.docs.forEach(d=>{s[d.id]=d.data();}); setStock(s); });
     const unsubF = onSnapshot(collection(db,"fallas"),(snap)=>setFallas(snap.docs.map(d=>({id:d.id,...d.data()}))));
@@ -971,6 +999,36 @@ export default function App() {
     return () => { unsubJ(); unsubP(); unsubProd(); unsubStock(); unsubF(); unsubM(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fbUser, reintentoFs]);
+
+  // ── Historial: lo entregado (se baja como mucho una vez por día por aparato) ──
+  const [bajandoHist, setBajandoHist] = useState(false);
+  const bajarHistorial = async (forzar) => {
+    if (!fbUser || bajandoHist) return;
+    if (!forzar && Date.now() - historial.at < DIA && historial.docs.length) return;
+    setBajandoHist(true);
+    try {
+      const snap = await getDocs(query(collection(db,"jobs"), where("status", "==", "shipped")));
+      const h = { at: Date.now(), docs: snap.docs.map(d => ({ id:d.id, ...d.data() })) };
+      setHistorial(h); guardarHistorial(h);
+      if (forzar) toast_(`Historial actualizado: ${h.docs.length} pedidos entregados`);
+    } catch (e) { console.warn("No se pudo bajar el historial:", e); if (forzar) toast_("No se pudo actualizar el historial"); }
+    setBajandoHist(false);
+  };
+  useEffect(() => { if (fbUser && alDia) bajarHistorial(false); }, [fbUser, alDia]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Lo que el Manager escribe en un pedido que está en el historial se aplica también a la copia guardada
+  useEffect(() => {
+    alEscribir((tipo, col, id, data) => {
+      if (col !== "jobs" || !id) return;
+      setHistorial(h => {
+        const i = h.docs.findIndex(j => j.id === id); if (i < 0) return h;
+        const docs = [...h.docs];
+        if (tipo === "delete") docs.splice(i, 1);
+        else docs[i] = tipo === "set" ? { id, ...data } : { ...docs[i], ...data };
+        const n = { ...h, docs }; guardarHistorial(n); return n;
+      });
+    });
+    return () => alEscribir(null);
+  }, []);
 
   // ── Contador de impresión ──
   // Antes cada pantalla abierta restaba 1 minuto por su cuenta: con iPad + celu + compu el tiempo corría 3 veces más rápido.
@@ -3478,6 +3536,10 @@ export default function App() {
       {printers.map(p=><Fragment key={p.id}>{PrinterCard({p:p, showActions:true})}{PanelMant(p)}</Fragment>)}
       {/* Diagnóstico (antes estaba en el menú lateral): cuánto tardó en abrir y en conectarse */}
       <div style={{ margin:"6px 2px 14px" }}>{TextoArranque()}</div>
+      <div style={{ display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", margin:"0 2px 18px", fontSize:"var(--fs-aux)", color:C.t3 }}>
+        <span>Historial en este aparato: {historial.docs.length} pedidos entregados{historial.at ? ` · al día de ${new Date(historial.at).toLocaleString("es-ES",{ day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}` : ""}. Se actualiza solo una vez por día.</span>
+        <button onClick={()=>bajarHistorial(true)} disabled={bajandoHist} style={{ minHeight:34, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, color:C.t1, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer" }}>{bajandoHist ? "Actualizando…" : "Actualizar ahora"}</button>
+      </div>
       <button onClick={()=>{setEditP(null);setPForm(P0);setShowPForm(true);}} style={{ width:"100%", padding:"16px", background:C.bg2, border:`2px dashed ${C.bg5}`, borderRadius:C.r, color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:4 }}>
         + Agregar nueva impresora
       </button>
