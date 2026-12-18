@@ -2137,7 +2137,8 @@ export default function App() {
   const [verDisp, setVerDisp] = useState(false);
   // Control por voz (Claude): { fase: "escuchando"|"pensando"|"propuesta"|"error", texto, acciones, error }
   const [voz, setVoz] = useState(null);
-  const recVoz = useRef(null);     // capacidad: lista de máquinas libres desplegada (en el celu)
+  const recVoz = useRef(null);
+  const charlaVoz = useRef([]);   // lo hablado mientras el panel está abierto, para poder repreguntar ("¿y si lo hago en la K1?")     // capacidad: lista de máquinas libres desplegada (en el celu)
   const [planHoras, setPlanHoras] = useState(24);     // planificador: cuántas horas se ven (12, 24 o 72)
   const [planSel, setPlanSel] = useState(null);       // bloque elegido en el planificador
   const [planModo, setPlanModo] = useState(null);     // "agenda" o "linea"; sin elegir: agenda en el celu, línea en la compu
@@ -3490,13 +3491,22 @@ export default function App() {
   const SR = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
   const ESTADO_VOZ = { pending:"en cola", printing:"imprimiendo", paused:"en pausa", done:"listo", shipping:"para envío", shipped:"entregado" };
   const ACCION_VOZ = { listo:"Marcar como listo", entregado:"Marcar como entregado", para_envio:"Pasar a envío", imprimiendo:"Empezar a imprimir", pausado:"Pausar", en_cola:"Volver a la cola" };
+  const horaVoz = (t) => t ? new Date(t).toLocaleString("es-BO", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : null;
   const contextoVoz = () => ({
     pedidos: jobs.filter(j => j.status !== "shipped" || Number(j.shippedAt || 0) > Date.now() - 7 * DIA).map(j => ({
       id:j.id, que:j.fileName, cliente:j.clientName || "", tel:j.clientPhone || "", estado:ESTADO_VOZ[j.status] || j.status, cant:unidades(j),
-      total:Number(j.price) || 0, saldo:saldoDe(j), maquina:printers.find(p => p.id === j.printer)?.name || null,
-      entrega:j.deliveryAt ? new Date(j.deliveryAt).toLocaleString("es-BO", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : null })),
-    catalogo: products.map(p => ({ id:p.id, nombre:p.name, precio:Number(p.price) || 0 })),
-    maquinas: printers.map(p => ({ id:p.id, nombre:p.name, tipo:p.type })),
+      ...(piezasDe(j) > 1 ? { piezas:piezasDe(j), hechas:hechasDe(j) } : {}),
+      // minutos de impresión: por unidad, y lo que falta (null = sin duración cargada)
+      min_unidad:Number(j.duration) || null, min_falta: ["printing","paused"].includes(j.status) ? Number(j.remaining) || null : ["pending"].includes(j.status) ? minutosTotales(j) || null : 0,
+      material:[j.material, j.color].filter(Boolean).join(" ") || null, gramos:Number(j.weight) ? Number(j.weight) * unidades(j) : null,
+      total:Number(j.price) || 0, saldo:saldoDe(j), maquina:printers.find(p => p.id === j.printer)?.name || null, entrega:horaVoz(j.deliveryAt) })),
+    catalogo: products.map(p => ({ id:p.id, nombre:p.name, precio:Number(p.price) || 0, min:Number(p.duration) || null })),
+    // Cada máquina: estado real (puente) y su plan: lo que imprime y su cola en orden, con hora estimada de inicio y fin
+    maquinas: printers.map(p => { const v = vivaDe(p.id); return {
+      id:p.id, nombre:p.name, tipo:p.type, conectada:conectadaP(p), estado: v ? v.estado : (conectadaP(p) ? "libre" : "sin conexión"),
+      plan: planDe(p).map(b => ({ pedido:b.j ? b.j.id : null, que:b.j ? b.j.fileName : `sin pedido: ${nombreArchivo(b.archivo).nombre}`, desde:horaVoz(b.ini), hasta:b.sinTiempo ? "sin duración" : horaVoz(b.fin) })) }; }),
+    margen_entre_impresiones_min: margenImp,
+    horario_taller: "lun a vie 9:00-12:15 y 15:00-19:00, sáb 8:30-13:00 (las máquinas pueden seguir imprimiendo de noche, pero para arrancar una impresión tiene que haber alguien)",
   });
   const decirVoz = (t) => { try { const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {} };
   const enviarVoz = async (texto) => {
@@ -3508,11 +3518,16 @@ export default function App() {
     }
     try {
       const idToken = await fbAuth.currentUser?.getIdToken();
-      const r = await fetch("/api/voz", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ texto, idToken, contexto: contextoVoz() }) });
+      const r = await fetch("/api/voz", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ texto, idToken, contexto: contextoVoz(), historial: charlaVoz.current.slice(-8) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setVoz({ fase:"error", texto, error: d.falta === "clave" ? "Falta conectar Claude: hay que cargar la clave ANTHROPIC_API_KEY en Vercel." : r.status === 401 ? "Solo la cuenta del taller puede usar la voz." : "Claude no respondió. Probá de nuevo." }); return; }
       const acciones = d.acciones || [];
-      setVoz({ fase:"propuesta", texto, acciones });
+      const resumen = acciones.map(a => a.tipo === "responder" || a.tipo === "preguntar" ? a.datos.texto : a.tipo === "cambiar_estado" ? `Propuse: ${(a.datos.cambios || []).map(c => `${c.estado} ${c.id}`).join(", ")}` : a.tipo === "nuevo_pedido" ? `Propuse anotar: ${a.datos.cantidad || 1} × ${a.datos.producto}` : `Abrí ${JSON.stringify(a.datos)}`).join(" ");
+      charlaVoz.current = [...charlaVoz.current, { role:"user", content:texto }, { role:"assistant", content: resumen || "(sin respuesta)" }];
+      // Si solo pidió ir a algún lado, se lo lleva y se cierra el panel
+      const ir = acciones.find(a => a.tipo === "ir_a");
+      if (ir && acciones.length === 1) { const a = irVoz(ir.datos || {}); if (a) { setVoz(null); toast_(`Abriendo ${a}`); return; } }
+      setVoz({ fase:"propuesta", texto, acciones: acciones.filter(a => a.tipo !== "ir_a" || !irVoz(a.datos || {})) });
       const resp = acciones.find(a => a.tipo === "responder" || a.tipo === "preguntar"); if (resp) decirVoz(resp.datos.texto);
     } catch (e) { setVoz({ fase:"error", texto, error: navigator.onLine ? "No se pudo hablar con Claude. Probá de nuevo." : "Sin internet." }); }
   };
@@ -3533,6 +3548,16 @@ export default function App() {
     else if (est === "imprimiendo") { if (j.status === "paused") resumeJ(j.id); else startJ(j); }
     else if (est === "pausado") pauseJ(j.id);
     else if (est === "en_cola") cambiarEstadoJ(j.id, { status:"pending", remaining:minutosTotales(j), runStart:null, startedAt:null }, "Volvió a la cola");
+  };
+  // "Llevame al pedido de …": ir no cambia nada, así que se hace al toque (sin confirmar)
+  const SECCION_VOZ = { inicio:"dashboard", cola:"queue", web:"web", envios:"shipping", clientes:"clients", estadisticas:"stats", productos:"products", maquinas:"printers", planificador:"plan" };
+  const irVoz = (d) => {
+    const j = d.pedido_id && jobs.find(x => x.id === d.pedido_id), jc = d.cliente_pedido_id && jobs.find(x => x.id === d.cliente_pedido_id);
+    if (j) { goToJob(j.id); return `«${j.fileName}»${j.clientName ? ` · ${j.clientName}` : ""}`; }
+    if (jc) { abrirCliente(jc); return jc.clientName || "el cliente"; }
+    if (d.seccion === "atrasados" || d.seccion === "hoy") { abrirCola(d.seccion); return d.seccion === "hoy" ? "lo de hoy" : "producción atrasada"; }
+    if (SECCION_VOZ[d.seccion]) { setView(SECCION_VOZ[d.seccion]); return d.seccion; }
+    return null;
   };
   const prefillVoz = (d) => {
     const prod = products.find(p => p.id === d.producto_id), q = Math.max(1, Number(d.cantidad) || 1);
@@ -3556,7 +3581,7 @@ export default function App() {
   );
   const PanelVoz = () => {
     if (!voz) return null;
-    const cerrar = () => { try { recVoz.current?.abort(); } catch (e) {} setVoz(null); };
+    const cerrar = () => { try { recVoz.current?.abort(); } catch (e) {} try { window.speechSynthesis.cancel(); } catch (e) {} charlaVoz.current = []; setVoz(null); };
     const estados = (voz.acciones || []).filter(a => a.tipo === "cambiar_estado").flatMap(a => a.datos?.cambios || [])
       .map(c => ({ ...c, j: jobs.find(x => x.id === c.id) }));
     const nuevos = (voz.acciones || []).filter(a => a.tipo === "nuevo_pedido");
@@ -3578,7 +3603,7 @@ export default function App() {
             </form>
           ) : (
             <div style={{ fontSize:"var(--fs-base)", color: voz.texto ? C.t1 : C.t3, background:C.bg3, borderRadius:C.rMd, padding:"12px 14px", minHeight:48, fontStyle: voz.texto ? "normal" : "italic" }}>
-              {voz.texto ? `«${voz.texto}»` : "Decí, por ejemplo: «el pedido de Chloe ya está listo» o «anotá 10 llaveros negros para Juan para el viernes»"}
+              {voz.texto ? `«${voz.texto}»` : "Decí, por ejemplo: «el pedido de Chloe ya está listo», «llevame al pedido de Chloe» o «anotá 10 llaveros negros para Juan para el viernes»"}
             </div>
           )}
           {voz.fase === "error" && <div role="alert" style={{ fontSize:"var(--fs-sec)", color:"#FF8A6B", fontWeight:800, marginTop:12 }}>{voz.error}</div>}
@@ -3613,7 +3638,7 @@ export default function App() {
           )}
           <div style={{ display:"flex", gap:8, marginTop:16, flexWrap:"wrap" }}>
             {voz.fase === "propuesta" && estados.some(c => c.j) && <button onClick={confirmar} style={{ ...btn(true), flex:"1 1 160px" }}>Confirmar</button>}
-            {(voz.fase === "propuesta" || voz.fase === "error") && <button onClick={escucharVoz} style={{ ...btn(false), flex:"1 1 140px" }}>{SR ? "Hablar de nuevo" : "Escribir de nuevo"}</button>}
+            {(voz.fase === "propuesta" || voz.fase === "error") && <button onClick={escucharVoz} style={{ ...btn(!estados.some(c => c.j)), flex:"1 1 140px" }}>{SR ? (textos.length ? "Responder / seguir" : "Hablar de nuevo") : "Escribir de nuevo"}</button>}
             {voz.fase === "escuchando" && <button onClick={()=>{ try { recVoz.current?.stop(); } catch (e) {} }} style={{ ...btn(true), flex:1 }}>Listo, ya dije</button>}
             {voz.fase !== "escribir" && voz.fase !== "pensando" && voz.fase !== "escuchando" && <button onClick={()=>setVoz({ fase:"escribir", texto:"" })} style={{ ...btn(false), flex:"1 1 120px" }}>Escribir</button>}
           </div>

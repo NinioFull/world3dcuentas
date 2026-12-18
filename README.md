@@ -176,6 +176,9 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - Botón del micrófono en el encabezado: decís, por ejemplo, «el pedido de Chloe ya está listo», «Linda ya recogió», «pausá la Hi» o «anotá 10 llaveros negros para Juan para el viernes». También se puede escribir.
 - El navegador pasa la voz a texto y `/api/voz` se lo manda a Claude (claude-haiku-5-5) con un resumen de los pedidos activos, el catálogo y las máquinas. Claude devuelve qué haría; **nada se guarda hasta tocar «Confirmar»**, y un pedido nuevo abre el formulario ya completado para revisarlo.
 - Si no está claro a qué pedido te referís, pregunta con opciones. Las preguntas («¿qué tengo para hoy?») se contestan en pantalla y en voz alta.
+- «Llevame al pedido de Chloe» / «abrí la ficha de Juan» / «mostrame lo atrasado»: te lleva directo (sin confirmar, porque no cambia nada).
+- Se puede charlar: mientras el panel está abierto recuerda lo hablado, así que se puede repreguntar. Para preguntas de planificación («si pongo ahora lo de Chloe, ¿me da para las 12 bobinas de Juan?») recibe el plan de cada máquina, los minutos que faltan de cada pedido, las entregas, el margen entre impresiones y el horario del taller.
+- Modelo: claude-sonnet-5-5 (~1 centavo de dólar por orden).
 - Necesita la variable **ANTHROPIC_API_KEY** en Vercel (console.anthropic.com → API Keys; cargada el 17-12-2026, clave «manager voz»). Solo la cuenta del taller puede usarlo.
 
 ## Modo privado (ojo del encabezado)
