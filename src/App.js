@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
-import { flushSync } from "react-dom";
 import { initializeApp } from "firebase/app";
 import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
@@ -15,6 +14,7 @@ import LoginView from "./LoginView";
 import Icono from "./Icono";
 import { Mic, Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video, NotebookPen } from "lucide-react";
 import { ConsultasView, IndicadorGrabando, useConsultas, armarPedido, marcarConsultaConfirmada, grabandoConsulta } from "./consultas";
+import { instalarTab, HOJA_TAB } from "./tab";
 import { desbloquearSonido, sonarCampana, ponerNumerito, leerAvisados, guardarAvisados } from "./aviso";
 
 const firebaseConfig = {
@@ -333,36 +333,6 @@ const FormField = ({ label, hint, children }) => (
   </div>
 );
 
-// ─── TAB EN LOS FORMULARIOS ───────────────────────────────────────────────────
-// Antes el Tab no avanzaba: al abrir el formulario el foco quedaba en la pantalla de atrás (tapada por el fondo oscuro)
-// y el Tab recorría botones invisibles; en el iPad, además, Safari se salta las listas desplegables y los botones.
-// Ahora, dentro de la hoja, el Tab pasa de casilla en casilla (también por las listas), Mayús+Tab vuelve, nunca se
-// escapa a la pantalla de atrás, y si el bloque siguiente está plegado lo abre y entra a su primera casilla.
-const CAMPOS_TAB = 'input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [data-tab]:not([disabled])';
-const visibleTab = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
-const pasarConTab = (e) => {
-  if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-  const hoja = e.currentTarget, atras = e.shiftKey;
-  const lista = [...hoja.querySelectorAll(CAMPOS_TAB)].filter(visibleTab);
-  if (!lista.length) return;
-  const act = document.activeElement;
-  let sig;
-  if (lista.includes(act)) sig = lista[(lista.indexOf(act) + (atras ? -1 : 1) + lista.length) % lista.length];
-  else {   // el foco está en un botón u otra cosa: la casilla que sigue (o la anterior) en el orden de la hoja
-    const despues = (el) => !!(act && hoja.contains(act) && (act.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
-    sig = atras ? [...lista].reverse().find(el => !despues(el)) || lista[lista.length - 1] : lista.find(despues) || lista[0];
-  }
-  e.preventDefault();
-  if (sig.dataset.tab === "abrir") {   // bloque plegado: abrirlo y entrar a su primera (o última) casilla
-    flushSync(() => sig.click());
-    const dentro = [...(sig.parentElement?.querySelectorAll(CAMPOS_TAB) || [])].filter(el => el !== sig && visibleTab(el));
-    (atras ? dentro[dentro.length - 1] : dentro[0] || sig).focus();
-    return;
-  }
-  sig.focus();
-  if (sig.select && sig.tagName === "INPUT" && /^(text|search|tel|email|url|number)?$/.test(sig.type || "")) { try { sig.select(); } catch (_) {} }
-};
-const HOJA_TAB = { tabIndex: -1, onKeyDown: pasarConTab };
 
 const FormDivider = ({ label }) => (
   <div style={{ display:"flex", alignItems:"center", gap:10, margin:"4px 0 20px" }}>
@@ -4971,6 +4941,7 @@ export default function App() {
   useEffect(() => { if (showForm) setBloquesF({ pedido:true, produccion:!isMobile || !!editJob, pago:!isMobile || !!editJob }); }, [showForm]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Al abrir el formulario el foco entra a la hoja (sin abrir el teclado de pantalla): el primer Tab va a la primera casilla
   const hojaRef = useRef(null);
+  useEffect(() => instalarTab(), []);   // Tab de casilla en casilla en los formularios (ver tab.js)
   useEffect(() => {
     if (!showForm) return;
     const t = setTimeout(() => { const h = hojaRef.current; if (h && !h.contains(document.activeElement)) h.focus({ preventScroll:true }); }, 0);

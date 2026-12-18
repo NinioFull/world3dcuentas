@@ -15,6 +15,7 @@ import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, where
 import { C } from "./tema";
 import { DEMO } from "./web";
 import { Mic, X, CheckCircle2, RotateCcw, ChevronLeft, AlertTriangle, MessageCircle, Plus, Square, FileText, Sparkles } from "lucide-react";
+import { HOJA_TAB } from "./tab";
 
 const DIA = 86400000;
 const PARTE_MS = 90000;   // cada parte es un archivo completo y chico (Vercel acepta hasta 4,5 MB por pedido)
@@ -398,7 +399,7 @@ export function ConsultasView({ db, getToken, consultas, isMobile, privado, cata
   // ── Nueva consulta ──
   const VentanaNueva = () => !nueva ? null : (
     <div onClick={e => { if (e.target === e.currentTarget && !nueva.enviando) setNueva(null); }} className="w3d-fondo" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", zIndex: 60, display: "flex", alignItems: isMobile ? "flex-end" : "center", justifyContent: "center", padding: isMobile ? 0 : 20 }}>
-      <div role="dialog" aria-modal="true" aria-label="Nueva consulta" style={{ background: C.bg2, width: "100%", maxWidth: 520, borderRadius: isMobile ? "20px 20px 0 0" : C.r, border: `1px solid ${C.bg4}`, padding: "20px 18px calc(env(safe-area-inset-bottom) + 18px)", maxHeight: "94vh", overflowY: "auto" }}>
+      <div role="dialog" aria-modal="true" aria-label="Nueva consulta" {...HOJA_TAB} style={{ outline: "none", background: C.bg2, width: "100%", maxWidth: 520, borderRadius: isMobile ? "20px 20px 0 0" : C.r, border: `1px solid ${C.bg4}`, padding: "20px 18px calc(env(safe-area-inset-bottom) + 18px)", maxHeight: "94vh", overflowY: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
           <div style={{ flex: 1, fontSize: "var(--fs-card)", fontWeight: 900, color: C.t1 }}>Nueva consulta</div>
           <button onClick={() => setNueva(null)} aria-label="Cerrar" style={{ minWidth: 40, minHeight: 40, background: "transparent", border: "none", color: C.t3, cursor: "pointer" }}><X size={20} aria-hidden="true" /></button>
@@ -421,7 +422,7 @@ export function ConsultasView({ db, getToken, consultas, isMobile, privado, cata
         )}
         {nueva.error && <div role="alert" style={{ fontSize: "var(--fs-sec)", color: "#FF8A6B", fontWeight: 800, marginTop: 12 }}>{nueva.error}</div>}
         <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-          <button onClick={empezar} disabled={nueva.enviando} style={btn(true, { flex: 1, opacity: nueva.enviando ? .6 : 1 })}>
+          <button data-tab="guardar" onClick={empezar} disabled={nueva.enviando} style={btn(true, { flex: 1, opacity: nueva.enviando ? .6 : 1 })}>
             {(nueva.escrito || !modo) ? <><Sparkles size={16} aria-hidden="true" /> {nueva.enviando ? "Resumiendo…" : "Guardar y resumir"}</> : <><Mic size={16} aria-hidden="true" /> {nueva.enviando ? "Abriendo el micrófono…" : "Empezar a grabar"}</>}
           </button>
           {modo && <button onClick={() => setNueva(n => ({ ...n, escrito: !n.escrito, error: null }))} style={btn(false)}>{nueva.escrito ? "Mejor grabar" : "Escribir en vez de grabar"}</button>}
@@ -439,7 +440,7 @@ export function ConsultasView({ db, getToken, consultas, isMobile, privado, cata
     const waPedir = tel && pedir.length ? `https://wa.me/${telWa(tel)}?text=${encodeURIComponent(`Hola ${String(sel.cliente || "").split(" ")[0]}! Para avanzar con tu pedido necesito:\n${pedir.map(x => `• ${x}`).join("\n")}\nGracias!`)}` : null;
     return (
       <div onClick={e => { if (e.target === e.currentTarget) setSelId(null); }} className="w3d-fondo" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", zIndex: 60, display: "flex", alignItems: isMobile ? "flex-end" : "center", justifyContent: "center", padding: isMobile ? 0 : 20 }}>
-        <div role="dialog" aria-modal="true" aria-label={`Consulta de ${sel.cliente}`} style={{ background: C.bg2, width: "100%", maxWidth: 640, borderRadius: isMobile ? "20px 20px 0 0" : C.r, border: `1px solid ${C.bg4}`, padding: "18px 18px calc(env(safe-area-inset-bottom) + 18px)", maxHeight: "94vh", overflowY: "auto" }}>
+        <div role="dialog" aria-modal="true" aria-label={`Consulta de ${sel.cliente}`} {...HOJA_TAB} style={{ outline: "none", background: C.bg2, width: "100%", maxWidth: 640, borderRadius: isMobile ? "20px 20px 0 0" : C.r, border: `1px solid ${C.bg4}`, padding: "18px 18px calc(env(safe-area-inset-bottom) + 18px)", maxHeight: "94vh", overflowY: "auto" }}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
             <button onClick={() => setSelId(null)} aria-label="Volver" style={{ minWidth: 40, minHeight: 40, background: "transparent", border: "none", color: C.t3, cursor: "pointer", marginLeft: -8 }}><ChevronLeft size={22} aria-hidden="true" /></button>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -498,7 +499,7 @@ export function ConsultasView({ db, getToken, consultas, isMobile, privado, cata
 
           <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
             {sel.estado === "pendiente" && <>
-              <button onClick={() => { setSelId(null); abrirPedido(sel); }} disabled={!!sel.resumiendo} style={btn(true, { flex: 1, minWidth: 220 })}><CheckCircle2 size={18} aria-hidden="true" /> Confirmó: crear pedido</button>
+              <button data-tab="guardar" onClick={() => { setSelId(null); abrirPedido(sel); }} disabled={!!sel.resumiendo} style={btn(true, { flex: 1, minWidth: 220 })}><CheckCircle2 size={18} aria-hidden="true" /> Confirmó: crear pedido</button>
               <button onClick={() => { cambiar(sel, { estado: "descartado", descartadaEn: Date.now() }, "Consulta descartada"); setSelId(null); }} style={btn(false)}>No confirmó</button>
             </>}
             {sel.estado === "confirmado" && <>
