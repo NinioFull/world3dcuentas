@@ -7,7 +7,11 @@
 // y Elegoo Centauri Carbon 2 por MQTT (puerto 1883). Sin dependencias: necesita Node 22 o más nuevo.
 //
 // Uso: node puente.mjs            (lee puente.json de esta misma carpeta)
-//      node puente.mjs --probar   (solo busca impresoras y muestra lo que ven, sin mandar nada)
+//      node puente.mjs --probar   (solo busca impresoras y muestra lo que ven y los archivos que tienen, sin mandar nada)
+//
+// Impresiones programadas: el Manager guarda "a tal hora, tal archivo en tal máquina". El puente lo recibe con el
+// latido y a la hora justa pregunta al Manager si sigue en pie (máquina libre, sin error, cama confirmada libre);
+// recién ahí le da la orden a la impresora, revisa que haya arrancado y cuenta cómo le fue.
 //
 // También: cámara en vivo cuando alguien la abre en el Manager (por el canal de tiempo real de Supabase,
 // cifrado y con un nombre secreto sacado de la clave), y se actualiza solo cuando sale una versión nueva.
@@ -23,7 +27,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const VERSION = "1.3.3";
+const VERSION = "1.3.4";
 // Clave pública del sitio (la misma que usa la web): solo sirve para el canal de la cámara
 const SUPABASE_RT = "wss://swlmlwmjicsewwtudeah.supabase.co/realtime/v1/websocket";
 const SUPABASE_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
@@ -147,6 +151,73 @@ async function cuadroJPEG(ip, ms = 5000) {
     }
     return null;
   } catch { return null; } finally { clearTimeout(t); }
+}
+
+// ─── Archivos guardados en cada impresora (para programar impresiones) ────────
+// Cada marca (y cada firmware) responde con otra forma: se buscan los .gcode en lo que llegue, sin depender del formato.
+const ES_GCODE = /\.(gcode|bgcode|g)$/i;
+const numOk = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" && Number(v) > 0 ? Number(v) : null);
+const fechaMs = (v) => { const n = Number(v); return n > 1e12 ? n : n > 1e9 ? n * 1000 : null; };
+function archivosDe(x) {
+  const out = new Map();
+  const sumar = (nombre, ruta, extra = {}) => {
+    const n = String(nombre).trim().split("/").pop();
+    if (!n || !ES_GCODE.test(n)) return;
+    let p = String(ruta || "").trim();
+    p = !p ? n : ES_GCODE.test(p) ? p : p.replace(/\/+$/, "") + "/" + n;
+    const datos = Object.fromEntries(Object.entries(extra).filter(([, v]) => v != null));
+    out.set(p, { n, p, ...(out.get(p) || {}), ...datos });
+  };
+  const recorrer = (v, prof) => {
+    if (prof > 7 || v == null) return;
+    if (typeof v === "string") {
+      // K1: "carpeta:nombre.gcode:tamaño:...;carpeta:otro.gcode:..." (o con la ruta entera)
+      for (const ent of v.split(";")) {
+        const partes = ent.split(":").map((t) => t.trim()), i = partes.findIndex((t) => ES_GCODE.test(t));
+        if (i < 0) continue;
+        const nombre = partes[i], carpeta = partes.slice(0, i).find((t) => t.startsWith("/"));
+        sumar(nombre, nombre.startsWith("/") ? nombre : carpeta ? carpeta.replace(/\/+$/, "") + "/" + nombre : null);
+      }
+      return;
+    }
+    if (Array.isArray(v)) { v.forEach((y) => recorrer(y, prof + 1)); return; }
+    if (typeof v !== "object") return;
+    const nombre = [v.name, v.filename, v.file_name, v.fileName, v.path, v.file_path, v.file].find((t) => typeof t === "string" && ES_GCODE.test(t.trim()));
+    if (nombre) {
+      const ruta = [v.path, v.file_path, v.filePath, v.fullPath, v.dir, v.folder].find((t) => typeof t === "string" && t.startsWith("/"));
+      sumar(nombre, nombre.trim().startsWith("/") ? nombre : ruta || null, {
+        s: numOk(v.timeCost ?? v.print_time ?? v.printTime ?? v.estimate_time ?? v.estimatedTime ?? v.total_time ?? v.time_cost),
+        g: numOk(v.filamentWeight ?? v.filament_weight ?? v.weight ?? v.total_filament_used),
+        t: fechaMs(v.create_time ?? v.createTime ?? v.ctime ?? v.mtime ?? v.modify_time ?? v.modified ?? v.date),
+      });
+      for (const k in v) if (v[k] && typeof v[k] === "object") recorrer(v[k], prof + 1);
+    } else for (const k in v) recorrer(v[k], prof + 1);
+  };
+  recorrer(x, 0);
+  // El mismo archivo con y sin carpeta: queda el que tiene la ruta entera
+  const lista = [...out.values()].filter((a) => a.p.includes("/") || ![...out.values()].some((b) => b !== a && b.n === a.n && b.p.includes("/")));
+  if (lista.some((a) => a.t)) lista.sort((a, b) => (b.t || 0) - (a.t || 0));
+  return lista.slice(0, 60);
+}
+const huella = (lista) => createHash("sha1").update(JSON.stringify(lista || [])).digest("hex").slice(0, 12);
+// Lo que se manda de los archivos de una impresora (solo cuando cambió, así no se escribe de más)
+function guardarArchivos(p, lista, muestra) {
+  if (!lista) return;
+  const h = huella(lista);
+  if (lista.length === 0 && muestra) { p.archivosMuestra = String(muestra).slice(0, 600); log(`${p.nombreCorto()}: no entendí la lista de archivos. Llegó: ${p.archivosMuestra.slice(0, 300)}`); }
+  if (h === p.archivosHash) return;
+  p.archivos = lista; p.archivosAt = Date.now(); p.archivosHash = h;
+  log(`${p.nombreCorto()}: ${lista.length} archivo${lista.length === 1 ? "" : "s"} guardado${lista.length === 1 ? "" : "s"} en la impresora`);
+  p.alCambiar(p);
+}
+// Espera a que la máquina arranque de verdad (preparando o imprimiendo) después de darle la orden
+async function esperarArranque(p, ms) {
+  const hasta = Date.now() + ms;
+  while (Date.now() < hasta) {
+    await new Promise((r) => setTimeout(r, 2000));
+    if (ESTADOS_OCUPADA.has(p.estado())) return true;
+  }
+  return false;
 }
 
 // ─── Cámaras WebRTC (K1 Max con firmware nuevo, Hi): go2rtc ───────────────────
@@ -323,6 +394,41 @@ class Creality {
   }
   pedir() { try { this.ws?.readyState === 1 && this.ws.send(JSON.stringify({ method: "get", params: { ReqPrinterPara: 1 } })); } catch {} }
   reintentar() { if (!this.cerrada) setTimeout(() => this.conectar(), 15000); }
+  nombreCorto() { return this.d.hostname || this.nombre(); }
+  // Carpeta de los G-code si la lista no trae la ruta: K1 en /usr/data, Hi y K2 en /mnt/UDISK
+  carpeta() { return /^(CR-K1|K1|F005|F001|F002)/.test(String(this.d.model || "")) ? "/usr/data/printer_data/gcodes" : "/mnt/UDISK/printer_data/gcodes"; }
+  // Lista de archivos: por una conexión aparte (algunas cierran después de responder), juntando lo que llegue en 6 s
+  listar() {
+    return new Promise((res) => {
+      let ws, listo = false;
+      const msjs = [];
+      const fin = () => {
+        if (listo) return; listo = true; clearTimeout(t); try { ws?.close(); } catch {}
+        if (!msjs.length) return res(null);
+        const lista = archivosDe(msjs).map((a) => (a.p.startsWith("/") ? a : { ...a, p: this.carpeta() + "/" + a.n }));
+        res({ lista, muestra: lista.length ? null : JSON.stringify(msjs[0]) });
+      };
+      const t = setTimeout(fin, 6000);
+      try { ws = new WebSocket(`ws://${this.ip}:9999`); } catch { return fin(); }
+      ws.onopen = () => { try { ws.send(JSON.stringify({ method: "get", params: { reqGcodeFile: 1 } })); } catch {} };
+      ws.onmessage = (ev) => {
+        const tx = typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString();
+        if (tx === "ok") return;
+        let m; try { m = JSON.parse(tx); } catch { return; }
+        if (m?.ModeCode === "heart_beat") { try { ws.send("ok"); } catch {} return; }
+        if (m && (m.retGcodeFileInfo || m.retGcodeFileInfo2)) msjs.push(m.retGcodeFileInfo2 ? { lista2: m.retGcodeFileInfo2 } : { lista: m.retGcodeFileInfo });
+      };
+      ws.onerror = () => {}; ws.onclose = () => { if (msjs.length) fin(); };
+    });
+  }
+  // Orden de imprimir un archivo que ya está en la impresora (lo mismo que manda Creality Print)
+  async arrancar(ruta) {
+    if (this.ws?.readyState !== 1) return { ok: false, motivo: "la impresora no estaba conectada al puente" };
+    const p = String(ruta).startsWith("/") ? String(ruta) : this.carpeta() + "/" + String(ruta);
+    this.ws.send(JSON.stringify({ method: "set", params: { opGcodeFile: "printprt:" + p } }));
+    log(`${this.nombreCorto()}: orden de imprimir ${p}`);
+    return { ok: true };
+  }
   vigilar() {
     this.pedir();
     const callada = Date.now() - this.ultimo;
@@ -433,7 +539,7 @@ class Elegoo {
     Object.assign(this, { ip: info.ip, sn: info.sn, nombreImp: info.nombre, modeloImp: info.modelo || "Centauri Carbon 2", alCambiar });
     this.d = {}; this.vivo = false; this.ultimo = 0; this.terminoArchivo = null; this.inicioCalc = null; this.cerrada = false;
     this.claves = [config.elegooClave, "123456", ""].filter((x, i, a) => x !== undefined && x !== null && a.indexOf(x) === i);
-    this.intento = 0; this.errorBase = undefined;
+    this.intento = 0; this.errorBase = undefined; this.esperas = new Map(); this.sigId = 100;
     this.conectar();
     this.reloj = setInterval(() => this.vigilar(), 10000);
   }
@@ -454,6 +560,8 @@ class Elegoo {
       mensaje: (tema, texto) => {
         let m; try { m = JSON.parse(texto); } catch { return; }
         this.ultimo = Date.now();
+        // Respuesta a un pedido nuestro (lista de archivos, imprimir)
+        if (m && m.id != null && this.esperas.has(Number(m.id))) { const f = this.esperas.get(Number(m.id)); this.esperas.delete(Number(m.id)); f(m); }
         if (tema.endsWith("/register_response")) {
           if (m.error && m.error !== "ok") { log(`La Elegoo no aceptó la conexión: ${m.error}`); return; }
           this.pedirEstado();
@@ -469,6 +577,34 @@ class Elegoo {
     });
   }
   pedirEstado() { this.m.publicar(`elegoo/${this.sn}/${this.clientId}/api_request`, JSON.stringify({ id: Date.now() % 100000, method: 1002, params: {} })); }
+  // Un pedido con respuesta (null si no contesta a tiempo)
+  pedir(method, params, ms = 8000) {
+    return new Promise((res) => {
+      if (!this.m || !this.vivo) return res(null);
+      this.sigId = this.sigId >= 99000 ? 100 : this.sigId + 1;
+      const id = this.sigId, t = setTimeout(() => { this.esperas.delete(id); res(null); }, ms);
+      this.esperas.set(id, (m) => { clearTimeout(t); res(m); });
+      this.m.publicar(`elegoo/${this.sn}/${this.clientId}/api_request`, JSON.stringify({ id, method, params }));
+    });
+  }
+  nombreCorto() { return this.nombreImp || this.modeloImp; }
+  async listar() {
+    const r = await this.pedir(1044, { storage_media: "local", dir: "/", offset: 0, limit: 100 });
+    if (!r) return null;
+    const lista = archivosDe(r.result ?? r);
+    return { lista, muestra: lista.length ? null : JSON.stringify(r) };
+  }
+  // Imprimir un archivo de la memoria de la Elegoo (método 1020). Si pide nivelar (1026), se reintenta nivelando.
+  async arrancar(ruta) {
+    const filename = String(ruta).split("/").pop();
+    const params = (nivelar) => ({ filename, storage_media: "local", config: { delay_video: false, printer_check: false, print_layout: "A", bedlevel_force: nivelar, slot_map: [] } });
+    log(`${this.nombreCorto()}: orden de imprimir ${filename}`);
+    let r = await this.pedir(1020, params(false), 15000);
+    let cod = Number(r?.result?.error_code ?? r?.error_code ?? 0) || 0;
+    if (cod === 1026) { r = await this.pedir(1020, params(true), 15000); cod = Number(r?.result?.error_code ?? r?.error_code ?? 0) || 0; }
+    if (cod) return { ok: false, motivo: `la Elegoo no aceptó la orden (código ${cod})` };
+    return { ok: true };
+  }
   vigilar() {
     if (this.m) this.m.publicar(`elegoo/${this.sn}/${this.clientId}/api_request`, JSON.stringify({ type: "PING" }));
     if (this.vivo && Date.now() - this.ultimo > 70000) { this.vivo = false; log(`Sin respuesta de ${this.nombreImp} (${this.ip})`); this.avisar(); try { this.m.cerrar(); } catch {} }
@@ -613,17 +749,76 @@ function alCambiar() {
   if (PROBAR) return;
   const hayUrgente = [...impresoras.values()].some((p) => {
     const r = p.datos(), a = enviado.get(r.id);
-    return !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.camara !== r.camara;
+    return !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.camara !== r.camara || a.archivosHash !== (p.archivosHash || null);
   });
   // Si el Manager no responde, no se insiste a cada rato: se reintenta cada 30 s
   if (hayUrgente && !urgente) urgente = setTimeout(() => { urgente = null; enviar(false); }, Date.now() - ultimoFallo < 30000 ? 30000 : 1500);
+}
+
+// ─── Archivos e impresiones programadas ──────────────────────────────────────
+let pedidoListar = 0, listando = false;
+async function listarTodas(forzar) {
+  if (listando || enEspera) return;
+  listando = true;
+  try {
+    for (const p of impresoras.values()) {
+      if (!p.vivo || !p.listar) continue;
+      if (!forzar && p.listadoAt && Date.now() - p.listadoAt < 10 * 60000) continue;
+      p.listadoAt = Date.now();
+      const r = await p.listar().catch(() => null);
+      if (r) guardarArchivos(p, r.lista, r.muestra);
+    }
+  } finally { listando = false; }
+}
+// Pedidos al Manager que no son el latido (reclamar una programada, contar cómo salió)
+async function alManager(cuerpo, intentos = 1) {
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const r = await fetch(config.servidor, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ clave: config.clave, fuente: config.fuente, version: VERSION, ...cuerpo }), signal: AbortSignal.timeout(20000) });
+      if (r.ok) return await r.json();
+    } catch {}
+    if (i < intentos - 1) await new Promise((res) => setTimeout(res, 5000 * (i + 1)));
+  }
+  return null;
+}
+const agenda = new Map(), enCurso = new Set();
+function recibirProgramadas(lista) {
+  const ids = new Set(lista.map((x) => x.id));
+  for (const id of agenda.keys()) if (!ids.has(id)) agenda.delete(id);   // cancelada en el Manager
+  for (const x of lista) if (x && x.id && !enCurso.has(x.id)) {
+    if (!agenda.has(x.id)) log(`Programada: «${String(x.archivo || x.ruta).split("/").pop()}» a las ${new Date(x.hora).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit", hour12: false })}`);
+    agenda.set(x.id, x);
+  }
+}
+function revisarAgenda() {
+  if (enEspera) return;
+  for (const x of agenda.values()) {
+    if (enCurso.has(x.id) || Date.now() < Number(x.hora)) continue;
+    agenda.delete(x.id); enCurso.add(x.id);
+    arrancarProgramada(x).catch((e) => log("Programada:", e?.message || e)).finally(() => enCurso.delete(x.id));
+  }
+}
+async function arrancarProgramada(x) {
+  const p = [...impresoras.values()].find((q) => q.id === x.maquina);
+  const nombre = String(x.archivo || x.ruta).split("/").pop();
+  const local = p ? { estado: p.estado(), error: p.datos().error } : { estado: "apagada", error: 0 };
+  if (p && local.estado !== "apagada" && !["libre", "terminada", "cancelada"].includes(local.estado)) log(`Programada «${nombre}»: la máquina está ${local.estado}`);
+  const r = await alManager({ accion: "reclamar", id: x.id, local }, 2);
+  if (!r) { log(`Programada «${nombre}»: el Manager no responde, reintento con el próximo latido`); return; }
+  if (!r.ok) { log(`Programada «${nombre}»: no arranca (${r.motivo})`); return; }
+  let res = await p.arrancar(r.ruta || x.ruta);
+  if (res.ok && !(await esperarArranque(p, 120000))) res = { ok: false, motivo: "le di la orden pero no arrancó en 2 minutos (¿el archivo sigue en la impresora?)" };
+  log(res.ok ? `Arrancó «${nombre}» en ${p.nombreCorto()} (programada)` : `No arrancó «${nombre}»: ${res.motivo}`);
+  alCambiar();
+  await alManager({ accion: "resultado", id: x.id, arranco: !!res.ok, motivo: res.motivo || null }, 4);
 }
 
 async function buscar() {
   if (buscando || enEspera) return;
   buscando = true;
   try {
-    const ip = await miIP();
+    const ip = process.env.PUENTE_RED ? process.env.PUENTE_RED + ".0" : await miIP();   // PUENTE_RED: solo para pruebas
     if (!ip) { log("No encuentro la red wifi de este aparato."); return; }
     const base = ip.split(".").slice(0, 3).join(".");
     const conocidas = (config.conocidas || []).filter((x) => x.startsWith(base + "."));
@@ -644,9 +839,11 @@ async function enviar(latido) {
   const maquinas = [];
   if (!enEspera) for (const p of impresoras.values()) {
     if (!p.vivo && !enviado.has(p.id) && !p.d.model && !p.sn) continue;   // nunca respondió
-    const r = p.datos(), a = enviado.get(r.id);
+    const r = { ...p.datos(), archivosHash: p.archivosHash || null }, a = enviado.get(r.id);
+    // La lista de archivos va solo cuando cambió
+    if (p.archivosHash && (!a || a.archivosHash !== p.archivosHash)) Object.assign(r, { archivos: p.archivos, archivosAt: p.archivosAt, ...(p.archivosMuestra ? { archivosMuestra: p.archivosMuestra } : {}) });
     // Cambio de estado: al toque. Solo avance (% o tiempo): como mucho cada 3 min por máquina (cuota gratis de Firestore)
-    const importante = !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.ip !== r.ip || a.camara !== r.camara;
+    const importante = !a || a.estado !== r.estado || a.archivo !== r.archivo || a.error !== r.error || a.ip !== r.ip || a.camara !== r.camara || a.archivosHash !== r.archivosHash;
     const avance = a && (a.progreso !== r.progreso || Math.abs((a.faltaSeg ?? 0) - (r.faltaSeg ?? 0)) >= 120) && Date.now() - (a._at || 0) >= 180000;
     const cambio = importante || avance;
     if (cambio) maquinas.push({ ...r, antes: a ? a.estado : null });
@@ -655,7 +852,7 @@ async function enviar(latido) {
   try {
     const resp = await fetch(config.servidor, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ clave: config.clave, fuente: config.fuente, version: VERSION, latido: !!latido, maquinas }),
+      body: JSON.stringify({ clave: config.clave, fuente: config.fuente, version: VERSION, latido: !!latido, programar: true, maquinas }),
       signal: AbortSignal.timeout(20000),
     });
     const j = await resp.json().catch(() => ({}));
@@ -667,8 +864,10 @@ async function enviar(latido) {
       return;
     }
     ultimoFallo = 0;
-    for (const r of maquinas) { const { antes, ...resto } = r; enviado.set(r.id, { ...resto, _at: Date.now() }); }
+    for (const r of maquinas) { const { antes, archivos, archivosMuestra, ...resto } = r; enviado.set(r.id, { ...resto, _at: Date.now() }); }
     if (latido) ultimoLatido = Date.now();
+    if (Array.isArray(j.programadas)) recibirProgramadas(j.programadas);
+    if (Number(j.listar) > pedidoListar) { const primera = !pedidoListar; pedidoListar = Number(j.listar); if (!primera) listarTodas(true); }
     if (j.espera && !enEspera) {
       enEspera = true; log("La PC está prendida: este aparato queda de respaldo, sin conectarse a las impresoras.");
       for (const p of impresoras.values()) p.cerrar();
@@ -687,8 +886,14 @@ async function enviar(latido) {
 if (PROBAR) {
   log("Buscando impresoras en el wifi...");
   await buscar();
-  setTimeout(() => {
-    for (const p of impresoras.values()) { const d = p.datos(); console.log(`${d.modelo} (${d.ip}): ${d.estado}${d.archivo ? " · " + d.archivo : ""}${d.progreso != null && d.estado !== "libre" ? " · " + d.progreso + "%" : ""}${d.camara ? " · con cámara" : ""}`); }
+  setTimeout(async () => {
+    for (const p of impresoras.values()) {
+      const d = p.datos(); console.log(`${d.modelo} (${d.ip}): ${d.estado}${d.archivo ? " · " + d.archivo : ""}${d.progreso != null && d.estado !== "libre" ? " · " + d.progreso + "%" : ""}${d.camara ? " · con cámara" : ""}`);
+      const r = p.vivo ? await p.listar().catch(() => null) : null;
+      if (!r) console.log("   Archivos: no respondió la lista");
+      else if (!r.lista.length) console.log("   Archivos: llegó algo que no entendí: " + String(r.muestra).slice(0, 400));
+      else { console.log(`   Archivos (${r.lista.length}):`); r.lista.slice(0, 8).forEach((a) => console.log("   · " + a.p)); }
+    }
     for (const p of impresoras.values()) p.cerrar();
     process.exit(0);
   }, 12000);
@@ -706,6 +911,9 @@ if (PROBAR) {
   setInterval(actualizar, 3600000);   // revisa cada hora si hay versión nueva
   setInterval(() => enviar(Date.now() - ultimoLatido > (enEspera ? 230000 : 110000)), 30000);
   setInterval(() => buscar(), 5 * 60000);
+  setInterval(revisarAgenda, 5000);
+  setTimeout(() => listarTodas(), 20000);
+  setInterval(() => listarTodas(), 60000);   // cada máquina, como mucho cada 10 min
   process.on("SIGINT", () => process.exit(0));
   // Un error raro no apaga el puente: se anota y sigue
   process.on("uncaughtException", (e) => log("Error:", e?.stack || e));

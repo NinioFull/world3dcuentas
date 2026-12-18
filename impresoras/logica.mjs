@@ -92,5 +92,47 @@ export function limpiarMaquina(m) {
     progreso: numero(m.progreso), faltaSeg: numero(m.faltaSeg), inicio: numero(m.inicio),
     capa: numero(m.capa), capas: numero(m.capas), error: numero(m.error) || 0,
     tiempoSeg: numero(m.tiempoSeg), usadoMm: numero(m.usadoMm), camara: m.camara === true,
+    // Archivos guardados en la impresora (para programar): solo cuando el puente los manda, así no se borran
+    ...(Array.isArray(m.archivos) ? { archivos: limpiarArchivos(m.archivos), archivosAt: numero(m.archivosAt) } : {}),
+    ...(m.archivosMuestra ? { archivosMuestra: texto(m.archivosMuestra, 600) } : {}),
   };
+}
+function limpiarArchivos(lista) {
+  return lista.filter((a) => a && typeof a === "object" && a.n).slice(0, 60).map((a) => ({
+    n: texto(a.n, 120), p: texto(a.p || a.n, 240), s: numero(a.s), g: numero(a.g), t: numero(a.t),
+  }));
+}
+
+// ─── Impresiones programadas ──────────────────────────────────────────────────
+// Una impresión programada (colección "programadas") la arranca el puente a la hora elegida, solo si es seguro:
+// la máquina tiene que estar libre (o terminada con la pieza ya retirada), sin error, y no puede haber terminado
+// otra impresión después de que confirmaste que la cama está libre (camaOk). Si algo no cuadra, no arranca.
+export const TARDE_MS = 15 * 60000;   // más tarde que esto (PC apagada a esa hora) ya no se arranca
+const ESTADO_TXT = { imprimiendo: "estaba imprimiendo otra cosa", preparando: "estaba preparando otra impresión", pausada: "tenía una impresión en pausa", apagada: "estaba apagada o sin conexión" };
+export function reclamoDe(prog, maq, ahora, local) {
+  if (!prog || prog.estado !== "pendiente") return { ok: false, motivo: "ya no estaba pendiente", nada: true };
+  if (ahora - Number(prog.hora) > TARDE_MS) return { ok: false, motivo: "se pasó la hora (la PC del taller estaba apagada o sin conexión)" };
+  if (Number(prog.hora) - ahora > 5 * 60000) return { ok: false, motivo: "todavía no es la hora", nada: true };
+  if (!maq) return { ok: false, motivo: "el puente no ve esa impresora" };
+  const estado = local?.estado || maq.estado;
+  if (!["libre", "terminada", "cancelada"].includes(estado)) return { ok: false, motivo: ESTADO_TXT[estado] || "no estaba libre" };
+  const err = Number(local?.error ?? maq.error) || 0;
+  if (err) return { ok: false, motivo: `marcaba un error (código ${err})` };
+  if (Number(maq.ultimaFin) > Number(prog.camaOk || 0)) return { ok: false, motivo: "terminó otra impresión después de que confirmaste la cama libre: retirá la pieza y confirmá de nuevo" };
+  return { ok: true };
+}
+
+// Qué escribir en el pedido cuando la impresión programada arrancó (igual que "Iniciar" en el Manager).
+// null = no tocarlo (diseño, ya entregado o imprimiéndose en otro lado).
+export function arranqueDe(job, prog, printer, ahora) {
+  if (!job || job.jobType === "design" || !["pending", "paused"].includes(job.status)) return null;
+  const unidades = Math.max(1, Number(job.quantity) || 1), partes = Math.max(1, Number(job.partes) || 1);
+  const piezas = unidades * partes, minPieza = (Number(job.duration) || 0) / partes, total = (Number(job.duration) || 0) * unidades;
+  const base = { status: "printing", startedAt: Number(job.startedAt) || ahora, runStart: ahora, programadaId: prog.id, ...(printer ? { printer } : {}) };
+  if (piezas > 1) {
+    const falta = Math.max(1, piezas - Math.min(piezas, Number(job.hechas) || 0));
+    const n = Math.max(1, Math.min(falta, Math.round(Number(prog.porPlaca) || 1)));
+    return { ...base, porPlaca: n, pausaManual: false, remaining: minPieza > 0 ? Math.round(n * minPieza) : 0 };
+  }
+  return { ...base, remaining: job.status === "paused" ? (Number(job.remaining) || total) : total };
 }

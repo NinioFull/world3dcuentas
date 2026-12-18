@@ -43,6 +43,8 @@ for (let i = 0; i < 380; i++) {
 }
 // Puente de impresoras: impresiones de la última semana y tiempos reales de dos productos (para probar Stats y Productos)
 memoria.impresiones = {};
+// Una impresión programada para dentro de 3 h en la K1 Max (ahora imprimiendo: hay que retirar la pieza antes)
+memoria.programadas = { pr1: { maquina: "creality-k1max", printer: "p1", archivo: "K1M_Trofeo_padel_PLA_3h30m.gcode", ruta: "/usr/data/printer_data/gcodes/K1M_Trofeo_padel_PLA_3h30m.gcode", hora: Math.ceil((ahora + 3 * h) / 300000) * 300000, camaOk: ahora - h, estado: "pendiente", creado: ahora - h, jobId: "j3", pedido: "Trofeo de pádel", porPlaca: 2 } };
 for (let d = 0; d < 7; d++) for (const [pid, mq, hs] of [["p1", "creality-k1max", 9], ["p2", "creality-hi-7c1d", 6], ["p3", "elegoo-CC2DEMO", 3]]) {
   const ini = ahora - (d + 1) * 24 * h + 8 * h;
   memoria.impresiones[`${mq}-${d}`] = { maquina: mq, printer: pid, archivo: "demo", inicio: ini, fin: ini + hs * h, seg: hs * 3600, estado: d === 3 && pid === "p3" ? "cancelada" : "terminada" };

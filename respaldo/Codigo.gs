@@ -6,6 +6,7 @@
 // - avisos(): cada 5 minutos revisa si terminó una impresión y avisa por Telegram (una sola vez por trabajo).
 //   Con el puente de impresoras andando, manda lo que dice cada máquina: no cierra por tiempo lo que sigue
 //   imprimiendo y avisa si una se pausa, se cancela, marca error o se apaga en plena impresión.
+//   También avisa si una impresión programada arrancó o por qué no arrancó.
 // - instalar(): programa semanal() todos los lunes a las 8:00 (hora de Bolivia) y avisos() cada 5 minutos.
 // La clave RESUMEN_SECRETO va en Configuración del proyecto > Propiedades del script.
 
@@ -138,6 +139,22 @@ function avisos() {
       if (telegram_(texto)) avisados[j.id] = num_(j.endedAt);
     });
   }
+  // Impresiones programadas: si arrancó o por qué no (el Manager deja aviso = "pendiente"; se manda una sola vez)
+  try {
+    const progs = consulta_('programadas', 'aviso', ['pendiente']);
+    if (progs.length) {
+      const imps = impresorasL || leer_('printers'), nomDe = (pid) => { const p = imps.filter(x => x.id === pid)[0]; return esc(p ? p.name : 'impresora'); };
+      progs.forEach(d => {
+        const x = d.datos, hora = Utilities.formatDate(new Date(num_(x.hora)), 'America/La_Paz', 'HH:mm');
+        const arch = '«' + esc(String(x.archivo || '').replace(/\.(gcode|bgcode)$/i, '')) + '»', pedido = x.pedido ? '\nPedido: ' + esc(x.pedido) + (x.cliente ? ' · ' + esc(x.cliente) : '') : '';
+        const texto = x.estado === 'imprimiendo'
+          ? '▶️ <b>Arrancó la impresión programada</b> de las ' + hora + '\n' + arch + ' en la ' + nomDe(x.printer) + pedido
+          : '⛔ <b>No arrancó la impresión programada</b> de las ' + hora + '\n' + arch + ' en la ' + nomDe(x.printer) + ': ' + esc(x.motivo || 'no se pudo') + '.' + pedido;
+        if (telegram_(texto)) marcar_(d.nombre, { aviso: 'enviado' });
+      });
+    }
+  } catch (e) { console.warn('Programadas: ' + e.message); }
+
   Object.keys(avisados).forEach(k => { if (ahora - avisados[k] > 2 * 86400000) delete avisados[k]; });
   props.setProperty('AVISADOS', JSON.stringify(avisados));
 }
@@ -178,6 +195,14 @@ function cerrar_(nombre, updateTime, fin) {
   const campos = ['status', 'endedAt', 'finAuto', 'remaining', 'runStart'];
   const url = 'https://firestore.googleapis.com/v1/' + nombre + '?' + campos.map(c => 'updateMask.fieldPaths=' + c).join('&') + '&currentDocument.updateTime=' + encodeURIComponent(updateTime);
   const cuerpo = { fields: { status: { stringValue: 'done' }, endedAt: { integerValue: String(fin) }, finAuto: { integerValue: String(fin) }, remaining: { integerValue: '0' }, runStart: { nullValue: null } } };
+  const r = UrlFetchApp.fetch(url, { method: 'patch', contentType: 'application/json', payload: JSON.stringify(cuerpo), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO }, muteHttpExceptions: true });
+  return r.getResponseCode() === 200;
+}
+
+// Cambia campos de texto de un documento (ej. aviso = "enviado")
+function marcar_(nombre, campos) {
+  const url = 'https://firestore.googleapis.com/v1/' + nombre + '?' + Object.keys(campos).map(c => 'updateMask.fieldPaths=' + c).join('&');
+  const cuerpo = { fields: {} }; Object.keys(campos).forEach(k => cuerpo.fields[k] = { stringValue: String(campos[k]) });
   const r = UrlFetchApp.fetch(url, { method: 'patch', contentType: 'application/json', payload: JSON.stringify(cuerpo), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO }, muteHttpExceptions: true });
   return r.getResponseCode() === 200;
 }
