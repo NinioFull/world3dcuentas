@@ -172,6 +172,12 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - «Producción atrasada» (lo que todavía no se imprimió y ya pasó la fecha) es distinto de «Entregas vencidas» (cualquier pedido sin entregar con la fecha pasada, aunque ya esté listo).
 - Los nombres de archivo del laminador se muestran legibles («Soporte L abrazadera hongos · PETG · 0,2 mm · 1 h 32 min»); el original queda en el detalle.
 
+## Control por voz (Claude)
+- Botón del micrófono en el encabezado: decís, por ejemplo, «el pedido de Chloe ya está listo», «Linda ya recogió», «pausá la Hi» o «anotá 10 llaveros negros para Juan para el viernes». También se puede escribir.
+- El navegador pasa la voz a texto y `/api/voz` se lo manda a Claude (claude-haiku-5-5) con un resumen de los pedidos activos, el catálogo y las máquinas. Claude devuelve qué haría; **nada se guarda hasta tocar «Confirmar»**, y un pedido nuevo abre el formulario ya completado para revisarlo.
+- Si no está claro a qué pedido te referís, pregunta con opciones. Las preguntas («¿qué tengo para hoy?») se contestan en pantalla y en voz alta.
+- Necesita la variable **ANTHROPIC_API_KEY** en Vercel (console.anthropic.com → API Keys). Solo la cuenta del taller puede usarlo.
+
 ## Modo privado (ojo del encabezado)
 - Tapa en pantalla teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
 - Además de lo que tapa cada pantalla, hay una red de seguridad (`filtroPrivado`) que revisa todo lo que se dibuja y tapa teléfonos y Bs que se hayan escapado. Los nombres de clientes se ven completos (con iniciales no se sabía quién era quién). Al apagarlo, la pantalla se vuelve a dibujar con los datos reales.
