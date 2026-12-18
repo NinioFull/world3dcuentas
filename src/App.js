@@ -12,7 +12,8 @@ import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupab
 import WebView from "./WebView";
 import LoginView from "./LoginView";
 import Icono from "./Icono";
-import { Mic, Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
+import { Mic, Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video, NotebookPen } from "lucide-react";
+import { ConsultasView, IndicadorGrabando, useConsultas, armarPedido, marcarConsultaConfirmada, grabandoConsulta } from "./consultas";
 import { desbloquearSonido, sonarCampana, ponerNumerito, leerAvisados, guardarAvisados } from "./aviso";
 
 const firebaseConfig = {
@@ -822,6 +823,8 @@ export default function App() {
 
   const goToJob = (jobId) => { setView("queue"); setFStatus("all"); setFPrinter("all"); setHighlightJob(jobId); setTimeout(()=>setHighlightJob(null),3000); };
 
+  const consultas = useConsultas(db, !!fbUser);
+  const jobsDeConsulta = (id, nuevos) => [...new Set([...(consultas.find(c => c.id === id)?.jobIds || []), ...nuevos])];
   const todosColores = [...COLORS, ...coloresExtra.map(c=>c.nombre).filter(n=>n&&!COLORS.includes(n))];
   const etiquetaCol = (n) => { const x = coloresExtra.find(c=>c.nombre===n); return x && Number(x.recargo)>0 ? `${n} (+${x.recargo} Bs)` : etiquetaColor(n); };
   // Opciones del selector de color: catálogo + agregados + el color actual si vino de otro lado (pedido web viejo) + "Agregar otro"
@@ -889,6 +892,20 @@ export default function App() {
     if (descartar) borrarBorr(k); else if (leerBorr(k)) toast_(editJob ? "Tus cambios quedaron como borrador" : "Quedó guardado como borrador");
     setShowForm(false); setEditJob(null); setMultiMode(false); setBorradorAviso(null);
   };
+  // Consulta que el cliente confirmó: abre el formulario de siempre ya completado (al guardar, la consulta queda confirmada)
+  const abrirDesdeConsulta = (c) => {
+    const p = armarPedido(c, { catalogo: products, colores: todosColores, materiales: MATERIALS });
+    if (!p.varios) {
+      const b = leerBorr(BORR.trabajo);
+      if (b && b.form && normNombre(b.form.clientName) !== normNombre(c.cliente)) { abrirNuevoTrabajo(); toast_("Tenías un trabajo a medio cargar: guardalo o descartalo, y volvé a tocar Confirmó en la consulta", "err"); return; }
+      setMultiMode(false); setEditJob(null); setForm({ ...J0, printer:printers[0]?.id??"", ...p.form }); setBorradorAviso(null); setShowForm(true);
+    } else {
+      if (leerBorr(BORR.pedido)) { openMultiForm(); toast_("Tenías un pedido a medio cargar: guardalo o descartalo, y volvé a tocar Confirmó en la consulta", "err"); return; }
+      setMultiMode(true); setEditJob(null);
+      setOrderItems(p.items.map((it, i) => ({ ...ITEM0, printer:printers[0]?.id??"", ...it, id:Date.now()+i })));
+      setOrderClient({ ...p.cliente, consultaId: c.id }); setBorradorAviso(null); setShowForm(true);
+    }
+  };
 
   useEffect(() => {
     document.title = "WORLD3D Manager";
@@ -940,7 +957,7 @@ export default function App() {
       const min = (Date.now() - sinDiaDesdeRef.current) / 60000;
       // Recargar la página vuelve a bajar todo: como mucho una vez cada 30 min (antes era cada 6 y gastaba la cuota del día)
       let ultimaRecarga = 0; try { ultimaRecarga = Number(localStorage.getItem("w3d-recarga") || 0); } catch (e) {}
-      if (min > 6 && !showFormRef.current && Date.now() - ultimaRecarga > 30 * 60000) { try { localStorage.setItem("w3d-recarga", String(Date.now())); } catch (e) {} window.location.reload(); }
+      if (min > 6 && !showFormRef.current && !grabandoConsulta() && Date.now() - ultimaRecarga > 30 * 60000) { try { localStorage.setItem("w3d-recarga", String(Date.now())); } catch (e) {} window.location.reload(); }
       else if (min > 1.5 && fallosFs.current === 0) setReintentoFs(n => n + 1);   // reconectar la cola (si hubo error, ya reintenta con espera creciente)
     };
     const t = setInterval(revisar, 45000);
@@ -1239,7 +1256,7 @@ export default function App() {
     if(validItems.length===0) return;
     const orderId = 'order_'+Date.now();
     const pid = printers[0]?.id??"";
-    await Promise.all(validItems.map(item =>
+    const refs = await Promise.all(validItems.map(item =>
       addDoc(collection(db,"jobs"),{
         fileName: item.fileName.trim(),
         printer: item.printer||pid,
@@ -1265,8 +1282,10 @@ export default function App() {
         shippedAt: null,
         priority: Date.now(),
         orderId,
+        ...(orderClient.consultaId ? { consultaId: orderClient.consultaId } : {}),
       })
     ));
+    if (orderClient.consultaId) marcarConsultaConfirmada(db, orderClient.consultaId, jobsDeConsulta(orderClient.consultaId, refs.map(r => r && r.id).filter(Boolean)));
     // Also auto-add to catalog if not exists
     for(const item of validItems) {
       const nameKey = item.fileName.trim().toLowerCase();
@@ -1308,7 +1327,8 @@ export default function App() {
         ...(data.status==="shipped"&&editJob.status!=="shipped"?{shippedAt:Date.now()}:{})});
       toast_("Trabajo actualizado");
     } else {
-      await addDoc(collection(db,"jobs"),{...data,remaining:minutosTotales(data),createdAt:Date.now(),startedAt:null,endedAt:null,shippedAt:null,priority:Date.now()});
+      const nuevo = await addDoc(collection(db,"jobs"),{...data,remaining:minutosTotales(data),createdAt:Date.now(),startedAt:null,endedAt:null,shippedAt:null,priority:Date.now()});
+      if (data.consultaId) marcarConsultaConfirmada(db, data.consultaId, jobsDeConsulta(data.consultaId, nuevo && nuevo.id ? [nuevo.id] : []));
       // Anotado desde un pedido web (cotización): el pedido pasa a "en producción" y su seguimiento se mueve con este trabajo
       if (data.webPedido) {
         const pw = pedidos.find(x => x.id === data.webPedido);
@@ -1325,7 +1345,7 @@ export default function App() {
           weight: Number(form.weight)||"",
           material: form.material||"",
           color: form.color||"",
-          notes: form.notes||"",
+          notes: data.consultaId ? "" : form.notes||"",
           category: "",
           createdAt: Date.now(),
         });
@@ -4728,7 +4748,7 @@ export default function App() {
     const t = setInterval(() => {
       const h = new Date().getHours();
       let ultima = 0; try { ultima = Number(localStorage.getItem("w3d-kiosco-recarga")) || 0; } catch (e) {}
-      if (h === 4 && Date.now() - ultima > 20 * 3600000 && !showFormRef.current) {
+      if (h === 4 && Date.now() - ultima > 20 * 3600000 && !showFormRef.current && !grabandoConsulta()) {
         try { localStorage.setItem("w3d-kiosco-recarga", String(Date.now())); } catch (e) {}
         window.location.reload();
       }
@@ -4880,6 +4900,7 @@ export default function App() {
     { key:"queue",         Icon:ListOrdered, label:"Cola",      badge:enCola.length||null },
     { key:"web",           Icon:Globe,       label:isDesktop?"Pedidos web":"Web",       badge:webAtencion||null, urgente:true },
     { key:"shipping_view", Icon:Truck,       label:"Envíos",    badge:shipping.length||null },
+    { key:"consultas",     Icon:NotebookPen, label:"Consultas", badge:consultas.filter(c=>c.estado==="pendiente").length||null, extra:true },
     { key:"clients",       Icon:Users,       label:"Clientes",  extra:true },
     { key:"stats",         Icon:BarChart3,   label:"Estadísticas",     extra:true },
     { key:"products",      Icon:Package,     label:"Productos", extra:true },
@@ -4904,6 +4925,8 @@ export default function App() {
     products:      ProductsView,
     printers:      PrintersView,
     plan:          PlanificadorView,
+    consultas: () => <ConsultasView db={db} getToken={() => fbAuth.currentUser?.getIdToken()} consultas={consultas} isMobile={isMobile} privado={privado}
+                  catalogo={products} colores={todosColores} materiales={MATERIALS} abrirPedido={abrirDesdeConsulta} toast={toast_} jobs={jobs} goToJob={goToJob} />,
   };
 
   const overlayStyle = { position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:50, display:"flex", alignItems: isMobile?"flex-end":"center", justifyContent:"center" };
@@ -5226,6 +5249,7 @@ export default function App() {
               style={{ width:44, height:44, borderRadius:C.rSm, border:`1px solid ${privado?C.orange:C.bg5}`, background:privado?C.orangeBg:C.bg3, color:privado?C.orange:C.t2, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
               {privado ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
             </button>
+            <IndicadorGrabando visible={view!=="consultas"} onClick={()=>irA("consultas")} />
             {BotonVoz()}
             {CampanaAvisos()}
             <button onClick={()=>{ setBuscarQ(""); setShowBuscar(true); }} aria-label="Buscar" title="Buscar ( / )" style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer" }}><Search size={20} aria-hidden="true" /></button>

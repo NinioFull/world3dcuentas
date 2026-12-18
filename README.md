@@ -185,6 +185,21 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - Modelo: claude-sonnet-5-5 (~1 centavo de dólar por orden).
 - Necesita la variable **ANTHROPIC_API_KEY** en Vercel (console.anthropic.com → API Keys; cargada el 17-12-2026, clave «manager voz»). Solo la cuenta del taller puede usarlo.
 
+## Consultas (grabar la charla con un cliente)
+Pestaña **Consultas** (en el iPad, en la barra lateral; en el celu, en "Más"). Para cuando un cliente viene a preguntar y todavía no confirma:
+1. **Nueva consulta**: nombre del cliente (y teléfono si lo tenés). La pantalla recuerda avisarle al cliente que vas a grabar.
+2. **Empezar a grabar**. Dejá la app abierta y la pantalla prendida (la app pide que no se apague sola). Si vas a otra pestaña, sigue grabando y arriba aparece el reloj en rojo.
+3. **Terminar y resumir**: Claude deja el resumen: piezas, colores, medidas, partes frágiles, qué pedirle al cliente (con botón para pedírselo por WhatsApp), sugerencias y lo que no hay que olvidar.
+4. Cada consulta queda **pendiente**. Si el cliente confirma: **Confirmó: crear pedido** abre el formulario de siempre ya completado (una pieza → trabajo; varias → pedido de varios productos). Al guardarlo, la consulta pasa a **confirmada** y queda unida a su pedido. Si no confirma: **No confirmó** (queda en Descartadas y se puede volver atrás).
+
+Se guarda en Firestore, colección `consultas` (las reglas de seguridad de siempre ya la cubren). **El audio no se guarda**: solo el texto y el resumen. También se pueden escribir las notas a mano en vez de grabar.
+
+**Cómo pasa la voz a texto**
+- **Sin configurar nada**: usa el dictado del iPad (gratis). Sirve, pero en una charla larga se corta seguido y entiende peor.
+- **Mejor**: cargar en Vercel (Settings → Environment Variables) `GROQ_API_KEY` (Whisper de Groq, US$0,04 por hora de audio según su página) **o** `OPENAI_API_KEY` (gpt-4o-mini-transcribe). Con una de las dos, el iPad graba el audio en partes de 90 s y las pasa a texto mientras seguís hablando. Si están las dos, usa Groq. `TRANSCRIPCION_MODELO` cambia el modelo si hace falta.
+- El resumen usa la misma `ANTHROPIC_API_KEY` del control por voz.
+- Endpoints: `api/consulta-audio.mjs` (GET dice qué hay configurado; POST pasa una parte a texto) y `api/consulta-resumen.mjs`. Los dos exigen la sesión de la cuenta del taller.
+
 ## Modo privado (ojo del encabezado)
 - Tapa en pantalla teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
 - Además de lo que tapa cada pantalla, hay una red de seguridad (`filtroPrivado`) que revisa todo lo que se dibuja y tapa teléfonos y Bs que se hayan escapado. Los nombres de clientes se ven completos (con iniciales no se sabía quién era quién). Al apagarlo, la pantalla se vuelve a dibujar con los datos reales.
