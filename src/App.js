@@ -134,7 +134,8 @@ const nombreArchivo = (a) => {
   let orig = String(a || "").trim(); if (!orig) return { nombre:"", meta:"" };
   try { if (/%[0-9A-F]{2}/i.test(orig)) orig = decodeURIComponent(orig); } catch (e) {}
   orig = orig.replace(/\+/g, " ");   // "titan+or+dummy+13" (nombres que vienen de una URL)
-  let t = orig.replace(/\.(gcode|3mf|stl|bgcode|ctb|goo)(\.\w+)?$/i, "");
+  let t = orig.replace(/\.(gcode|3mf|stl|bgcode|ctb|goo)(\.\w+)?$/i, "")
+  t = t.replace(/\.(stl|3mf|obj|step)(?=[_\s]|$)/gi, "");   // Creality: "back-plate.stl_PLA_13m28s.gcode"
   const mat = (t.match(MAT_RE) || [])[1], capa = (t.match(/_(0[.,]\d{1,2})(?=_|$)/g) || []).map(x => x.slice(1)).pop(), tiempo = (t.match(/(?:^|_)(\d+h\d*m?|\d+m)(?=$|_)/i) || [])[1];
   t = t.replace(/^(ECC2|CC2|K1M?|K1\s?Max|K1C|Hi|HI)?_?0[.,]\d_?/i, "")                 // prefijo de máquina y boquilla
        .replace(/(^|[_\s])(Elegoo|Creality|Generic|Generico|Bambu)?\s*(PLA\+?|PETG|ABS|ASA|TPU|PA|Nylon)(?![A-Za-z]).*$/i, "")   // perfil de material y lo que sigue
