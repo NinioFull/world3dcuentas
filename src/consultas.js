@@ -237,7 +237,7 @@ export async function resumirConsulta(ctx, { id, cliente, transcripcion, notas }
       const r = await fetch("/api/consulta-resumen", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ idToken: await ctx.getToken(), cliente, transcripcion, notas, catalogo: (ctx.catalogo || []).filter(x => x && x.name).map(x => ({ id: x.id, nombre: x.name, precio: Number(x.price) || 0 })), colores: ctx.colores || [] }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.falta === "clave" ? "Falta la clave de Claude en Vercel (ANTHROPIC_API_KEY)." : r.status === 401 ? "Solo la cuenta del taller puede usar esto." : "Claude no respondió. Probá Resumir de nuevo.");
+      if (!r.ok) throw new Error(d.falta === "clave" ? "Falta la clave de Claude en Vercel (ANTHROPIC_API_KEY)." : r.status === 401 ? "Solo la cuenta del taller puede usar esto." : "Claude no respondió" + (d.detalle ? ` (${d.detalle})` : "") + ". Probá Resumir de nuevo.");
       resumen = d.resumen;
     }
     const tel = String(resumen?.telefono || "").trim();

@@ -50,7 +50,7 @@ Ahora es ${ahora} (hora de Bolivia, -04:00).
 Te paso la transcripción automática de una consulta entre Sebastian y un cliente (${String(cliente || "sin nombre").slice(0, 80)}). No dice quién habla en cada frase y puede tener errores de dictado: deducilo por el contexto.
 Equipos del taller: Creality K1 Max y dos Creality Hi (FDM, PLA/PETG/TPU) y una Elegoo LD-002R (resina, piezas chicas y con mucho detalle).
 Colores de filamento que hay: ${(Array.isArray(colores) ? colores : []).slice(0, 40).join(", ") || "los de siempre"}.
-Tu trabajo: llamar a guardar_resumen con lo que el taller necesita para no olvidarse de nada y seguir el trabajo.
+Tu trabajo: llamar a la herramienta guardar_resumen (siempre, una sola vez y sin escribir texto aparte) con lo que el taller necesita para no olvidarse de nada y seguir el trabajo.
 Reglas:
 - No inventes: medidas, colores, cantidades, precios y fechas solo si se dijeron. Si algo quedó en duda, ponelo en pedir_al_cliente.
 - Escribí corto, en español de Bolivia con voseo, como notas de taller.
@@ -63,12 +63,21 @@ Catálogo (id, nombre, precio Bs): ${JSON.stringify((Array.isArray(catalogo) ? c
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": clave, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODELO, max_tokens: 2500, system, tools: [HERRAMIENTA], tool_choice: { type: "tool", name: HERRAMIENTA.name },
+    // Este modelo no acepta forzar la herramienta (tool_choice "tool" devuelve 400): se pide en auto y se indica en el prompt.
+    body: JSON.stringify({ model: MODELO, max_tokens: 8000, output_config: { effort: "low" }, system, tools: [HERRAMIENTA], tool_choice: { type: "auto" },
       messages: [{ role: "user", content: contenido }] }),
   });
-  if (!r.ok) { const e = await r.text(); console.error("Claude:", r.status, e.slice(0, 300)); return Response.json({ error: "Claude no respondió", status: r.status }, { status: 502 }); }
+  if (!r.ok) {
+    const e = await r.text(); console.error("Claude:", r.status, e.slice(0, 500));
+    let detalle = ""; try { detalle = JSON.parse(e)?.error?.message || ""; } catch (_) {}
+    return Response.json({ error: "Claude no respondió", status: r.status, detalle: String(detalle).slice(0, 200) }, { status: 502 });
+  }
   const d = await r.json();
-  const uso = (d.content || []).find(b => b.type === "tool_use");
-  if (!uso) return Response.json({ error: "Claude no armó el resumen" }, { status: 502 });
-  return Response.json({ resumen: uso.input, uso: d.usage });
+  if (d.stop_reason === "refusal") return Response.json({ error: "Claude no quiso resumir esta charla", detalle: "refusal" }, { status: 502 });
+  const uso = (d.content || []).find(b => b.type === "tool_use" && b.name === HERRAMIENTA.name);
+  if (uso && uso.input && typeof uso.input === "object") return Response.json({ resumen: uso.input, uso: d.usage });
+  // Si respondió con texto en vez de usar la herramienta, igual se guarda como resumen simple.
+  const texto = (d.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+  if (!texto) { console.error("Claude sin resumen:", d.stop_reason); return Response.json({ error: "Claude no armó el resumen", detalle: String(d.stop_reason || "") }, { status: 502 }); }
+  return Response.json({ resumen: { resumen: texto.slice(0, 4000), piezas: [], pedir_al_cliente: [], sugerencias: [], recordar: [] }, uso: d.usage });
 }
