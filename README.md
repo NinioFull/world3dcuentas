@@ -176,7 +176,7 @@ Seguridad: el endpoint solo responde a pedidos firmados por Amazon (certificado,
 - Botón del micrófono en el encabezado: decís, por ejemplo, «el pedido de Chloe ya está listo», «Linda ya recogió», «pausá la Hi» o «anotá 10 llaveros negros para Juan para el viernes». También se puede escribir.
 - El navegador pasa la voz a texto y `/api/voz` se lo manda a Claude (claude-haiku-5-5) con un resumen de los pedidos activos, el catálogo y las máquinas. Claude devuelve qué haría; **nada se guarda hasta tocar «Confirmar»**, y un pedido nuevo abre el formulario ya completado para revisarlo.
 - Si no está claro a qué pedido te referís, pregunta con opciones. Las preguntas («¿qué tengo para hoy?») se contestan en pantalla y en voz alta.
-- Necesita la variable **ANTHROPIC_API_KEY** en Vercel (console.anthropic.com → API Keys). Solo la cuenta del taller puede usarlo.
+- Necesita la variable **ANTHROPIC_API_KEY** en Vercel (console.anthropic.com → API Keys; cargada el 17-12-2026, clave «manager voz»). Solo la cuenta del taller puede usarlo.
 
 ## Modo privado (ojo del encabezado)
 - Tapa en pantalla teléfonos, montos en Bs, notas y direcciones, en todas las secciones: Inicio, Cola, planificador, avisos, buscador, mapa y modo kiosco. No cambia nada guardado.
