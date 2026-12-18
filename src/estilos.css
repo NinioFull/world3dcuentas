@@ -91,3 +91,6 @@ body { margin:0; }
 #mapa-zonas .leaflet-tooltip { background:#221D1B; color:#FFF7F3; border:1px solid #473D39; font-family:inherit; }
 #mapa-zonas .leaflet-control-attribution { background:rgba(25,21,19,.75); color:#9C8E85; }
 #mapa-zonas .leaflet-control-attribution a { color:#F1841B; }
+
+/* Micrófono del control por voz mientras escucha */
+@keyframes w3dPulso { 0%,100% { box-shadow:0 0 0 0 rgba(241,132,27,.55); } 50% { box-shadow:0 0 0 10px rgba(241,132,27,0); } }

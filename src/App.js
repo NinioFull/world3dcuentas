@@ -12,7 +12,7 @@ import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupab
 import WebView from "./WebView";
 import LoginView from "./LoginView";
 import Icono from "./Icono";
-import { Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
+import { Mic, Bell, EyeOff, Eye, WifiOff, Undo2, ChevronDown, SlidersHorizontal, Play, Pause, CheckCircle2, Clock, User, PackageOpen, Home, ListOrdered, Globe, Truck, Users, BarChart3, Package, Printer, MoreHorizontal, FileSpreadsheet, MonitorSmartphone, X, Hourglass, CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, CalendarDays, Wallet, Search, Banknote, QrCode, MessageCircle, Plus, Video } from "lucide-react";
 import { desbloquearSonido, sonarCampana, ponerNumerito, leerAvisados, guardarAvisados } from "./aviso";
 
 const firebaseConfig = {
@@ -2134,7 +2134,10 @@ export default function App() {
   // ─── DASHBOARD ────────────────────────────────────────────────────────────
   // Estado de cada pantalla (vive acá arriba porque solo se arma la pantalla que estás viendo)
   const [verFiltros, setVerFiltros] = useState(false);
-  const [verDisp, setVerDisp] = useState(false);     // capacidad: lista de máquinas libres desplegada (en el celu)
+  const [verDisp, setVerDisp] = useState(false);
+  // Control por voz (Claude): { fase: "escuchando"|"pensando"|"propuesta"|"error", texto, acciones, error }
+  const [voz, setVoz] = useState(null);
+  const recVoz = useRef(null);     // capacidad: lista de máquinas libres desplegada (en el celu)
   const [planHoras, setPlanHoras] = useState(24);     // planificador: cuántas horas se ven (12, 24 o 72)
   const [planSel, setPlanSel] = useState(null);       // bloque elegido en el planificador
   const [planModo, setPlanModo] = useState(null);     // "agenda" o "linea"; sin elegir: agenda en el celu, línea en la compu
@@ -3480,6 +3483,144 @@ export default function App() {
     </div>
   );
 
+
+  // ─── CONTROL POR VOZ ──────────────────────────────────────────────────────
+  // El navegador pasa la voz a texto; /api/voz se lo manda a Claude con un resumen de los pedidos activos y devuelve
+  // qué haría. Nada se guarda sin tocar "Confirmar" (y un pedido nuevo abre el formulario para revisarlo).
+  const SR = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const ESTADO_VOZ = { pending:"en cola", printing:"imprimiendo", paused:"en pausa", done:"listo", shipping:"para envío", shipped:"entregado" };
+  const ACCION_VOZ = { listo:"Marcar como listo", entregado:"Marcar como entregado", para_envio:"Pasar a envío", imprimiendo:"Empezar a imprimir", pausado:"Pausar", en_cola:"Volver a la cola" };
+  const contextoVoz = () => ({
+    pedidos: jobs.filter(j => j.status !== "shipped" || Number(j.shippedAt || 0) > Date.now() - 7 * DIA).map(j => ({
+      id:j.id, que:j.fileName, cliente:j.clientName || "", tel:j.clientPhone || "", estado:ESTADO_VOZ[j.status] || j.status, cant:unidades(j),
+      total:Number(j.price) || 0, saldo:saldoDe(j), maquina:printers.find(p => p.id === j.printer)?.name || null,
+      entrega:j.deliveryAt ? new Date(j.deliveryAt).toLocaleString("es-BO", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : null })),
+    catalogo: products.map(p => ({ id:p.id, nombre:p.name, precio:Number(p.price) || 0 })),
+    maquinas: printers.map(p => ({ id:p.id, nombre:p.name, tipo:p.type })),
+  });
+  const decirVoz = (t) => { try { const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {} };
+  const enviarVoz = async (texto) => {
+    texto = String(texto || "").trim(); if (!texto) { setVoz(null); return; }
+    setVoz({ fase:"pensando", texto });
+    if (DEMO) {   // en la demo no hay Claude: una respuesta de ejemplo
+      const j = jobs.find(x => x.status === "printing") || jobs[0];
+      setVoz({ fase:"propuesta", texto, acciones:[{ tipo:"cambiar_estado", datos:{ cambios:[{ id:j.id, estado:"listo" }] } }] }); return;
+    }
+    try {
+      const idToken = await fbAuth.currentUser?.getIdToken();
+      const r = await fetch("/api/voz", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ texto, idToken, contexto: contextoVoz() }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setVoz({ fase:"error", texto, error: d.falta === "clave" ? "Falta conectar Claude: hay que cargar la clave ANTHROPIC_API_KEY en Vercel." : r.status === 401 ? "Solo la cuenta del taller puede usar la voz." : "Claude no respondió. Probá de nuevo." }); return; }
+      const acciones = d.acciones || [];
+      setVoz({ fase:"propuesta", texto, acciones });
+      const resp = acciones.find(a => a.tipo === "responder" || a.tipo === "preguntar"); if (resp) decirVoz(resp.datos.texto);
+    } catch (e) { setVoz({ fase:"error", texto, error: navigator.onLine ? "No se pudo hablar con Claude. Probá de nuevo." : "Sin internet." }); }
+  };
+  const escucharVoz = () => {
+    if (!SR) { setVoz({ fase:"escribir", texto:"" }); return; }
+    try { recVoz.current?.abort(); } catch (e) {}
+    const rec = new SR(); recVoz.current = rec; rec.lang = "es-BO"; rec.interimResults = true; rec.continuous = false;
+    let final = "";
+    rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; final = t; setVoz(v => v && v.fase === "escuchando" ? { ...v, texto:t } : v); };
+    rec.onerror = (e) => { if (e.error === "not-allowed") setVoz({ fase:"error", texto:"", error:"El navegador no dio permiso al micrófono. Activalo en la configuración del sitio o escribí el pedido." }); };
+    rec.onend = () => setVoz(v => { if (v && v.fase === "escuchando") { if (final.trim()) { setTimeout(() => enviarVoz(final), 0); return { ...v, texto:final }; } return { fase:"escribir", texto:"" }; } return v; });
+    setVoz({ fase:"escuchando", texto:"" }); rec.start();
+  };
+  const aplicarEstadoVoz = (j, est) => {
+    if (est === "listo") completeJ(j.id);
+    else if (est === "entregado") shippedJ(j.id, j);
+    else if (est === "para_envio") toShipJ(j.id);
+    else if (est === "imprimiendo") { if (j.status === "paused") resumeJ(j.id); else startJ(j); }
+    else if (est === "pausado") pauseJ(j.id);
+    else if (est === "en_cola") cambiarEstadoJ(j.id, { status:"pending", remaining:minutosTotales(j), runStart:null, startedAt:null }, "Volvió a la cola");
+  };
+  const prefillVoz = (d) => {
+    const prod = products.find(p => p.id === d.producto_id), q = Math.max(1, Number(d.cantidad) || 1);
+    const unit = Number(d.precio_unitario) || Number(prod?.price) || 0, f = {};
+    f.fileName = prod?.name || d.producto || ""; f.quantity = String(q);
+    if (d.cliente) f.clientName = d.cliente; if (d.telefono) f.clientPhone = d.telefono;
+    if (unit) { f.unitPrice = String(unit); f.price = String(Math.round(unit * q * 100) / 100); }
+    if (Number(d.adelanto) > 0) f.deposit = String(d.adelanto);
+    if (d.entrega && !isNaN(Date.parse(d.entrega))) f.deliveryAt = Date.parse(d.entrega);
+    f.material = d.material || prod?.material || ""; f.color = d.color || prod?.color || "";
+    if (prod) { f.weight = prod.weight || ""; f.duration = prod.duration || ""; if (Number(prod.partes) > 1) f.partes = String(prod.partes); }
+    if (d.impresora_id && printers.some(p => p.id === d.impresora_id)) f.printer = d.impresora_id;
+    f.notes = [d.notas, "Anotado por voz"].filter(Boolean).join(" · ");
+    return f;
+  };
+  const BotonVoz = () => (
+    <button onClick={escucharVoz} aria-label="Hablar con el Manager" title="Hablar: «el pedido de Chloe ya está listo»"
+      style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background: voz?.fase === "escuchando" ? C.orange : C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer", color: voz?.fase === "escuchando" ? "#191513" : C.t1 }}>
+      <Mic size={18} aria-hidden="true" />
+    </button>
+  );
+  const PanelVoz = () => {
+    if (!voz) return null;
+    const cerrar = () => { try { recVoz.current?.abort(); } catch (e) {} setVoz(null); };
+    const estados = (voz.acciones || []).filter(a => a.tipo === "cambiar_estado").flatMap(a => a.datos?.cambios || [])
+      .map(c => ({ ...c, j: jobs.find(x => x.id === c.id) }));
+    const nuevos = (voz.acciones || []).filter(a => a.tipo === "nuevo_pedido");
+    const textos = (voz.acciones || []).filter(a => a.tipo === "responder" || a.tipo === "preguntar");
+    const confirmar = () => { const l = estados.filter(c => c.j); cerrar(); l.forEach(c => aplicarEstadoVoz(c.j, c.estado)); };
+    const btn = (ppal) => ({ minHeight:46, padding:"0 18px", borderRadius:C.rMd, border: ppal ? "none" : `1px solid ${C.bg5}`, background: ppal ? `linear-gradient(135deg,${C.orange},${C.orangeD})` : "transparent", color: ppal ? "#191513" : C.t1, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" });
+    return (
+      <div onClick={e=>{ if (e.target === e.currentTarget) cerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.8)", zIndex:80, display:"flex", alignItems: isMobile ? "flex-end" : "center", justifyContent:"center", padding: isMobile ? 0 : 20 }}>
+        <div role="dialog" aria-modal="true" aria-label="Control por voz" style={{ background:C.bg2, width:"100%", maxWidth:520, borderRadius: isMobile ? "20px 20px 0 0" : C.r, border:`1px solid ${C.bg4}`, padding:"20px 18px calc(env(safe-area-inset-bottom) + 18px)" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
+            <span aria-hidden="true" style={{ width:40, height:40, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", background: voz.fase === "escuchando" ? C.orange : C.bg4, color: voz.fase === "escuchando" ? "#191513" : C.t1, animation: voz.fase === "escuchando" ? "w3dPulso 1.2s infinite" : "none" }}><Mic size={20} /></span>
+            <div style={{ flex:1, fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{{ escuchando:"Te escucho…", pensando:"Pensando…", propuesta:"¿Hago esto?", error:"No se pudo", escribir:"Escribí lo que querés hacer" }[voz.fase]}</div>
+            <button onClick={cerrar} aria-label="Cerrar" style={{ minWidth:40, minHeight:40, background:"transparent", border:"none", color:C.t3, cursor:"pointer" }}><X size={20} aria-hidden="true" /></button>
+          </div>
+          {voz.fase === "escribir" ? (
+            <form onSubmit={e=>{ e.preventDefault(); enviarVoz(e.currentTarget.elements.t.value); }} style={{ display:"flex", gap:8 }}>
+              <input name="t" autoFocus placeholder="ej: el pedido de Chloe ya está listo" style={{ ...inputSt, flex:1 }} />
+              <button type="submit" style={btn(true)}>Enviar</button>
+            </form>
+          ) : (
+            <div style={{ fontSize:"var(--fs-base)", color: voz.texto ? C.t1 : C.t3, background:C.bg3, borderRadius:C.rMd, padding:"12px 14px", minHeight:48, fontStyle: voz.texto ? "normal" : "italic" }}>
+              {voz.texto ? `«${voz.texto}»` : "Decí, por ejemplo: «el pedido de Chloe ya está listo» o «anotá 10 llaveros negros para Juan para el viernes»"}
+            </div>
+          )}
+          {voz.fase === "error" && <div role="alert" style={{ fontSize:"var(--fs-sec)", color:"#FF8A6B", fontWeight:800, marginTop:12 }}>{voz.error}</div>}
+          {voz.fase === "propuesta" && (
+            <div style={{ marginTop:14, display:"flex", flexDirection:"column", gap:8 }}>
+              {textos.map((a, i) => (
+                <div key={"t"+i} style={{ fontSize:"var(--fs-base)", color:C.t1, lineHeight:1.45 }}>
+                  {a.datos.texto}
+                  {a.tipo === "preguntar" && (a.datos.opciones || []).length > 0 && <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:10 }}>
+                    {a.datos.opciones.map(o => <button key={o} onClick={()=>enviarVoz(`${voz.texto} — me refiero a: ${o}`)} style={{ minHeight:40, padding:"0 14px", borderRadius:C.rPill, border:`1px solid ${C.orange}66`, background:C.orangeBg, color:C.t1, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>{o}</button>)}
+                  </div>}
+                </div>
+              ))}
+              {estados.map((c, i) => (
+                <div key={"e"+i} style={{ display:"flex", gap:10, alignItems:"center", background:C.bg3, border:`1px solid ${c.j ? C.bg5 : "#7A2A18"}`, borderRadius:C.rMd, padding:"10px 12px" }}>
+                  <CheckCircle2 size={18} color={c.j ? C.orange : C.t4} aria-hidden="true" style={{ flexShrink:0 }} />
+                  <div style={{ minWidth:0 }}>
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>{ACCION_VOZ[c.estado] || c.estado}</div>
+                    <div style={{ fontSize:"var(--fs-sec)", color:C.t3, overflowWrap:"anywhere" }}>{c.j ? `«${c.j.fileName}»${c.j.clientName ? ` · ${c.j.clientName}` : ""} · ahora ${ESTADO_VOZ[c.j.status] || c.j.status}` : "No encontré ese pedido"}</div>
+                  </div>
+                </div>
+              ))}
+              {nuevos.map((a, i) => { const f = prefillVoz(a.datos); return (
+                <div key={"n"+i} style={{ background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, padding:"10px 12px" }}>
+                  <div style={{ fontSize:"var(--fs-base)", fontWeight:900, color:C.t1 }}>Pedido nuevo</div>
+                  <div style={{ fontSize:"var(--fs-sec)", color:C.t2, overflowWrap:"anywhere" }}>{[`${f.quantity} × ${f.fileName}`, f.clientName, f.price ? fmtMoney(Number(f.price)) : "sin precio", f.deliveryAt ? `entrega ${new Date(f.deliveryAt).toLocaleString("es-ES",{ weekday:"short", day:"numeric", hour:"2-digit", minute:"2-digit" })}` : null].filter(Boolean).join(" · ")}</div>
+                  <button onClick={()=>{ cerrar(); abrirNuevoTrabajo(f); }} style={{ ...btn(nuevos.length && !estados.length), marginTop:10, width:"100%" }}>Revisar y guardar</button>
+                </div>
+              ); })}
+              {!textos.length && !estados.length && !nuevos.length && <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>No entendí qué hacer. Probá decirlo de otra forma.</div>}
+            </div>
+          )}
+          <div style={{ display:"flex", gap:8, marginTop:16, flexWrap:"wrap" }}>
+            {voz.fase === "propuesta" && estados.some(c => c.j) && <button onClick={confirmar} style={{ ...btn(true), flex:"1 1 160px" }}>Confirmar</button>}
+            {(voz.fase === "propuesta" || voz.fase === "error") && <button onClick={escucharVoz} style={{ ...btn(false), flex:"1 1 140px" }}>{SR ? "Hablar de nuevo" : "Escribir de nuevo"}</button>}
+            {voz.fase === "escuchando" && <button onClick={()=>{ try { recVoz.current?.stop(); } catch (e) {} }} style={{ ...btn(true), flex:1 }}>Listo, ya dije</button>}
+            {voz.fase !== "escribir" && voz.fase !== "pensando" && voz.fase !== "escuchando" && <button onClick={()=>setVoz({ fase:"escribir", texto:"" })} style={{ ...btn(false), flex:"1 1 120px" }}>Escribir</button>}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // ─── PLANIFICADOR ─────────────────────────────────────────────────────────
   // Una fila por máquina: lo que imprime ahora y, detrás, su cola (pausados primero, después por prioridad),
@@ -4998,6 +5139,7 @@ export default function App() {
               style={{ width:44, height:44, borderRadius:C.rSm, border:`1px solid ${privado?C.orange:C.bg5}`, background:privado?C.orangeBg:C.bg3, color:privado?C.orange:C.t2, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
               {privado ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
             </button>
+            {BotonVoz()}
             {CampanaAvisos()}
             <button onClick={()=>{ setBuscarQ(""); setShowBuscar(true); }} aria-label="Buscar" title="Buscar ( / )" style={{ width:42, height:38, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, color:C.t1, cursor:"pointer" }}><Search size={20} aria-hidden="true" /></button>
             <div style={{ display:"flex", borderRadius:C.rSm, overflow:"hidden", boxShadow:`0 3px 16px rgba(241,132,27,.4)` }}>
@@ -5010,6 +5152,7 @@ export default function App() {
       </div>
 
       {PanelAvisos()}
+      {PanelVoz()}
       {enLinea && !alDia && !DEMO && !loading && Date.now()-sinDiaDesde > 20000 && AvisoDesactualizado()}
       {!enLinea && (
         <div role="status" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.redBg, borderBottom:`1px solid #5C1F14`, color:C.t1, fontSize:"var(--fs-sec)", fontWeight:700, padding:"8px 14px", textAlign:"center" }}>
