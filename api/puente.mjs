@@ -4,13 +4,15 @@
 // La clave la crea el Manager (Impresoras → Conexión) y vive en config/puente: no hay variables nuevas en Vercel.
 import { timingSafeEqual } from "node:crypto";
 import { cuentaServicio, tokenGoogle, aObjeto } from "../alexa/datos.mjs";
-import { impresoraDe, terminoAhora, cierreDe, impresionDe, limpiarMaquina, PC_VIVA_MS } from "../impresoras/logica.mjs";
+import { impresoraDe, terminoAhora, cierreDe, impresionDe, limpiarMaquina, reclamoDe, arranqueDe, PC_VIVA_MS, OCUPADA } from "../impresoras/logica.mjs";
 import { avisar, avisoDeCambio } from "../alexa/avisar.mjs";
 
 const base = () => `https://firestore.googleapis.com/v1/projects/${cuentaServicio().project_id}/databases/(default)/documents`;
 const aValor = (x) => x === null || x === undefined ? { nullValue: null }
   : typeof x === "boolean" ? { booleanValue: x }
   : typeof x === "number" ? (Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x })
+  : Array.isArray(x) ? { arrayValue: { values: x.map(aValor) } }
+  : typeof x === "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).map(([k, v]) => [k, aValor(v)])) } }
   : { stringValue: String(x) };
 
 async function pedir(url, opciones = {}) {
@@ -21,7 +23,16 @@ async function leerDoc(ruta) {
   const r = await pedir(`${base()}/${ruta}`);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("leer " + ruta + " " + r.status);
-  return aObjeto(await r.json());
+  const d = await r.json();
+  return { ...aObjeto(d), _updateTime: d.updateTime };
+}
+// Documentos de una colección con campo == valor (una lectura aunque no haya ninguno)
+async function donde(col, campo, valor) {
+  const r = await pedir(`${base()}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: aValor(valor) } },
+  } }) });
+  if (!r.ok) throw new Error("buscar " + col + " " + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => ({ ...aObjeto(x.document), _updateTime: x.document.updateTime }));
 }
 // Escribe solo los campos dados (los demás quedan). Con "siNoCambio" falla si alguien lo tocó desde que se leyó.
 async function escribir(ruta, campos, siNoCambio) {
@@ -72,6 +83,48 @@ const mismaClave = (a, b) => {
   return x.length === y.length && x.length >= 16 && timingSafeEqual(x, y);
 };
 
+// ─── Impresiones programadas ─────────────────────────────────────────────────
+const nombreDe = (lista, pid, maq) => (lista.find((p) => p.id === pid)?.name || maq?.modelo || "impresora").replace(/^Creality\s+|^Elegoo\s+/i, "");
+async function saltear(prog, motivo, ahora, estado = "salteada") {
+  await escribir(`programadas/${prog.id}`, { estado, motivo, resultadoAt: ahora, aviso: "pendiente" });
+  const lista = await impresoras().catch(() => []);
+  await avisar(`Atención: no arrancó la impresión programada en la ${nombreDe(lista, prog.printer)}: ${motivo.split(":")[0]}.`);
+}
+// El puente pregunta justo antes de arrancar: se revisa todo y se marca "arrancando" (así nunca arranca dos veces)
+async function reclamar(cuerpo, ahora) {
+  const id = String(cuerpo.id || "");
+  if (!/^[\w-]{3,64}$/.test(id)) return { ok: false, motivo: "id" };
+  const prog = await leerDoc(`programadas/${id}`);
+  if (!prog) return { ok: false, motivo: "ya no existe", nada: true };
+  const maq = prog.maquina ? await leerDoc(`maquinas/${prog.maquina}`) : null;
+  const local = cuerpo.local && typeof cuerpo.local === "object" ? { estado: String(cuerpo.local.estado || ""), error: Number(cuerpo.local.error) || 0 } : null;
+  const r = reclamoDe({ ...prog, id }, maq, ahora, local);
+  if (!r.ok) {
+    if (!r.nada) await saltear({ ...prog, id }, r.motivo, ahora);
+    return { ok: false, motivo: r.motivo };
+  }
+  const tomado = await escribir(`programadas/${id}`, { estado: "arrancando", arrancoAt: ahora }, prog._updateTime);
+  return tomado ? { ok: true, ruta: prog.ruta || prog.archivo, archivo: prog.archivo } : { ok: false, motivo: "cambió recién", nada: true };
+}
+// El puente cuenta cómo le fue: arrancó (se pone el pedido a imprimir en esa máquina) o no
+async function resultado(cuerpo, ahora) {
+  const id = String(cuerpo.id || "");
+  if (!/^[\w-]{3,64}$/.test(id)) return { ok: false };
+  const prog = await leerDoc(`programadas/${id}`);
+  if (!prog || prog.estado !== "arrancando") return { ok: false };
+  if (!cuerpo.arranco) { await saltear({ ...prog, id }, String(cuerpo.motivo || "la impresora no arrancó").slice(0, 200), ahora, "fallo"); return { ok: true }; }
+  await escribir(`programadas/${id}`, { estado: "imprimiendo", resultadoAt: ahora, aviso: "pendiente" });
+  if (prog.jobId) {
+    const job = await leerDoc(`jobs/${prog.jobId}`).catch(() => null);
+    const lista = await impresoras().catch(() => []);
+    const maq = prog.maquina ? await leerDoc(`maquinas/${prog.maquina}`).catch(() => null) : null;
+    const printer = prog.printer || (maq ? impresoraDe(maq, lista) : null);
+    const cambios = arranqueDe(job, { ...prog, id }, printer, ahora);
+    if (cambios && !(await escribir(`jobs/${prog.jobId}`, cambios, job._updateTime))) console.warn("Programada: el pedido cambió recién, no lo toqué");
+  }
+  return { ok: true };
+}
+
 export async function POST(request) {
   let cuerpo;
   try { cuerpo = await request.json(); } catch { return Response.json({ error: "JSON no válido" }, { status: 400 }); }
@@ -93,6 +146,8 @@ export async function POST(request) {
       }
     }
     if (cuerpo.latido) await escribir("config/puente", { ...latido, activo: fuente });
+    if (cuerpo.accion === "reclamar") return Response.json(await reclamar(cuerpo, ahora));
+    if (cuerpo.accion === "resultado") return Response.json(await resultado(cuerpo, ahora));
 
     const maquinas = (Array.isArray(cuerpo.maquinas) ? cuerpo.maquinas : []).slice(0, 12).map(limpiarMaquina).filter(Boolean);
     let cerrados = 0;
@@ -102,7 +157,10 @@ export async function POST(request) {
       for (const m of maquinas) {
         const printer = impresoraDe(m, lista);
         const { antes, id, ...datos } = m;
-        await escribir(`maquinas/${id}`, { ...datos, printer, at: ahora, fuente, ...(antes !== m.estado ? { cambioAt: ahora, estadoAntes: antes } : {}) });
+        // ultimaFin: cuándo terminó (o se canceló) la última impresión, para no arrancar una programada con la pieza en la cama.
+        // Si el puente recién arranca y la encuentra terminada, no se sabe cuándo fue: se toma ahora (mejor no arrancar que chocar).
+        const fin = (m.estado === "terminada" || m.estado === "cancelada") && (OCUPADA.has(antes) || antes == null) ? { ultimaFin: ahora } : {};
+        await escribir(`maquinas/${id}`, { ...datos, printer, at: ahora, fuente, ...fin, ...(antes !== m.estado ? { cambioAt: ahora, estadoAntes: antes } : {}) });
         // Lo que sigue no tumba toda la respuesta: si fallara, el puente reenviaría y volvería a escribir la máquina
         try {
         let jobId = null;
@@ -133,7 +191,15 @@ export async function POST(request) {
       }
     }
     if (avisos.length) await Promise.all(avisos.map((t) => avisar(t)));
-    return Response.json({ ok: true, espera: false, cerrados });
+    // Con el latido van las impresiones programadas de los próximos 20 min (el puente las arranca a la hora justa)
+    // y si alguien pidió en el Manager actualizar la lista de archivos de las impresoras
+    let programadas;
+    if (cuerpo.latido && cuerpo.programar) {
+      programadas = (await donde("programadas", "estado", "pendiente").catch(() => []))
+        .filter((p) => Number(p.hora) <= ahora + 20 * 60000)
+        .map((p) => ({ id: p.id, maquina: p.maquina, archivo: p.archivo, ruta: p.ruta || p.archivo, hora: Number(p.hora) }));
+    }
+    return Response.json({ ok: true, espera: false, cerrados, ...(programadas ? { programadas, listar: Number(cfg.pedirListas) || 0 } : {}) });
   } catch (e) {
     if (/\b429\b|RESOURCE_EXHAUSTED/.test(String(e?.message))) { console.error("Puente: cuota de Firestore agotada"); return Response.json({ error: "cuota de Firestore agotada" }, { status: 503 }); }
     console.error("Puente:", e);

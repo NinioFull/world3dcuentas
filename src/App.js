@@ -165,9 +165,13 @@ const ESTADO_M = {
   pausada:{ t:"Pausada", c:"#E53212" }, terminada:{ t:"Terminó", c:"#E9521E" }, cancelada:{ t:"Cancelada", c:"#E53212" }, apagada:{ t:"Apagada", c:"#473D39" },
 };
 const MAQ_DEMO = [
-  { id:"creality-k1max", marca:"Creality", modelo:"K1 Max", nombre:"K1Max-3A2F", ip:"192.168.1.40", estado:"imprimiendo", archivo:"Soporte_pikachu_x2", progreso:22, faltaSeg:5880, printer:"p1", camara:true, at:Date.now() },
+  { id:"creality-k1max", marca:"Creality", modelo:"K1 Max", nombre:"K1Max-3A2F", ip:"192.168.1.40", estado:"imprimiendo", archivo:"Soporte_pikachu_x2", progreso:22, faltaSeg:5880, printer:"p1", camara:true, at:Date.now(), ultimaFin:Date.now()-26*3600000,
+    archivos:[{ n:"K1M_Trofeo_padel_PLA_3h30m.gcode", p:"/usr/data/printer_data/gcodes/K1M_Trofeo_padel_PLA_3h30m.gcode", s:12600, g:88, t:Date.now()-2*86400000 },
+              { n:"Soporte_pikachu_x2.gcode", p:"/usr/data/printer_data/gcodes/Soporte_pikachu_x2.gcode", s:8400, g:61, t:Date.now()-3*86400000 },
+              { n:"llavero_leo_PLA_0.2_35m.gcode", p:"/usr/data/printer_data/gcodes/llavero_leo_PLA_0.2_35m.gcode", s:2100, g:7, t:Date.now()-5*86400000 }] },
   { id:"creality-hi-7c1d", marca:"Creality", modelo:"Creality Hi", nombre:"Hi-7C1D", ip:"192.168.1.41", estado:"imprimiendo", archivo:"llavero_nightwing_negro", progreso:61, faltaSeg:1500, printer:"p2", at:Date.now(), cambioAt:Date.now()-40*60000 },
-  { id:"elegoo-CC2DEMO", marca:"Elegoo", modelo:"Centauri Carbon 2", nombre:"Centauri Carbon 2", ip:"192.168.1.42", estado:"pausada", archivo:"PortaMochilas", progreso:48, faltaSeg:3600, printer:"p3", at:Date.now(), cambioAt:Date.now()-5*60000 },
+  { id:"elegoo-CC2DEMO", marca:"Elegoo", modelo:"Centauri Carbon 2", nombre:"Centauri Carbon 2", ip:"192.168.1.42", estado:"pausada", archivo:"PortaMochilas", progreso:48, faltaSeg:3600, printer:"p3", at:Date.now(), cambioAt:Date.now()-5*60000,
+    archivos:[{ n:"ECC2_PortaMochilas_PETG.gcode", p:"ECC2_PortaMochilas_PETG.gcode", s:10800 }, { n:"ECC2_Llavero_corazon_x5.gcode", p:"ECC2_Llavero_corazon_x5.gcode", s:5400 }] },
   { id:"creality-hi-90be", marca:"Creality", modelo:"Creality Hi", nombre:"Hi-90BE", ip:"192.168.1.43", estado:"libre", printer:null, at:Date.now() },
 ];
 const DENSIDAD = { PLA:1.24, PETG:1.27, ABS:1.04, ASA:1.07, TPU:1.21, NYLON:1.14 };
@@ -515,6 +519,8 @@ export default function App() {
   // ── Puente de impresoras: lo que la PC (o el celu de respaldo) lee de cada máquina por el wifi ──
   const [maquinas, setMaquinas] = useState(DEMO ? MAQ_DEMO : []);
   const [puenteCfg, setPuenteCfg] = useState(DEMO ? { clave:"demo-demo-demo-demo-demo", latidoPc:Date.now(), activo:"pc" } : null);
+  // Impresiones programadas: las que esperan su hora (o están arrancando) y lo que pasó con las de las últimas 24 h
+  const [programadas, setProgramadas] = useState([]);
   const puenteAt = Math.max(Number(puenteCfg?.latidoPc)||0, Number(puenteCfg?.latidoCelu)||0);
   const puenteVivo = DEMO || (puenteAt > 0 && ahora - puenteAt < 6*60000);
   // Máquina de una impresora del Manager: la elegida a mano (printer.maquina) o la que el servidor reconoció por el nombre
@@ -1014,8 +1020,12 @@ export default function App() {
     const unsubStock = onSnapshot(collection(db,"stock"),(snap)=>{ const s={}; snap.docs.forEach(d=>{s[d.id]=d.data();}); setStock(s); });
     const unsubF = onSnapshot(collection(db,"fallas"),(snap)=>setFallas(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const unsubM = DEMO ? ()=>{} : onSnapshot(collection(db,"maquinas"),(snap)=>setMaquinas(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const progVivas = {}, progRec = {}, juntarProg = () => setProgramadas(Object.values({ ...progRec, ...progVivas }));
+    const colProg = collection(db,"programadas");
+    const unsubPr1 = onSnapshot(query(colProg, where("estado", "in", ["pendiente","arrancando"])), (snap) => { Object.keys(progVivas).forEach(k => delete progVivas[k]); snap.docs.forEach(d => { progVivas[d.id] = { id:d.id, ...d.data() }; }); juntarProg(); }, () => {});
+    const unsubPr2 = onSnapshot(query(colProg, where("resultadoAt", ">=", Date.now() - DIA)), (snap) => { Object.keys(progRec).forEach(k => delete progRec[k]); snap.docs.forEach(d => { const x = { id:d.id, ...d.data() }; if (!["pendiente","arrancando"].includes(x.estado)) progRec[d.id] = x; }); juntarProg(); }, () => {});
     const unsubP = onSnapshot(collection(db,"printers"),(snap) => { const data=snap.docs.map(d=>({id:d.id,...d.data()})); if(data.length===0) DEFAULT_PRINTERS.forEach(p=>setDoc(doc(db,"printers",p.id),p)); else setPrinters(data); });
-    return () => { unsubJ(); unsubP(); unsubProd(); unsubStock(); unsubF(); unsubM(); };
+    return () => { unsubJ(); unsubP(); unsubProd(); unsubStock(); unsubF(); unsubM(); unsubPr1(); unsubPr2(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fbUser, reintentoFs]);
 
@@ -2185,10 +2195,22 @@ export default function App() {
           const finTxt = (finF.toDateString() === new Date().toDateString() ? "" : finF.toLocaleDateString("es-ES",{ weekday:"short" }).replace(".","") + " ") + finF.toLocaleTimeString("es-ES",{ hour:"2-digit", minute:"2-digit" });
           return <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>Quedan {falta} · <b style={{ color:C.t1 }}>termina a las {finTxt}</b>{active?.vivo || sinPedido ? " · según la impresora" : ""}</div>; })()}
         {!archivo && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
-        {((viva?.camara && (camTema || DEMO)) || sinPedido) && (
+        {mq && progDeMaq(mq.id).map(x => { const falta = esperaCama(x, mq); return (
+          <div key={x.id} style={{ display:"flex", alignItems:"center", gap:8, marginTop:8, padding:"8px 10px", background:C.bg3, border:`1px solid ${falta ? C.orange+"88" : C.bg5}`, borderRadius:C.rSm, minWidth:0 }}>
+            <CalendarClock size={16} color={C.orange} aria-hidden="true" style={{ flexShrink:0 }} />
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t1, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={x.archivo}>{x.estado === "arrancando" ? "Arrancando" : hhmmProg(x.hora)} · {nombreArchivo(x.archivo).nombre || x.archivo}</div>
+              <div style={{ fontSize:"var(--fs-aux)", color: falta ? C.orange : C.t3, fontWeight: falta ? 800 : 600 }}>{falta ? "Retirá la pieza y confirmá: si no, no arranca" : x.pedido ? `Pedido: ${x.pedido}` : "Sin pedido vinculado"}</div>
+            </div>
+            {falta && <button onClick={()=>camaLibreProg(x)} style={{ minHeight:36, padding:"0 10px", borderRadius:C.rSm, border:"none", background:C.orange, color:"#191513", fontSize:"var(--fs-aux)", fontWeight:900, cursor:"pointer", flexShrink:0 }}>Cama libre</button>}
+            {x.estado === "pendiente" && <button onClick={()=>cancelarProg(x)} aria-label={`Cancelar la impresión programada de las ${hhmmProg(x.hora)}`} style={{ minHeight:36, padding:"0 8px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:"transparent", color:C.t3, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer", flexShrink:0 }}>Cancelar</button>}
+          </div>
+        ); })}
+        {((viva?.camara && (camTema || DEMO)) || sinPedido || (mq && puenteVivo && mq.estado !== "apagada")) && (
           <div style={{ display:"flex", gap:8, marginTop:10, flexWrap:"wrap" }}>
             {viva?.camara && (camTema || DEMO) && <button onClick={()=>abrirCamara(viva.id)} aria-label={`Ver la cámara de ${p.name}`} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", justifyContent:"center", gap:6, fontSize:"var(--fs-sec)", fontWeight:800 }}><Video size={16} aria-hidden="true" />Ver cámara</button>}
             {sinPedido && <button onClick={()=>setAsignarM({ m:viva, pid:p.id })} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:"none", background:C.orange, color:"#191513", cursor:"pointer", fontSize:"var(--fs-sec)", fontWeight:900 }}>Vincular pedido</button>}
+            {mq && puenteVivo && mq.estado !== "apagada" && <button onClick={()=>abrirProgramar({ maqId:mq.id, pid:p.id })} aria-label={`Programar una impresión en ${p.name}`} style={{ flex:"1 1 auto", minHeight:38, padding:"0 12px", borderRadius:C.rSm, border:`1px solid ${C.bg5}`, background:C.bg3, cursor:"pointer", color:C.t1, display:"flex", alignItems:"center", justifyContent:"center", gap:6, fontSize:"var(--fs-sec)", fontWeight:800 }}><CalendarClock size={16} aria-hidden="true" />Programar</button>}
           </div>
         )}
       </div>
@@ -4445,6 +4467,24 @@ export default function App() {
         texto: atr.slice(0,3).map(j=>j.fileName).join(" · ") + (atr.length>3 ? ` y ${atr.length-3} más` : ""),
         acciones:[{ t:"Ver", principal:true, fn:()=>{ setShowAvisos(false); abrirCola("atrasados"); } }],
         ignorar: () => ignorarM(k), posponer: (h) => posponerM("atrasados", h) });
+    // Impresiones programadas: no arrancó, falta confirmar la cama libre o no se sabe si arrancó
+    programadas.forEach(x => {
+      const m = maquinas.find(q => q.id === x.maquina), nom = nombreImp(x.printer, m), arch = nombreArchivo(x.archivo).nombre || x.archivo;
+      const meter = (k, a) => { if (ignoradosM[k] || (pospuestosM[k] || 0) > Date.now()) return; out.push({ ...a, k, maq: nom, tipo:"maquina", ignorar: () => ignorarM(k), posponer: (h) => posponerM(k, h) }); };
+      if (["salteada","fallo"].includes(x.estado) && Date.now() - Number(x.resultadoAt) < DIA)
+        meter(`prog:${x.id}:${x.estado}`, { tono:"alerta", corto:`${nom} · No arrancó la programada`, sub: x.motivo || "", titulo:`No arrancó «${arch}» en la ${nom}`,
+          texto:`Estaba programada para ${hhmmProg(x.hora).includes(" ") ? "" : "las "}${hhmmProg(x.hora)}: ${x.motivo || "no se pudo"}.`,
+          acciones:[{ t:"Programar de nuevo", principal:true, fn:()=>{ ignorarM(`prog:${x.id}:${x.estado}`); setShowAvisos(false); abrirProgramar({ maqId:x.maquina, pid:x.printer, ruta:x.ruta, jobId:x.jobId || null }); } }] });
+      else if (esperaCama(x, m))
+        meter(`prog:${x.id}:cama:${m.ultimaFin}`, { tono:"aviso", corto:`${nom} · Retirá la pieza`, sub:`Para la de ${hhmmProg(x.hora)}`, titulo:`Retirá la pieza de la ${nom}`,
+          texto:`${hhmmProg(x.hora).includes(" ") ? "El " + hhmmProg(x.hora) : "A las " + hhmmProg(x.hora)} arranca «${arch}». Confirmá que la cama quedó libre; si no, no arranca.`,
+          acciones:[{ t:"Ya está libre", principal:true, fn:()=>camaLibreProg(x) }] });
+      else if (x.estado === "arrancando" && Date.now() - Number(x.arrancoAt) > 5 * 60000)
+        meter(`prog:${x.id}:duda`, { tono:"alerta", corto:`${nom} · ¿Arrancó la programada?`, sub:"Mirá la impresora", titulo:`¿Arrancó «${arch}» en la ${nom}?`,
+          texto:"El puente le dio la orden pero no contó cómo le fue (¿se apagó la PC?). Mirá la impresora.",
+          acciones:[{ t:"Sí, arrancó", principal:true, fn:()=>updateDoc(doc(db,"programadas",x.id), { estado:"imprimiendo", resultadoAt:Date.now(), motivo:"confirmado a mano" }) },
+                    { t:"No arrancó", fn:()=>{ ignorarM(`prog:${x.id}:fallo`); updateDoc(doc(db,"programadas",x.id), { estado:"fallo", resultadoAt:Date.now(), motivo:"no arrancó (marcado a mano)" }); } }] });
+    });
     const orden = { alerta:0, aviso:1, info:2 };
     return out.sort((a,b) => orden[a.tono] - orden[b.tono]);
   };
@@ -4591,6 +4631,144 @@ export default function App() {
             ))}
           </div>
           <button onClick={()=>setAsignarM(null)} style={{ width:"100%", marginTop:12, minHeight:44, background:"transparent", border:"none", color:C.t3, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
+        </div>
+      </div>
+    );
+  };
+  // ── Impresiones programadas ──
+  // Elegís máquina, un archivo que ya está guardado en ella, el pedido (opcional) y la hora. A esa hora el puente de la PC
+  // pregunta si sigue en pie y si la máquina está libre, sin error y con la cama confirmada libre; recién ahí la arranca.
+  const progDeMaq = (maqId) => programadas.filter(x => x.maquina === maqId && ["pendiente","arrancando"].includes(x.estado)).sort((a,b) => Number(a.hora) - Number(b.hora));
+  const hhmmProg = (t) => {
+    const d = new Date(Number(t)), hoy = new Date(), man = new Date(hoy.getTime() + DIA);
+    const dia = d.toDateString() === hoy.toDateString() ? "" : d.toDateString() === man.toDateString() ? "mañana " : d.toLocaleDateString("es-ES", { weekday:"short", day:"numeric" }).replace(".", "") + " ";
+    return dia + d.toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit" });
+  };
+  // Terminó otra impresión después de que confirmaste la cama libre: hay que volver a confirmarla (si no, no arranca)
+  const esperaCama = (x, m) => x.estado === "pendiente" && !!m && Number(m.ultimaFin) > Number(x.camaOk || 0) && !OCUPADA_M.includes(m.estado);
+  const cancelarProg = (x) => updateDoc(doc(db,"programadas",x.id), { estado:"cancelada", canceladaAt: Date.now() }).then(() => toast_("Impresión programada cancelada"));
+  const camaLibreProg = (x) => updateDoc(doc(db,"programadas",x.id), { camaOk: Date.now() }).then(() => toast_(`Listo: arranca ${hhmmProg(x.hora).includes(" ") ? "" : "a las "}${hhmmProg(x.hora)}`));
+  const [progM, setProgM] = useState(null);   // { maqId, pid, ruta, jobId, n, cuando, cama, busca, manual }
+  const aLocalDT = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  const abrirProgramar = (o) => {
+    const t = Math.ceil((Date.now() + 60 * 60000) / (5 * 60000)) * 5 * 60000;   // en 1 h, redondeado a 5 min
+    setProgM({ maqId:o.maqId, pid:o.pid, ruta:o.ruta || "", jobId:o.jobId, n:null, cuando:t, cama:false, busca:"", manual:"" });
+  };
+  const ModalProgramar = () => {
+    if (!progM) return null;
+    const set = (c) => setProgM(v => ({ ...v, ...c })), cerrar = () => setProgM(null);
+    const conPid = maquinas.filter(m => pidDeMaq(m));
+    const m = maquinas.find(x => x.id === progM.maqId), pid = (m && pidDeMaq(m)) || progM.pid, nom = nombreImp(pid, m);
+    const archivos = Array.isArray(m?.archivos) ? m.archivos : [];
+    const bq = normNombre(progM.busca), lista = bq ? archivos.filter(a => normNombre(a.n).includes(bq)) : archivos;
+    const manual = progM.manual.trim(), elegido = archivos.find(a => a.p === progM.ruta) || (manual ? { n: manual, p: manual } : null);
+    const tipoDe = (j) => printers.find(p=>p.id===j.printer)?.type || "FDM";
+    const cands = jobs.filter(j => ["pending","paused"].includes(j.status) && j.jobType !== "design" && tipoDe(j) !== "Resina")
+      .map(j => ({ j, s: elegido ? parecido(j.fileName, elegido.n) + (j.printer === pid ? .1 : 0) : (j.printer === pid ? .1 : 0) }))
+      .sort((a,b) => b.s - a.s || (Number(a.j.priority||a.j.createdAt) - Number(b.j.priority||b.j.createdAt)));
+    // Si no elegiste pedido, se sugiere el que más se parece al archivo
+    const sug = progM.jobId === undefined && elegido && cands[0] && cands[0].s >= .5 ? cands[0].j : null;
+    const j = progM.jobId ? jobs.find(x => x.id === progM.jobId) : sug;
+    const piezas = j ? piezasDe(j) : 1, faltan = j ? piezas - hechasDe(j) : 1;
+    const n = Math.max(1, Math.min(faltan, Number(progM.n) || Number(j?.porPlaca) || 1));
+    const ocupada = m && OCUPADA_M.includes(m.estado), finActual = ocupada && Number(m.faltaSeg) > 0 ? Date.now() + Number(m.faltaSeg) * 1000 : null;
+    const cuando = Number(progM.cuando) || 0;
+    const otras = m ? progDeMaq(m.id) : [];
+    const durSeg = Number(elegido?.s) || (j ? minPieza(j) * n * 60 : 0);
+    let error = null;
+    if (!m) error = "Elegí la máquina.";
+    else if (m.estado === "apagada") error = "Esa máquina está apagada o sin conexión.";
+    else if (!elegido) error = "Elegí el archivo que va a imprimir.";
+    else if (!(cuando > Date.now() + 2 * 60000)) error = "Elegí una hora de acá a por lo menos 3 minutos.";
+    else if (finActual && cuando < finActual) error = `A esa hora todavía está imprimiendo (termina ${hhmmProg(finActual).includes(" ") ? "" : "a las "}${hhmmProg(finActual)}).`;
+    const listo = !error && progM.cama;
+    const pedirLista = () => updateDoc(doc(db,"config","puente"), { pedirListas: Date.now() }).then(() => toast_("Pedido: la lista llega en 2 o 3 minutos"));
+    const guardar = async () => {
+      if (!listo) return;
+      const ahora = Date.now();
+      await addDoc(collection(db,"programadas"), {
+        maquina: m.id, printer: pid || null, archivo: elegido.n, ruta: elegido.p, hora: cuando, camaOk: ahora, estado: "pendiente", creado: ahora,
+        jobId: j ? j.id : null, pedido: j ? j.fileName : null, cliente: j?.clientName || null, porPlaca: j && piezas > 1 ? n : null, duracionSeg: durSeg ? Math.round(durSeg) : null,
+      });
+      toast_(`Programada: ${hhmmProg(cuando)} en la ${nom}`); cerrar();
+    };
+    const chip = (t, ms) => <button key={t} onClick={()=>set({ cuando: ms })} style={{ minHeight:36, padding:"0 12px", borderRadius:C.rPill, border:`1px solid ${Math.abs(cuando-ms)<60000?C.orange:C.bg5}`, background:Math.abs(cuando-ms)<60000?C.orangeBg:"transparent", color:Math.abs(cuando-ms)<60000?C.orange:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>{t}</button>;
+    const redondo = (ms) => Math.ceil((Date.now() + ms) / (5 * 60000)) * 5 * 60000;
+    const manana = (h) => { const d = new Date(Date.now() + DIA); d.setHours(h, 0, 0, 0); return d.getTime(); };
+    const titulo = { fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, margin:"16px 0 8px" };
+    const campo = { width:"100%", minHeight:44, padding:"0 12px", background:C.bg3, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, color:C.t1, fontSize:"var(--fs-base)" };
+    return (
+      <div onClick={e=>{ if(e.target===e.currentTarget) cerrar(); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="prog-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"20px 18px", width:"100%", maxWidth:520, border:`1px solid ${C.bg4}`, maxHeight:"94vh", overflowY:"auto" }}>
+          <div style={{ display:"flex", alignItems:"flex-start", gap:10 }}>
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>Programar impresión</div>
+              <div id="prog-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>¿Qué imprime y a qué hora?</div>
+            </div>
+            <button onClick={cerrar} aria-label="Cerrar" style={{ minHeight:40, minWidth:40, background:"transparent", border:"none", color:C.t3, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={20} aria-hidden="true" /></button>
+          </div>
+
+          <div style={titulo}>Máquina</div>
+          <select value={progM.maqId || ""} onChange={e=>set({ maqId:e.target.value, ruta:"", busca:"", manual:"" })} aria-label="Máquina" style={{ ...campo, fontWeight:800 }}>
+            {!m && <option value="">Elegí…</option>}
+            {conPid.map(x => <option key={x.id} value={x.id}>{nombreImp(pidDeMaq(x), x)} · {(ESTADO_M[x.estado] || ESTADO_M.libre).t}</option>)}
+          </select>
+          {m && ocupada && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:6 }}>Ahora está {(ESTADO_M[m.estado]||{}).t?.toLowerCase()}{finActual ? `; termina ${hhmmProg(finActual).includes(" ") ? "" : "a las "}${hhmmProg(finActual)}` : ""}. Cuando termine te aviso para que retires la pieza y lo confirmes: sin eso no arranca.</div>}
+          {otras.length > 0 && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:6 }}>Ya programada en esta máquina: {otras.map(x => `${hhmmProg(x.hora)} «${nombreArchivo(x.archivo).nombre || x.archivo}»`).join(" · ")}</div>}
+
+          <div style={{ ...titulo, display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
+            <span>Archivo guardado en la impresora</span>
+            {m && <button onClick={pedirLista} style={{ minHeight:32, padding:"0 10px", background:"transparent", border:`1px solid ${C.bg5}`, borderRadius:C.rPill, color:C.t2, fontSize:"var(--fs-aux)", fontWeight:800, cursor:"pointer", textTransform:"none", letterSpacing:0 }}>Actualizar lista</button>}
+          </div>
+          {archivos.length > 6 && <input type="search" value={progM.busca} onChange={e=>set({ busca:e.target.value })} placeholder={`Buscar entre los ${archivos.length} archivos`} aria-label="Buscar archivo" style={{ ...campo, marginBottom:8 }} />}
+          {archivos.length > 0 ? (
+            <div role="radiogroup" aria-label="Archivo" style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:240, overflowY:"auto" }}>
+              {lista.map(a => { const sel = progM.ruta === a.p && !manual, na = nombreArchivo(a.n); return (
+                <button key={a.p} role="radio" aria-checked={sel} onClick={()=>set({ ruta:a.p, manual:"" })} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"10px 12px", minHeight:50, background: sel ? C.orangeBg : C.bg3, border:`1px solid ${sel ? C.orange : C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:"var(--fs-base)", fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={a.n}>{na.nombre || a.n}</div>
+                    <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{[a.s ? String(na.meta||"").split(" · ").filter(x => !/\d\s*(h|min)\b/.test(x)).join(" · ") : na.meta, a.s ? fmtTime(Math.round(a.s / 60)) : null, a.g ? `${Math.round(a.g)} g` : null, a.t ? new Date(a.t).toLocaleDateString("es-ES", { day:"numeric", month:"short" }) : null].filter(Boolean).join(" · ") || a.n}</div>
+                  </div>
+                  {sel && <CheckCircle2 size={18} color={C.orange} aria-hidden="true" />}
+                </button>
+              ); })}
+              {!lista.length && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, padding:"6px 2px" }}>Ningún archivo coincide con «{progM.busca}».</div>}
+            </div>
+          ) : (
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, lineHeight:1.5 }}>{m ? "Todavía no llegó la lista de archivos de esta impresora (el puente la manda cada 10 minutos). Tocá «Actualizar lista» o escribí el nombre exacto del archivo:" : "Elegí la máquina."}</div>
+          )}
+          {m && <input value={progM.manual} onChange={e=>set({ manual:e.target.value })} placeholder={archivos.length ? "…o escribí el nombre exacto (como figura en la impresora)" : "Nombre del archivo, ej. llavero_PLA_1h20m.gcode"} aria-label="Nombre del archivo" style={{ ...campo, marginTop:8, fontSize:"var(--fs-sec)" }} />}
+
+          <div style={titulo}>Pedido</div>
+          <select value={j ? j.id : ""} onChange={e=>set({ jobId: e.target.value || null, n:null })} aria-label="Pedido" style={campo}>
+            <option value="">Sin pedido (solo imprimir)</option>
+            {cands.map(({ j: x }) => <option key={x.id} value={x.id}>{x.fileName}{unidades(x)>1?` ×${unidades(x)}`:""}{x.clientName ? ` · ${x.clientName}` : ""}{x.status==="paused"?" · en pausa":""}</option>)}
+          </select>
+          {sug && <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:4 }}>Sugerido por el nombre del archivo. Cuando arranque, el pedido pasa a «imprimiendo» en esta máquina.</div>}
+          {j && piezas > 1 && (
+            <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:10, flexWrap:"wrap" }}>
+              <span style={{ fontSize:"var(--fs-sec)", color:C.t2, fontWeight:700 }}>¿Cuántas van en esta impresión?</span>
+              <input type="number" inputMode="numeric" min={1} max={faltan} value={progM.n ?? n} onChange={e=>set({ n:e.target.value })} aria-label="Piezas en esta impresión" style={{ ...campo, width:84, textAlign:"center", fontWeight:900 }} />
+              <span style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>de {faltan} que faltan</span>
+            </div>
+          )}
+
+          <div style={titulo}>Hora</div>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:8 }}>
+            {chip("En 30 min", redondo(30*60000))}{chip("En 1 h", redondo(60*60000))}{chip("En 2 h", redondo(120*60000))}{chip("Mañana 7:00", manana(7))}{chip("Mañana 8:00", manana(8))}
+          </div>
+          <input type="datetime-local" value={cuando ? aLocalDT(cuando) : ""} onChange={e=>{ const t = new Date(e.target.value).getTime(); if (Number.isFinite(t)) set({ cuando:t }); }} aria-label="Fecha y hora" style={{ ...campo, colorScheme:"dark" }} />
+          {cuando > 0 && durSeg > 0 && !error && <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:6 }}>Dura unos {fmtTime(Math.round(durSeg/60))}: terminaría {hhmmProg(cuando + durSeg*1000).includes(" ") ? "" : "a las "}{hhmmProg(cuando + durSeg*1000)}.</div>}
+
+          <label style={{ display:"flex", alignItems:"flex-start", gap:10, marginTop:16, padding:"12px", background:C.bg3, border:`1px solid ${progM.cama ? C.orange : C.bg5}`, borderRadius:C.rMd, cursor:"pointer" }}>
+            <input type="checkbox" checked={progM.cama} onChange={e=>set({ cama:e.target.checked })} style={{ width:22, height:22, marginTop:1, accentColor:C.orange, flexShrink:0 }} />
+            <span style={{ fontSize:"var(--fs-sec)", color:C.t1, lineHeight:1.45 }}>{ocupada ? "Voy a retirar la pieza que está imprimiendo antes de esa hora, y tiene filamento suficiente." : "La cama está libre y limpia, y tiene filamento suficiente."}</span>
+          </label>
+          {error && <div role="alert" style={{ fontSize:"var(--fs-sec)", color:"#FF8A6B", fontWeight:700, marginTop:10 }}>{error}</div>}
+          <button onClick={guardar} disabled={!listo} style={{ width:"100%", marginTop:14, minHeight:52, background: listo ? `linear-gradient(135deg,${C.orange},${C.orangeD})` : C.bg4, color: listo ? "#191513" : C.t4, border:"none", borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor: listo ? "pointer" : "not-allowed" }}>
+            {cuando > 0 && !error ? `Programar ${hhmmProg(cuando).includes(" ") ? "" : "a las "}${hhmmProg(cuando)}` : "Programar"}
+          </button>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t3, marginTop:10, lineHeight:1.5 }}>A esa hora el puente de la PC revisa que la máquina esté libre y sin error. Si algo no cuadra, no arranca y te avisa por Telegram. La PC del taller tiene que estar prendida.</div>
         </div>
       </div>
     );
@@ -5238,7 +5416,7 @@ export default function App() {
   };
 
   return (
-    kioskMode ? <Fragment key={"k"+vueltaPriv}>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</Fragment> :
+    kioskMode ? <Fragment key={"k"+vueltaPriv}>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalProgramar()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</Fragment> :
     <div key={"v"+vueltaPriv} style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
@@ -5997,6 +6175,7 @@ export default function App() {
       {ModalCobro()}
       {ModalFalla()}
       {ModalAsignarM()}
+      {ModalProgramar()}
       {ModalPlaca()}
       {ModalCuantas()}
       {VisorCamara()}

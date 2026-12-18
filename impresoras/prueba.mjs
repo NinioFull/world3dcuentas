@@ -1,7 +1,7 @@
 // Prueba del puente sin internet: Firestore falso en memoria. Correr: node impresoras/prueba.mjs
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { impresoraDe, cierreDe, gramosDe, impresionDe } from "./logica.mjs";
+import { impresoraDe, cierreDe, gramosDe, impresionDe, reclamoDe, arranqueDe, limpiarMaquina } from "./logica.mjs";
 
 const P = [
   { id: "p1", name: "Creality K1 Max", type: "FDM" }, { id: "p2", name: "Creality Hi 1", type: "FDM" },
@@ -51,8 +51,11 @@ guardar("config/puente", { clave: "abcdefghijklmnopqrstuvwx" });
 P.forEach((p) => guardar("printers/" + p.id, p));
 guardar("jobs/j1", { ...job, printer: "p1", fileName: "Llavero" });
 guardar("jobs/j2", { ...job, printer: "p2", fileName: "Otro" });
-const aF = (o) => ({ fields: Object.fromEntries(Object.entries(o).filter(([k]) => k !== "_t").map(([k, v]) => [k, v === null ? { nullValue: null } : typeof v === "number" ? { integerValue: String(v) } : typeof v === "boolean" ? { booleanValue: v } : { stringValue: String(v) }])) });
-const valor = (v) => "nullValue" in v ? null : "integerValue" in v ? Number(v.integerValue) : "doubleValue" in v ? v.doubleValue : "booleanValue" in v ? v.booleanValue : v.stringValue;
+const aV = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(aV) } } : typeof v === "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, aV(x)])) } } : { stringValue: String(v) };
+const aF = (o) => ({ fields: Object.fromEntries(Object.entries(o).filter(([k]) => k !== "_t").map(([k, v]) => [k, aV(v)])) });
+const valor = (v) => "nullValue" in v ? null : "integerValue" in v ? Number(v.integerValue) : "doubleValue" in v ? v.doubleValue : "booleanValue" in v ? v.booleanValue
+  : "arrayValue" in v ? (v.arrayValue.values || []).map(valor) : "mapValue" in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, valor(x)])) : v.stringValue;
 globalThis.fetch = async (url, op = {}) => {
   const u = new URL(url), js = (x, s = 200) => new Response(JSON.stringify(x), { status: s });
   if (u.host === "oauth2.googleapis.com") return js({ access_token: "t", expires_in: 3600 });
@@ -69,8 +72,9 @@ globalThis.fetch = async (url, op = {}) => {
     return js({});
   }
   if (u.pathname.endsWith(":runQuery")) {
-    const f = JSON.parse(op.body).structuredQuery.where.compositeFilter.filters.map((x) => [x.fieldFilter.field.fieldPath, x.fieldFilter.value.stringValue]);
-    return js([...db].filter(([k, v]) => k.startsWith("jobs/") && f.every(([c, val]) => v[c] === val)).map(([k, v]) => ({ document: { name: "x/" + k, ...aF(v), updateTime: v._t } })));
+    const q = JSON.parse(op.body).structuredQuery, col = q.from[0].collectionId;
+    const f = (q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where]).map((x) => [x.fieldFilter.field.fieldPath, valor(x.fieldFilter.value)]);
+    return js([...db].filter(([k, v]) => k.startsWith(col + "/") && f.every(([c, val]) => v[c] === val)).map(([k, v]) => ({ document: { name: "x/" + k, ...aF(v), updateTime: v._t } })));
   }
   if (op.method === "PATCH") {
     const pre = u.searchParams.get("currentDocument.updateTime");
@@ -79,7 +83,7 @@ globalThis.fetch = async (url, op = {}) => {
     guardar(ruta, campos); return js({});
   }
   if (ruta === "printers") return js({ documents: [...db].filter(([k]) => k.startsWith("printers/")).map(([k, v]) => ({ name: "x/" + k, ...aF(v) })) });
-  const d = db.get(ruta); return d ? js({ name: "x/" + ruta, ...aF(d) }) : js({}, 404);
+  const d = db.get(ruta); return d ? js({ name: "x/" + ruta, ...aF(d), updateTime: d._t }) : js({}, 404);
 };
 const { POST } = await import("../api/puente.mjs");
 const enviar = async (cuerpo) => { const r = await POST(new Request("http://x/api/puente", { method: "POST", body: JSON.stringify(cuerpo) })); return { s: r.status, ...(await r.json()) }; };
@@ -106,4 +110,61 @@ assert.equal(db.get("printers/p1").segPuente, 3600, "la misma impresión no se c
 guardar("config/puente", { latidoPc: Date.now() - 10 * 60000 });
 const c2 = await enviar({ ...K, fuente: "celu", latido: true, maquinas: [] });
 assert.equal(c2.espera, false); assert.equal(db.get("config/puente").activo, "celu");
+
+// ── Impresiones programadas ──
+const T = Date.now();
+const prog = { id: "pr1", estado: "pendiente", hora: T, camaOk: T - 3600000, maquina: "creality-k1max" };
+assert.equal(reclamoDe(prog, { estado: "libre" }, T).ok, true);
+assert.equal(reclamoDe(prog, { estado: "terminada", ultimaFin: T - 7200000 }, T).ok, true, "terminó antes de confirmar la cama: ok");
+assert.match(reclamoDe(prog, { estado: "terminada", ultimaFin: T - 60000 }, T).motivo, /retirá la pieza/, "terminó después de confirmar: no arranca");
+assert.match(reclamoDe(prog, { estado: "imprimiendo" }, T).motivo, /imprimiendo/);
+assert.match(reclamoDe(prog, { estado: "libre", error: 3 }, T).motivo, /error/);
+assert.match(reclamoDe(prog, { estado: "libre" }, T, { estado: "pausada" }).motivo, /pausa/, "manda lo que ve el puente en vivo");
+assert.match(reclamoDe(prog, { estado: "libre" }, T + 20 * 60000).motivo, /se pasó la hora/);
+assert.equal(reclamoDe({ ...prog, estado: "cancelada" }, { estado: "libre" }, T).nada, true, "cancelada: no hace nada");
+assert.equal(reclamoDe(prog, null, T).ok, false);
+const a1 = arranqueDe({ status: "pending", duration: 90, quantity: 1 }, prog, "p1", T);
+assert.equal(a1.status, "printing"); assert.equal(a1.remaining, 90); assert.equal(a1.printer, "p1"); assert.equal(a1.runStart, T);
+const a2 = arranqueDe({ status: "pending", duration: 60, quantity: 20, hechas: 18 }, { ...prog, porPlaca: 4 }, "p1", T);
+assert.equal(a2.porPlaca, 2, "no más de lo que falta"); assert.equal(a2.remaining, 120);
+assert.equal(arranqueDe({ status: "printing" }, prog, "p1", T), null, "ya imprimiendo: no se toca");
+assert.equal(arranqueDe({ status: "pending", jobType: "design" }, prog, "p1", T), null);
+assert.deepEqual(limpiarMaquina({ id: "abc", estado: "libre" }).archivos, undefined, "sin lista no se borra la guardada");
+assert.equal(limpiarMaquina({ id: "abc", estado: "libre", archivos: [{ n: "a.gcode", p: "/x/a.gcode", s: 60 }, { p: "sin nombre" }] }).archivos.length, 1);
+
+// Por la API: la lista de archivos se guarda, el latido trae las programadas, reclamar y contar el resultado
+guardar("jobs/j3", { status: "pending", duration: 45, quantity: 1, printer: "p2", fileName: "Llavero corazón" });
+await enviar({ ...K, fuente: "pc", maquinas: [{ ...k1, estado: "libre", antes: "terminada", archivos: [{ n: "llavero.gcode", p: "/usr/data/printer_data/gcodes/llavero.gcode", s: 2700 }], archivosAt: T }] });
+assert.equal(db.get("maquinas/creality-k1max").archivos[0].p, "/usr/data/printer_data/gcodes/llavero.gcode", "guarda la lista de archivos");
+const ultimaFin = db.get("maquinas/creality-k1max").ultimaFin;
+assert.ok(ultimaFin > 0, "marca cuándo terminó la última");
+await enviar({ ...K, fuente: "pc", maquinas: [{ ...k1, estado: "libre", antes: "libre", progreso: 0 }] });
+assert.equal(db.get("maquinas/creality-k1max").archivos.length, 1, "un envío sin lista no la borra");
+guardar("programadas/pr1", { maquina: "creality-k1max", printer: "p1", archivo: "llavero.gcode", ruta: "/usr/data/printer_data/gcodes/llavero.gcode", hora: Date.now() + 60000, camaOk: ultimaFin + 1, estado: "pendiente", jobId: "j3" });
+guardar("programadas/pr2", { maquina: "creality-k1max", archivo: "otro.gcode", hora: Date.now() + 3 * 3600000, camaOk: Date.now(), estado: "pendiente" });
+guardar("config/puente", { pedirListas: 123 });
+const lat = await enviar({ ...K, fuente: "pc", latido: true, programar: true, maquinas: [] });
+assert.deepEqual(lat.programadas.map((x) => x.id), ["pr1"], "solo las de los próximos 20 min");
+assert.equal(lat.programadas[0].ruta, "/usr/data/printer_data/gcodes/llavero.gcode");
+const sinProg = await enviar({ ...K, fuente: "pc", latido: true, maquinas: [] });
+assert.equal(sinProg.programadas, undefined, "un puente viejo no recibe programadas");
+guardar("programadas/pr1", { hora: Date.now() - 1000 });
+const rec = await enviar({ ...K, fuente: "pc", accion: "reclamar", id: "pr1", local: { estado: "libre", error: 0 } });
+assert.equal(rec.ok, true, JSON.stringify(rec)); assert.equal(db.get("programadas/pr1").estado, "arrancando");
+assert.equal((await enviar({ ...K, fuente: "pc", accion: "reclamar", id: "pr1", local: { estado: "libre" } })).ok, false, "no se reclama dos veces");
+await enviar({ ...K, fuente: "pc", accion: "resultado", id: "pr1", arranco: true });
+assert.equal(db.get("programadas/pr1").estado, "imprimiendo");
+assert.equal(db.get("jobs/j3").status, "printing", "el pedido pasa a imprimiendo"); assert.equal(db.get("jobs/j3").printer, "p1", "en esa máquina");
+assert.equal(db.get("jobs/j3").programadaId, "pr1");
+// Otra con la pieza de la anterior en la cama: no arranca y queda el motivo
+guardar("maquinas/creality-k1max", { estado: "terminada", ultimaFin: Date.now() });
+guardar("programadas/pr3", { maquina: "creality-k1max", printer: "p1", archivo: "x.gcode", hora: Date.now() - 1000, camaOk: Date.now() - 60000, estado: "pendiente" });
+const r3 = await enviar({ ...K, fuente: "pc", accion: "reclamar", id: "pr3", local: { estado: "terminada", error: 0 } });
+assert.equal(r3.ok, false); assert.equal(db.get("programadas/pr3").estado, "salteada"); assert.equal(db.get("programadas/pr3").aviso, "pendiente", "queda para el Telegram");
+// Falla al arrancar
+guardar("maquinas/creality-k1max", { estado: "libre", ultimaFin: 1 });
+guardar("programadas/pr4", { maquina: "creality-k1max", archivo: "x.gcode", hora: Date.now(), camaOk: Date.now() - 1000, estado: "pendiente" });
+assert.equal((await enviar({ ...K, fuente: "pc", accion: "reclamar", id: "pr4", local: { estado: "libre" } })).ok, true);
+await enviar({ ...K, fuente: "pc", accion: "resultado", id: "pr4", arranco: false, motivo: "no arrancó en 2 minutos" });
+assert.equal(db.get("programadas/pr4").estado, "fallo"); assert.match(db.get("programadas/pr4").motivo, /2 minutos/);
 console.log("Puente: todo bien");
