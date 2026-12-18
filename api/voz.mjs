@@ -56,6 +56,7 @@ Reglas:
 - Para pedidos existentes usá SIEMPRE ids de la lista. Si hay más de un pedido que encaja y no se puede saber cuál, usá "preguntar" con opciones (producto · cliente).
 - "Ya está listo" = estado listo. "Ya lo recogió / se lo entregué / ya se llevó" = entregado. "Mandalo / va por delivery" = para_envio.
 - Para un pedido nuevo, preferí productos del catálogo (producto_id) y no inventes precios ni teléfonos.
+- Si dice el día de entrega pero no la hora, usá las 18:00 de ese día.
 - Para preguntas, contestá con "responder", en una o dos frases.
 Datos (JSON):
 ${JSON.stringify(contexto || {}).slice(0, 60000)}`;
