@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
+import { flushSync } from "react-dom";
 import { initializeApp } from "firebase/app";
 import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
@@ -331,6 +332,37 @@ const FormField = ({ label, hint, children }) => (
     {hint && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:6, lineHeight:1.5 }}>{hint}</div>}
   </div>
 );
+
+// ─── TAB EN LOS FORMULARIOS ───────────────────────────────────────────────────
+// Antes el Tab no avanzaba: al abrir el formulario el foco quedaba en la pantalla de atrás (tapada por el fondo oscuro)
+// y el Tab recorría botones invisibles; en el iPad, además, Safari se salta las listas desplegables y los botones.
+// Ahora, dentro de la hoja, el Tab pasa de casilla en casilla (también por las listas), Mayús+Tab vuelve, nunca se
+// escapa a la pantalla de atrás, y si el bloque siguiente está plegado lo abre y entra a su primera casilla.
+const CAMPOS_TAB = 'input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [data-tab]:not([disabled])';
+const visibleTab = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+const pasarConTab = (e) => {
+  if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+  const hoja = e.currentTarget, atras = e.shiftKey;
+  const lista = [...hoja.querySelectorAll(CAMPOS_TAB)].filter(visibleTab);
+  if (!lista.length) return;
+  const act = document.activeElement;
+  let sig;
+  if (lista.includes(act)) sig = lista[(lista.indexOf(act) + (atras ? -1 : 1) + lista.length) % lista.length];
+  else {   // el foco está en un botón u otra cosa: la casilla que sigue (o la anterior) en el orden de la hoja
+    const despues = (el) => !!(act && hoja.contains(act) && (act.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    sig = atras ? [...lista].reverse().find(el => !despues(el)) || lista[lista.length - 1] : lista.find(despues) || lista[0];
+  }
+  e.preventDefault();
+  if (sig.dataset.tab === "abrir") {   // bloque plegado: abrirlo y entrar a su primera (o última) casilla
+    flushSync(() => sig.click());
+    const dentro = [...(sig.parentElement?.querySelectorAll(CAMPOS_TAB) || [])].filter(el => el !== sig && visibleTab(el));
+    (atras ? dentro[dentro.length - 1] : dentro[0] || sig).focus();
+    return;
+  }
+  sig.focus();
+  if (sig.select && sig.tagName === "INPUT" && /^(text|search|tel|email|url|number)?$/.test(sig.type || "")) { try { sig.select(); } catch (_) {} }
+};
+const HOJA_TAB = { tabIndex: -1, onKeyDown: pasarConTab };
 
 const FormDivider = ({ label }) => (
   <div style={{ display:"flex", alignItems:"center", gap:10, margin:"4px 0 20px" }}>
@@ -4930,13 +4962,20 @@ export default function App() {
   };
 
   const overlayStyle = { position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:50, display:"flex", alignItems: isMobile?"flex-end":"center", justifyContent:"center" };
-  const sheetStyle   = { background:C.bg2, width:"100%", maxWidth: isMobile?430:isDesktop?720:580, margin:"0 auto", borderRadius: isMobile?"24px 24px 0 0":C.r, padding:"24px 18px 32px", maxHeight:"94vh", overflowY:"auto", border:`1px solid ${C.bg4}`, ...(isMobile?{borderBottom:"none"}:{}) };
+  const sheetStyle   = { background:C.bg2, width:"100%", maxWidth: isMobile?430:isDesktop?720:580, margin:"0 auto", borderRadius: isMobile?"24px 24px 0 0":C.r, padding:"24px 18px 32px", maxHeight:"94vh", overflowY:"auto", outline:"none", border:`1px solid ${C.bg4}`, ...(isMobile?{borderBottom:"none"}:{}) };
   const handleStyle  = { width:40, height:4, background:C.bg5, borderRadius:4, margin:"0 auto 20px" };
 
   // Formulario de trabajo en 3 bloques plegables (Datos del pedido · Producción · Pago). En el celu arranca abierto
   // solo el primero; cerrados muestran un resumen, y si falta el precio lo avisan.
   const [bloquesF, setBloquesF] = useState({ pedido:true, produccion:true, pago:true });
   useEffect(() => { if (showForm) setBloquesF({ pedido:true, produccion:!isMobile || !!editJob, pago:!isMobile || !!editJob }); }, [showForm]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Al abrir el formulario el foco entra a la hoja (sin abrir el teclado de pantalla): el primer Tab va a la primera casilla
+  const hojaRef = useRef(null);
+  useEffect(() => {
+    if (!showForm) return;
+    const t = setTimeout(() => { const h = hojaRef.current; if (h && !h.contains(document.activeElement)) h.focus({ preventScroll:true }); }, 0);
+    return () => clearTimeout(t);
+  }, [showForm, multiMode]);
   const resumenPedido = [form.clientName || "Sin cliente", Number(form.quantity) > 1 ? `${form.quantity} uds.` : null,
     form.deliveryAt ? `entrega ${new Date(form.deliveryAt).toLocaleDateString("es-ES",{ day:"2-digit", month:"short" })}` : null].filter(Boolean).join(" · ");
   const resumenProduccion = (form.jobType === "design"
@@ -4951,7 +4990,7 @@ export default function App() {
     const abierto = bloquesF[id], falta = id === "pago" && !resumen;
     return (
       <div style={{ border:`1px solid ${abierto ? C.bg5 : falta ? `${C.orange}66` : C.bg4}`, borderRadius:C.rMd, marginBottom:12, background: abierto ? "transparent" : C.bg3 }}>
-        <button type="button" onClick={()=>setBloquesF(b=>({ ...b, [id]:!b[id] }))} aria-expanded={abierto}
+        <button type="button" onClick={()=>setBloquesF(b=>({ ...b, [id]:!b[id] }))} aria-expanded={abierto} data-tab={abierto ? undefined : "abrir"}
           style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"14px 14px", minHeight:52, background:"transparent", border:"none", cursor:"pointer", color:C.t1, textAlign:"left" }}>
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:"var(--fs-sec)", fontWeight:900, textTransform:"uppercase", letterSpacing:.8, color: abierto ? C.orange : C.t1 }}>{titulo}</div>
@@ -5374,7 +5413,7 @@ export default function App() {
       {/* ── FORM: NUEVO TRABAJO ── */}
       {showForm && !multiMode && (
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget) cerrarForm(false);}}>
-          <div style={sheetStyle}>
+          <div ref={hojaRef} style={sheetStyle} {...HOJA_TAB}>
             <div style={handleStyle} />
             <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{editJob?"Editar trabajo":"➕ Nuevo trabajo"}</div>
             <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:16 }}>{editJob?"Modifica los datos del trabajo":"Completa los datos para agregar a la cola"}</div>
@@ -5689,7 +5728,7 @@ export default function App() {
             })()}
             </>)}
             <div style={{ position:"sticky", bottom:-32, margin:"8px -18px -32px", padding:"12px 18px calc(env(safe-area-inset-bottom) + 16px)", background:`linear-gradient(180deg, ${C.bg2}00, ${C.bg2} 18px)`, zIndex:5 }}>
-            <button onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button data-tab="guardar" onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editJob?"Guardar cambios":"Agregar a la cola"}
             </button>
             <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
@@ -5701,7 +5740,7 @@ export default function App() {
       {/* ── FORM: PEDIDO MÚLTIPLE ── */}
       {showForm && multiMode && (
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget) cerrarForm(false);}}>
-          <div style={sheetStyle}>
+          <div ref={hojaRef} style={sheetStyle} {...HOJA_TAB}>
             <div style={handleStyle} />
             <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>Pedido con múltiples productos</div>
             <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:20 }}>Agrupa varios productos en un solo pedido para un cliente</div>
@@ -5853,7 +5892,7 @@ export default function App() {
               <input style={inputSt} placeholder="Instrucciones generales del pedido..." value={orderClient.notes} onChange={e=>setOrderClient(c=>({...c,notes:e.target.value}))} />
             </FormField>
 
-            <button onClick={submitOrder} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button data-tab="guardar" onClick={submitOrder} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               Crear pedido ({orderItems.filter(x=>x.fileName.trim()).length} producto{orderItems.filter(x=>x.fileName.trim()).length!==1?"s":""})
             </button>
             <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
@@ -5864,7 +5903,7 @@ export default function App() {
       {/* ── FORM: IMPRESORA ── */}
       {showPForm && (
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget){setShowPForm(false);setEditP(null);}}}>
-          <div style={sheetStyle}>
+          <div style={sheetStyle} {...HOJA_TAB}>
             <div style={handleStyle} />
             <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:22 }}>{editP?"Editar impresora":"➕ Nueva impresora"}</div>
             <FormField label="Nombre de la impresora"><input style={inputSt} placeholder="ej: Creality K1 Max" value={pForm.name} onChange={e=>setPForm(f=>({...f,name:e.target.value}))} /></FormField>
@@ -5889,7 +5928,7 @@ export default function App() {
                 ))}
               </div>
             </FormField>
-            <button onClick={submitP} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:6, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button data-tab="guardar" onClick={submitP} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:6, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editP?"Guardar cambios":"Agregar impresora"}
             </button>
             <button onClick={()=>{setShowPForm(false);setEditP(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
@@ -5901,7 +5940,7 @@ export default function App() {
       {/* ── FORM: PRODUCTO ── */}
       {showProductForm && (
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget){setShowProductForm(false);setEditProduct(null);}}}>
-          <div style={sheetStyle}>
+          <div style={sheetStyle} {...HOJA_TAB}>
             <div style={handleStyle} />
             <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{editProduct?"Editar producto":"Nuevo producto"}</div>
             <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:22 }}>Guarda un producto frecuente para añadirlo rápido a la cola</div>
@@ -5959,7 +5998,7 @@ export default function App() {
                 );
               })()}
             </FormField>
-            <button onClick={submitProduct} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
+            <button data-tab="guardar" onClick={submitProduct} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
               {editProduct?"Guardar cambios":"Guardar producto"}
             </button>
             <button onClick={()=>{setShowProductForm(false);setEditProduct(null);}} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
