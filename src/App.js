@@ -5095,6 +5095,7 @@ export default function App() {
           <button key={k} role="radio" aria-checked={densidad===k} aria-label={l} title={l} onClick={()=>setDensidad(k)} style={{ flex:1, minHeight:34, padding:"0 6px", borderRadius:C.rPill, border:"none", cursor:"pointer", fontSize:"var(--fs-aux)", fontWeight:800, background:densidad===k?C.orange:"transparent", color:densidad===k?"#191513":C.t2 }}>{corto ? c : l}</button>
         ))}
       </div>
+      <div style={{ fontSize:"var(--fs-aux)", color:C.t4, textAlign:"center", marginTop:6 }}>Versión {(process.env.REACT_APP_VERSION || "dev").slice(0,7)}</div>
     </div>
   );
   const TextoArranque = () => {
