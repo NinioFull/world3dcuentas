@@ -53,6 +53,13 @@ for (let i = 0; i < 4; i++) memoria.jobs["r" + i] = { fileName: "Soporte de mand
 // Zonas de ejemplo para el mapa de clientes
 { const zs = ["Equipetrol", "Plan 3000", "Norte (Banzer)", "Cochabamba", "Equipetrol", "Urubó / Porongo", "Centro (dentro del 2do anillo)", "Montero", "Sur (Santos Dumont)"];
   Object.values(memoria.jobs).forEach((j, i) => { if (j.clientName && i % 4 !== 3) j.zona = zs[i % zs.length]; }); }
+// Miniaturas de ejemplo de los archivos de las impresoras (en la real las sube el puente)
+{ const svg = (cuerpo) => "data:image/svg+xml;base64," + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2b2b2b"/>${cuerpo}</svg>`);
+  memoria.miniaturas = {
+    d0d0d0d0d0d0d0d0d0d0d0d1: { img: svg('<rect x="30" y="64" width="36" height="10" fill="#F1841B"/><rect x="44" y="34" width="8" height="30" fill="#F1841B"/><circle cx="48" cy="26" r="14" fill="#F1841B"/>') },
+    d0d0d0d0d0d0d0d0d0d0d0d2: { img: svg('<path d="M20 70 L48 20 L76 70 Z" fill="#E9521E"/>') },
+    d0d0d0d0d0d0d0d0d0d0d0d3: { img: svg('<rect x="22" y="30" width="52" height="40" rx="6" fill="#9C8E85"/>') },
+  }; }
 let sec = 100;
 const oyentes = [];
 const avisar = (col) => oyentes.filter(o => o.col === col).forEach(o => o.cb(foto(col)));
@@ -101,6 +108,14 @@ export const setDoc = DEMO
 export const updateDoc = DEMO
   ? async (ref, data) => { const c = memoria[ref.col] || {}; c[ref.id] = { ...(c[ref.id] || {}), ...data }; avisar(ref.col); }
   : (...a) => { escrito("update", a[0], a[1]); return sinEsperarRed(fs.updateDoc(...a)); };
+// Un documento de una vez: primero el guardado en el aparato (no gasta lecturas), si no, del servidor. null si no existe.
+export const leerUno = DEMO
+  ? async (ref) => { const d = (memoria[ref.col] || {})[ref.id]; return d ? { ...d } : null; }
+  : async (ref) => {
+      try { const c = await fs.getDocFromCache(ref); if (c.exists()) return c.data(); } catch (e) {}
+      const d = await fs.getDoc(ref);
+      return d.exists() ? d.data() : null;
+    };
 // Consultas con filtro (en demo se ignora el filtro: la base de ejemplo es chica)
 export const query = DEMO ? (ref) => ref : fs.query;
 export const where = DEMO ? () => null : fs.where;

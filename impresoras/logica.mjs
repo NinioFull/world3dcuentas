@@ -100,6 +100,7 @@ export function limpiarMaquina(m) {
 function limpiarArchivos(lista) {
   return lista.filter((a) => a && typeof a === "object" && a.n).slice(0, 60).map((a) => ({
     n: texto(a.n, 120), p: texto(a.p || a.n, 240), s: numero(a.s), g: numero(a.g), t: numero(a.t),
+    ...(/^[a-f0-9]{24}$/.test(String(a.m || "")) ? { m: String(a.m) } : {}),   // clave de la miniatura (colección miniaturas)
   }));
 }
 

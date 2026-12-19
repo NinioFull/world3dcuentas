@@ -13,6 +13,9 @@
 // latido y a la hora justa pregunta al Manager si sigue en pie (máquina libre, sin error, cama confirmada libre);
 // recién ahí le da la orden a la impresora, revisa que haya arrancado y cuenta cómo le fue.
 //
+// Miniaturas: la imagen de la pieza que el laminador guarda en cada archivo (Creality la sirve por HTTP, la Elegoo
+// la da por MQTT). Se sube una sola vez por archivo y el Manager la muestra al lado del nombre.
+//
 // También: cámara en vivo cuando alguien la abre en el Manager (por el canal de tiempo real de Supabase,
 // cifrado y con un nombre secreto sacado de la clave), y se actualiza solo cuando sale una versión nueva.
 
@@ -27,13 +30,14 @@ import { spawn, execFileSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const VERSION = "1.3.4";
+const VERSION = "1.4.0";
 // Clave pública del sitio (la misma que usa la web): solo sirve para el canal de la cámara
 const SUPABASE_RT = "wss://swlmlwmjicsewwtudeah.supabase.co/realtime/v1/websocket";
 const SUPABASE_KEY = "sb_publishable_pbWjcSpwmO1fhBNiYVAoow_OsUHX-y0";
 const CARPETA = path.dirname(fileURLToPath(import.meta.url));
 const ARCH_CONFIG = process.env.PUENTE_CONFIG || path.join(CARPETA, "puente.json");
 const ARCH_LOG = path.join(CARPETA, "puente.log");
+const ARCH_MINIS = path.join(CARPETA, "miniaturas.json");
 const PROBAR = process.argv.includes("--probar");
 
 const ESTADOS_OCUPADA = new Set(["preparando", "imprimiendo", "pausada"]);
@@ -189,6 +193,7 @@ function archivosDe(x) {
         s: numOk(v.timeCost ?? v.print_time ?? v.printTime ?? v.estimate_time ?? v.estimatedTime ?? v.total_time ?? v.time_cost),
         g: numOk(v.filamentWeight ?? v.filament_weight ?? v.weight ?? v.total_filament_used),
         t: fechaMs(v.create_time ?? v.createTime ?? v.ctime ?? v.mtime ?? v.modify_time ?? v.modified ?? v.date),
+        th: [v.thumbnail, v.thumb, v.thumbnail_path].find((t) => typeof t === "string" && t.trim()) || null,   // dónde está la miniatura (Creality)
       });
       for (const k in v) if (v[k] && typeof v[k] === "object") recorrer(v[k], prof + 1);
     } else for (const k in v) recorrer(v[k], prof + 1);
@@ -203,6 +208,9 @@ const huella = (lista) => createHash("sha1").update(JSON.stringify(lista || []))
 // Lo que se manda de los archivos de una impresora (solo cuando cambió, así no se escribe de más)
 function guardarArchivos(p, lista, muestra) {
   if (!lista) return;
+  p.archivosCrudos = lista;
+  lista = conMiniaturas(p, lista);
+  if (!PROBAR) setTimeout(() => subirMiniaturas(), 1000);
   const h = huella(lista);
   if (lista.length === 0 && muestra) { p.archivosMuestra = String(muestra).slice(0, 600); log(`${p.nombreCorto()}: no entendí la lista de archivos. Llegó: ${p.archivosMuestra.slice(0, 300)}`); }
   if (h === p.archivosHash) return;
@@ -210,6 +218,66 @@ function guardarArchivos(p, lista, muestra) {
   log(`${p.nombreCorto()}: ${lista.length} archivo${lista.length === 1 ? "" : "s"} guardado${lista.length === 1 ? "" : "s"} en la impresora`);
   p.alCambiar(p);
 }
+// ─── Miniaturas de los archivos ──────────────────────────────────────────────
+// Clave de cada miniatura: máquina + ruta + fecha del archivo (si se vuelve a laminar con el mismo nombre, cambia).
+// En miniaturas.json queda qué se subió (1) y qué archivos no tienen imagen (0), para no repetir.
+const minis = (() => { try { return JSON.parse(fs.readFileSync(ARCH_MINIS, "utf8")) || {}; } catch { return {}; } })();
+const fallosMini = new Map();   // clave -> cuándo falló (se reintenta en 1 h)
+let subiendoMinis = false;
+const claveMini = (p, a) => createHash("sha1").update(`${p.id}|${a.p}|${a.t || ""}`).digest("hex").slice(0, 24);
+// Lo que se manda al Manager: sin la ruta interna de la miniatura y con la clave si ya está subida
+function conMiniaturas(p, lista) {
+  return lista.map(({ th, ...a }) => { const k = claveMini(p, a); return minis[k] === 1 ? { ...a, m: k } : a; });
+}
+function guardarMinis() {
+  const claves = Object.keys(minis);
+  if (claves.length > 5000) claves.slice(0, claves.length - 4000).forEach((k) => delete minis[k]);   // no crece para siempre
+  try { fs.writeFileSync(ARCH_MINIS, JSON.stringify(minis)); } catch (e) { log("No pude guardar miniaturas.json:", e.message); }
+}
+// PNG, JPEG o WebP de verdad (no una página de error)
+const tipoImagen = (b) => !b || b.length < 60 ? null
+  : b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? "png"
+  : b[0] === 0xff && b[1] === 0xd8 ? "jpeg"
+  : b.subarray(0, 4).toString() === "RIFF" && b.subarray(8, 12).toString() === "WEBP" ? "webp" : null;
+const MAX_MINI = 500_000;   // bytes: una miniatura es de unos pocos KB; algo enorme no se sube
+async function subirMiniaturas() {
+  if (subiendoMinis || enEspera || PROBAR) return;
+  subiendoMinis = true;
+  let nuevas = 0;
+  try {
+    for (const p of [...impresoras.values()]) {
+      if (!p.vivo || !p.miniatura || !Array.isArray(p.archivosCrudos)) continue;
+      let lote = [], tam = 0, sinImagen = 0;
+      const mandar = async () => {
+        if (!lote.length) return true;
+        const r = await alManager({ accion: "miniaturas", items: lote }, 2);
+        if (!r?.ok) { log(`${p.nombreCorto()}: el Manager no recibió las miniaturas${r?.error ? " (" + r.error + ")" : ""}. Reintento más tarde.`); return false; }
+        for (const it of lote) minis[it.k] = 1;
+        nuevas += lote.length; lote = []; tam = 0; guardarMinis();
+        return true;
+      };
+      for (const a of p.archivosCrudos) {
+        const k = claveMini(p, a);
+        if (minis[k] !== undefined || Date.now() - (fallosMini.get(k) || 0) < 3600000) continue;
+        if (!p.vivo || enEspera) break;
+        const r = await p.miniatura(a).catch(() => null);
+        if (!r) { fallosMini.set(k, Date.now()); continue; }
+        if (r.no) { minis[k] = 0; sinImagen++; continue; }
+        const b64 = r.buf.toString("base64");
+        lote.push({ k, maquina: p.id, tipo: r.tipo, d: b64 }); tam += b64.length;
+        if (lote.length >= 10 || tam > 1_500_000) if (!(await mandar())) break;
+      }
+      if (!(await mandar())) continue;
+      if (sinImagen) guardarMinis();
+    }
+  } finally { subiendoMinis = false; }
+  if (nuevas) {
+    log(`Subí ${nuevas} miniatura${nuevas === 1 ? "" : "s"} de archivos al Manager`);
+    // Ahora la lista de cada impresora lleva la clave de su miniatura: se vuelve a mandar
+    for (const p of impresoras.values()) if (p.archivosCrudos) guardarArchivos(p, p.archivosCrudos);
+  }
+}
+
 // Espera a que la máquina arranque de verdad (preparando o imprimiendo) después de darle la orden
 async function esperarArranque(p, ms) {
   const hasta = Date.now() + ms;
@@ -397,6 +465,18 @@ class Creality {
   nombreCorto() { return this.d.hostname || this.nombre(); }
   // Carpeta de los G-code si la lista no trae la ruta: K1 en /usr/data, Hi y K2 en /mnt/UDISK
   carpeta() { return /^(CR-K1|K1|F005|F001|F002)/.test(String(this.d.model || "")) ? "/usr/data/printer_data/gcodes" : "/mnt/UDISK/printer_data/gcodes"; }
+  // Miniatura de un archivo: la sirve la web de la impresora (puerto 80) en /downloads/humbnail/<nombre>.png
+  async miniatura(a) {
+    let ruta = a.th && a.th.includes("local_gcode/") ? a.th.split("local_gcode").pop() : "/humbnail/" + a.n.replace(ES_GCODE, "") + ".png";
+    ruta = "/downloads" + ruta.replace(/\/+/g, "/").split("/").map(encodeURIComponent).join("/");
+    try {
+      const r = await fetch(`http://${this.ip}${ruta}`, { signal: AbortSignal.timeout(8000) });
+      if (r.status === 404) return { no: true };
+      if (!r.ok) return null;
+      const buf = Buffer.from(await r.arrayBuffer()), tipo = tipoImagen(buf);
+      return !tipo || buf.length > MAX_MINI ? { no: true } : { buf, tipo };
+    } catch { return null; }
+  }
   // Lista de archivos: por una conexión aparte (algunas cierran después de responder), juntando lo que llegue en 6 s
   listar() {
     return new Promise((res) => {
@@ -593,6 +673,19 @@ class Elegoo {
     if (!r) return null;
     const lista = archivosDe(r.result ?? r);
     return { lista, muestra: lista.length ? null : JSON.stringify(r) };
+  }
+  // Miniatura de un archivo (método 1045): llega en base64
+  async miniatura(a) {
+    const r = await this.pedir(1045, { storage_media: "local", file_name: a.n }, 10000);
+    if (!r) return null;
+    const res = r.result ?? r, cod = Number(res?.error_code ?? 0) || 0;
+    const b64 = typeof res?.thumbnail === "string" ? res.thumbnail.replace(/^data:[^,]*,/, "") : "";
+    if (!b64) {
+      if (!this.avisoMini) { this.avisoMini = true; log(`${this.nombreCorto()}: la miniatura no vino${cod ? " (código " + cod + ")" : ""}. Llegó: ${JSON.stringify(r).slice(0, 300)}`); }
+      return { no: true };
+    }
+    const buf = Buffer.from(b64, "base64"), tipo = tipoImagen(buf);
+    return !tipo || buf.length > MAX_MINI ? { no: true } : { buf, tipo };
   }
   // Imprimir un archivo de la memoria de la Elegoo (método 1020). Si pide nivelar (1026), se reintenta nivelando.
   async arrancar(ruta) {
@@ -892,7 +985,11 @@ if (PROBAR) {
       const r = p.vivo ? await p.listar().catch(() => null) : null;
       if (!r) console.log("   Archivos: no respondió la lista");
       else if (!r.lista.length) console.log("   Archivos: llegó algo que no entendí: " + String(r.muestra).slice(0, 400));
-      else { console.log(`   Archivos (${r.lista.length}):`); r.lista.slice(0, 8).forEach((a) => console.log("   · " + a.p)); }
+      else {
+        console.log(`   Archivos (${r.lista.length}):`); r.lista.slice(0, 8).forEach((a) => console.log("   · " + a.p));
+        const mini = p.miniatura ? await p.miniatura(r.lista[0]).catch(() => null) : null;
+        console.log("   Miniatura del primero: " + (!mini ? "no respondió" : mini.no ? "no tiene" : `${mini.tipo}, ${Math.round(mini.buf.length / 1024)} KB`));
+      }
     }
     for (const p of impresoras.values()) p.cerrar();
     process.exit(0);
@@ -914,6 +1011,7 @@ if (PROBAR) {
   setInterval(revisarAgenda, 5000);
   setTimeout(() => listarTodas(), 20000);
   setInterval(() => listarTodas(), 60000);   // cada máquina, como mucho cada 10 min
+  setInterval(() => subirMiniaturas(), 15 * 60000);   // las que fallaron se reintentan
   process.on("SIGINT", () => process.exit(0));
   // Un error raro no apaga el puente: se anota y sigue
   process.on("uncaughtException", (e) => log("Error:", e?.stack || e));

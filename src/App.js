@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { initializeApp } from "firebase/app";
 import {
   getFirestore, collection, onSnapshot, addDoc, updateDoc,
-  deleteDoc, doc, setDoc, runTransaction, query, where, getDocs, alEscribir,
+  deleteDoc, doc, setDoc, runTransaction, query, where, getDocs, alEscribir, leerUno,
 } from "./datos";
 import { ZONAS, zonaDeTexto, zonaPorNombre } from "./zonas";
 import { getAuth, onAuthStateChanged, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
@@ -148,6 +148,40 @@ const nombreArchivo = (a) => {
   const h = tiempo ? tiempo.replace(/(\d+)h(\d+)m?/i, "$1 h $2 min").replace(/^(\d+)m$/i, "$1 min") : null;
   return { nombre: t, meta: [mat && mat.toUpperCase(), capa && `${capa.replace(".", ",")} mm`, h].filter(Boolean).join(" · ") };
 };
+// ─── Miniaturas de los archivos de las impresoras ────────────────────────────
+// El puente sube la imagen de cada archivo a miniaturas/<clave> y en la lista de archivos de la máquina viene la clave (m).
+// Se leen solo cuando aparecen en pantalla y quedan guardadas en el aparato (no se vuelven a pedir).
+const MINIS = new Map(), MINIS_PEND = new Map();
+const cargarMini = (k) => {
+  if (MINIS.has(k)) return Promise.resolve(MINIS.get(k));
+  if (!MINIS_PEND.has(k)) MINIS_PEND.set(k, leerUno(doc(db, "miniaturas", k)).then(d => { const src = d && typeof d.img === "string" && d.img.startsWith("data:image/") ? d.img : null; MINIS.set(k, src); return src; })
+    .catch(() => null).finally(() => MINIS_PEND.delete(k)));
+  return MINIS_PEND.get(k);
+};
+const sinExt = (t) => String(t || "").split("/").pop().replace(/\.(gcode|bgcode|g)$/i, "");
+// La entrada de la lista de archivos de la máquina que corresponde a un archivo (el que imprime o uno programado)
+const archivoDeMaq = (m, nombre) => { const n = sinExt(nombre); return n && Array.isArray(m?.archivos) ? m.archivos.find(a => sinExt(a.n) === n || sinExt(a.p) === n) || null : null; };
+function Miniatura({ k, size = 48, alt = "" }) {
+  const [src, setSrc] = useState(() => (k ? MINIS.get(k) : null) || null);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!k) { setSrc(null); return; }
+    if (MINIS.has(k)) { setSrc(MINIS.get(k)); return; }
+    let vivo = true;
+    const traer = () => cargarMini(k).then(x => { if (vivo) setSrc(x); });
+    // Solo cuando se ve (en una lista larga no se piden las 60 de golpe)
+    if (typeof IntersectionObserver === "undefined" || !ref.current) { traer(); return () => { vivo = false; }; }
+    const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); traer(); } }, { rootMargin: "120px" });
+    io.observe(ref.current);
+    return () => { vivo = false; io.disconnect(); };
+  }, [k]);
+  return (
+    <div ref={ref} style={{ width:size, height:size, borderRadius:C.rSm, background: src ? "#ECECEC" : C.bg4, border:`1px solid ${C.bg5}`, overflow:"hidden", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
+      {src ? <img src={src} alt={alt} loading="lazy" style={{ width:"100%", height:"100%", objectFit:"contain" }} />
+        : <Package size={Math.round(size * .45)} color={C.t4} aria-hidden="true" />}
+    </div>
+  );
+}
 const HIST_KEY = "w3d-historial-v1", HIST_DIAS = 21;
 const leerHistorial = () => { try { const h = JSON.parse(localStorage.getItem(HIST_KEY) || "null"); if (h && Array.isArray(h.docs)) return h; } catch (e) {} return { at: 0, docs: [] }; };
 const guardarHistorial = (h) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) { /* sin lugar: queda solo en memoria */ } };
@@ -167,12 +201,12 @@ const ESTADO_M = {
 };
 const MAQ_DEMO = [
   { id:"creality-k1max", marca:"Creality", modelo:"K1 Max", nombre:"K1Max-3A2F", ip:"192.168.1.40", estado:"imprimiendo", archivo:"Soporte_pikachu_x2", progreso:22, faltaSeg:5880, printer:"p1", camara:true, at:Date.now(), ultimaFin:Date.now()-26*3600000,
-    archivos:[{ n:"K1M_Trofeo_padel_PLA_3h30m.gcode", p:"/usr/data/printer_data/gcodes/K1M_Trofeo_padel_PLA_3h30m.gcode", s:12600, g:88, t:Date.now()-2*86400000 },
-              { n:"Soporte_pikachu_x2.gcode", p:"/usr/data/printer_data/gcodes/Soporte_pikachu_x2.gcode", s:8400, g:61, t:Date.now()-3*86400000 },
+    archivos:[{ n:"K1M_Trofeo_padel_PLA_3h30m.gcode", p:"/usr/data/printer_data/gcodes/K1M_Trofeo_padel_PLA_3h30m.gcode", s:12600, g:88, t:Date.now()-2*86400000, m:"d0d0d0d0d0d0d0d0d0d0d0d1" },
+              { n:"Soporte_pikachu_x2.gcode", p:"/usr/data/printer_data/gcodes/Soporte_pikachu_x2.gcode", s:8400, g:61, t:Date.now()-3*86400000, m:"d0d0d0d0d0d0d0d0d0d0d0d2" },
               { n:"llavero_leo_PLA_0.2_35m.gcode", p:"/usr/data/printer_data/gcodes/llavero_leo_PLA_0.2_35m.gcode", s:2100, g:7, t:Date.now()-5*86400000 }] },
   { id:"creality-hi-7c1d", marca:"Creality", modelo:"Creality Hi", nombre:"Hi-7C1D", ip:"192.168.1.41", estado:"imprimiendo", archivo:"llavero_nightwing_negro", progreso:61, faltaSeg:1500, printer:"p2", at:Date.now(), cambioAt:Date.now()-40*60000 },
   { id:"elegoo-CC2DEMO", marca:"Elegoo", modelo:"Centauri Carbon 2", nombre:"Centauri Carbon 2", ip:"192.168.1.42", estado:"pausada", archivo:"PortaMochilas", progreso:48, faltaSeg:3600, printer:"p3", at:Date.now(), cambioAt:Date.now()-5*60000,
-    archivos:[{ n:"ECC2_PortaMochilas_PETG.gcode", p:"ECC2_PortaMochilas_PETG.gcode", s:10800 }, { n:"ECC2_Llavero_corazon_x5.gcode", p:"ECC2_Llavero_corazon_x5.gcode", s:5400 }] },
+    archivos:[{ n:"ECC2_PortaMochilas_PETG.gcode", p:"ECC2_PortaMochilas_PETG.gcode", s:10800, m:"d0d0d0d0d0d0d0d0d0d0d0d3" }, { n:"ECC2_Llavero_corazon_x5.gcode", p:"ECC2_Llavero_corazon_x5.gcode", s:5400 }] },
   { id:"creality-hi-90be", marca:"Creality", modelo:"Creality Hi", nombre:"Hi-90BE", ip:"192.168.1.43", estado:"libre", printer:null, at:Date.now() },
 ];
 const DENSIDAD = { PLA:1.24, PETG:1.27, ABS:1.04, ASA:1.07, TPU:1.21, NYLON:1.14 };
@@ -2178,9 +2212,12 @@ export default function App() {
           </div>
         )}
         </div>
-        {archivo && (
-          <div title={sinPedido ? viva.archivo : archivo} style={{ fontSize:"var(--fs-sec)", color:C.t1, fontWeight:800, marginTop:10, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{archivo}</div>
-        )}
+        {archivo && (() => { const ent = viva && OCUPADA_M.concat("terminada").includes(viva.estado) ? archivoDeMaq(mq, viva.archivo) : null; return (
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:10, minWidth:0 }}>
+            {ent?.m && <Miniatura k={ent.m} size={52} alt={`Lo que está imprimiendo: ${nombreArchivo(viva.archivo).nombre}`} />}
+            <div title={sinPedido ? viva.archivo : archivo} style={{ flex:1, minWidth:0, fontSize:"var(--fs-sec)", color:C.t1, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{archivo}</div>
+          </div>
+        ); })()}
         {sinPedido && (
           <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"var(--fs-aux)", color:C.orange, fontWeight:800, marginTop:2 }}>
             <span aria-hidden="true" style={{ width:8, height:8, borderRadius:"50%", background:C.orange, flexShrink:0 }} />Sin pedido vinculado
@@ -2198,7 +2235,7 @@ export default function App() {
         {!archivo && <div style={{ fontSize:"var(--fs-aux)", color:C.t4, marginTop:8 }}>{pend>0?`${pend} trabajo${pend>1?"s":""} esperando`:"Sin trabajos pendientes"}</div>}
         {mq && progDeMaq(mq.id).map(x => { const falta = esperaCama(x, mq); return (
           <div key={x.id} style={{ display:"flex", alignItems:"center", gap:8, marginTop:8, padding:"8px 10px", background:C.bg3, border:`1px solid ${falta ? C.orange+"88" : C.bg5}`, borderRadius:C.rSm, minWidth:0 }}>
-            <CalendarClock size={16} color={C.orange} aria-hidden="true" style={{ flexShrink:0 }} />
+            {archivoDeMaq(mq, x.ruta || x.archivo)?.m ? <Miniatura k={archivoDeMaq(mq, x.ruta || x.archivo).m} size={40} /> : <CalendarClock size={16} color={C.orange} aria-hidden="true" style={{ flexShrink:0 }} />}
             <div style={{ flex:1, minWidth:0 }}>
               <div style={{ fontSize:"var(--fs-sec)", color:C.t1, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={x.archivo}>{x.estado === "arrancando" ? "Arrancando" : hhmmProg(x.hora)} · {nombreArchivo(x.archivo).nombre || x.archivo}</div>
               <div style={{ fontSize:"var(--fs-aux)", color: falta ? C.orange : C.t3, fontWeight: falta ? 800 : 600 }}>{falta ? "Retirá la pieza y confirmá: si no, no arranca" : x.pedido ? `Pedido: ${x.pedido}` : "Sin pedido vinculado"}</div>
@@ -4723,9 +4760,10 @@ export default function App() {
           </div>
           {archivos.length > 6 && <input type="search" value={progM.busca} onChange={e=>set({ busca:e.target.value })} placeholder={`Buscar entre los ${archivos.length} archivos`} aria-label="Buscar archivo" style={{ ...campo, marginBottom:8 }} />}
           {archivos.length > 0 ? (
-            <div role="radiogroup" aria-label="Archivo" style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:240, overflowY:"auto" }}>
+            <div role="radiogroup" aria-label="Archivo" style={{ display:"flex", flexDirection:"column", gap:6, maxHeight:300, overflowY:"auto" }}>
               {lista.map(a => { const sel = progM.ruta === a.p && !manual, na = nombreArchivo(a.n); return (
-                <button key={a.p} role="radio" aria-checked={sel} onClick={()=>set({ ruta:a.p, manual:"" })} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"10px 12px", minHeight:50, background: sel ? C.orangeBg : C.bg3, border:`1px solid ${sel ? C.orange : C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
+                <button key={a.p} role="radio" aria-checked={sel} onClick={()=>set({ ruta:a.p, manual:"" })} style={{ display:"flex", alignItems:"center", gap:10, textAlign:"left", padding:"8px 12px 8px 8px", minHeight:50, background: sel ? C.orangeBg : C.bg3, border:`1px solid ${sel ? C.orange : C.bg5}`, borderRadius:C.rMd, cursor:"pointer", color:C.t1 }}>
+                  <Miniatura k={a.m} size={56} />
                   <div style={{ flex:1, minWidth:0 }}>
                     <div style={{ fontSize:"var(--fs-base)", fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={a.n}>{na.nombre || a.n}</div>
                     <div style={{ fontSize:"var(--fs-aux)", color:C.t3 }}>{[a.s ? String(na.meta||"").split(" · ").filter(x => !/\d\s*(h|min)\b/.test(x)).join(" · ") : na.meta, a.s ? fmtTime(Math.round(a.s / 60)) : null, a.g ? `${Math.round(a.g)} g` : null, a.t ? new Date(a.t).toLocaleDateString("es-ES", { day:"numeric", month:"short" }) : null].filter(Boolean).join(" · ") || a.n}</div>
