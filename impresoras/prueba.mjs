@@ -167,4 +167,13 @@ guardar("programadas/pr4", { maquina: "creality-k1max", archivo: "x.gcode", hora
 assert.equal((await enviar({ ...K, fuente: "pc", accion: "reclamar", id: "pr4", local: { estado: "libre" } })).ok, true);
 await enviar({ ...K, fuente: "pc", accion: "resultado", id: "pr4", arranco: false, motivo: "no arrancó en 2 minutos" });
 assert.equal(db.get("programadas/pr4").estado, "fallo"); assert.match(db.get("programadas/pr4").motivo, /2 minutos/);
+
+// ── Miniaturas ──
+const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(120, 7)]).toString("base64");
+const mk = "0123456789abcdef01234567";
+const mi = await enviar({ ...K, fuente: "pc", accion: "miniaturas", items: [{ k: mk, maquina: "creality-k1max", tipo: "png", d: png }, { k: "../malo", maquina: "x", tipo: "png", d: png }, { k: "fedcba9876543210fedcba98", maquina: "creality-k1max", tipo: "gif", d: png }] });
+assert.equal(mi.ok, true); assert.equal(mi.guardadas, 1, "solo la válida");
+assert.ok(db.get("miniaturas/" + mk).img.startsWith("data:image/png;base64,"));
+assert.equal(limpiarMaquina({ id: "abc", estado: "libre", archivos: [{ n: "a.gcode", m: mk }, { n: "b.gcode", m: "<script>" }] }).archivos.map((a) => a.m).join(","), mk + ",", "la clave pasa, basura no");
+assert.equal((await enviar({ clave: "mal-mal-mal-mal-mal-mal", accion: "miniaturas", items: [] })).s, 401);
 console.log("Puente: todo bien");

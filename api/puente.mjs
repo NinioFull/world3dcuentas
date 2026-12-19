@@ -125,6 +125,18 @@ async function resultado(cuerpo, ahora) {
   return { ok: true };
 }
 
+// ─── Miniaturas de los archivos ──────────────────────────────────────────────
+// El puente sube una vez la imagen de cada archivo (la que guarda el laminador). Va en miniaturas/<clave>, aparte de
+// maquinas/<id>, para que el Manager la lea solo cuando la muestra (y la guarde en el aparato) y no en cada cambio de estado.
+const TIPOS_MINI = new Set(["png", "jpeg", "webp"]);
+async function guardarMiniaturas(cuerpo, ahora) {
+  const items = (Array.isArray(cuerpo.items) ? cuerpo.items : []).slice(0, 12)
+    .filter((x) => x && /^[a-f0-9]{24}$/.test(String(x.k)) && /^[\w-]{3,64}$/.test(String(x.maquina || "")) && TIPOS_MINI.has(x.tipo)
+      && typeof x.d === "string" && x.d.length > 80 && x.d.length < 700000 && /^[A-Za-z0-9+/]+=*$/.test(x.d));
+  for (const x of items) await escribir(`miniaturas/${x.k}`, { maquina: String(x.maquina), img: `data:image/${x.tipo};base64,${x.d}`, at: ahora });
+  return { ok: true, guardadas: items.length };
+}
+
 export async function POST(request) {
   let cuerpo;
   try { cuerpo = await request.json(); } catch { return Response.json({ error: "JSON no válido" }, { status: 400 }); }
@@ -148,6 +160,7 @@ export async function POST(request) {
     if (cuerpo.latido) await escribir("config/puente", { ...latido, activo: fuente });
     if (cuerpo.accion === "reclamar") return Response.json(await reclamar(cuerpo, ahora));
     if (cuerpo.accion === "resultado") return Response.json(await resultado(cuerpo, ahora));
+    if (cuerpo.accion === "miniaturas") return Response.json(await guardarMiniaturas(cuerpo, ahora));
 
     const maquinas = (Array.isArray(cuerpo.maquinas) ? cuerpo.maquinas : []).slice(0, 12).map(limpiarMaquina).filter(Boolean);
     let cerrados = 0;
