@@ -1374,7 +1374,10 @@ export default function App() {
         ...(data.status==="shipped"&&editJob.status!=="shipped"?{shippedAt:Date.now()}:{})});
       toast_("Trabajo actualizado");
     } else {
-      const nuevo = await addDoc(collection(db,"jobs"),{...data,remaining:minutosTotales(data),createdAt:Date.now(),startedAt:null,endedAt:null,shippedAt:null,priority:Date.now()});
+      // Se puede anotar ya empezado, terminado o entregado: van las fechas de ese estado. Sin shippedAt, un entregado
+      // no lo trae ninguna de las escuchas en vivo y no se ve hasta la próxima bajada del historial.
+      const t = Date.now(), fin = ["done","shipping","shipped"].includes(data.status), imp = data.status==="printing";
+      const nuevo = await addDoc(collection(db,"jobs"),{...data,remaining:fin?0:minutosTotales(data),createdAt:t,startedAt:imp?t:null,...(imp?{runStart:t}:{}),endedAt:fin?t:null,shippedAt:data.status==="shipped"?t:null,priority:t});
       if (data.consultaId) marcarConsultaConfirmada(db, data.consultaId, jobsDeConsulta(data.consultaId, nuevo && nuevo.id ? [nuevo.id] : []));
       // Anotado desde un pedido web (cotización): el pedido pasa a "en producción" y su seguimiento se mueve con este trabajo
       if (data.webPedido) {
@@ -1397,7 +1400,7 @@ export default function App() {
           createdAt: Date.now(),
         });
       }
-      toast_("Agregado a la cola");
+      toast_(data.status==="shipped" ? "Guardado como entregado: está en Envíos › Ya entregados" : "Agregado a la cola");
     }
     borrarBorr(editJob ? BORR.edicion : BORR.trabajo); setBorradorAviso(null);
     setForm(J0); setShowForm(false); setEditJob(null);
