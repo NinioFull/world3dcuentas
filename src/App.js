@@ -8,7 +8,7 @@ import { ZONAS, zonaDeTexto, zonaPorNombre } from "./zonas";
 import { getAuth, onAuthStateChanged, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
 import { C, STATUS, COLORS, ISOTIPO, FUENTE_TEXTO, etiquetaColor } from "./tema";
 import "./estilos.css";
-import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupabase, cargarPedidos, cambiarEstadoPedido, numPedido, partirNombre } from "./web";
+import { sb, DEMO, esAdmin, sesionGuardada, entrarConGoogle, salir as salirSupabase, cargarPedidos, cambiarEstadoPedido, actualizarPedido, ESTADO_WEB, numPedido, partirNombre } from "./web";
 import WebView from "./WebView";
 import LoginView from "./LoginView";
 import Icono from "./Icono";
@@ -566,7 +566,9 @@ export default function App() {
   const vivaDe = (pid) => { const m = maqDe(pid); return m && puenteVivo && m.estado !== "apagada" ? m : null; };
   const pidDeMaq = (m) => printers.find(p => maqDe(p.id)?.id === m.id)?.id || null;
   // jobs: con el tiempo restante calculado al momento. Si la impresora está conectada, manda lo que dice ella.
-  const jobs = useMemo(() => jobsDb.map(j => {
+  // Los cancelados van aparte (cancelados): así no cuentan en la cola, los clientes, los sellos ni las estadísticas.
+  const cancelados = useMemo(() => jobsDb.filter(j => j.status === "cancelled").sort((a,b) => (b.canceladoAt||0) - (a.canceladoAt||0)), [jobsDb]);
+  const jobs = useMemo(() => jobsDb.filter(j => j.status !== "cancelled").map(j => {
     if (j.status !== "printing" || !j.runStart) return j;
     const pasados = Math.floor(Math.max(0, ahora - j.runStart) / 60000);  // el reloj de la pantalla puede ir unos segundos atrás
     let rem = Math.max(0, (Number(j.remaining) || 0) - pasados);
@@ -648,6 +650,7 @@ export default function App() {
   const [matCosts, setMatCosts] = useState({});
   const [operacion, setOperacion] = useState(OP0);
   const [recontactos, setRecontactos] = useState({});
+  const [cotizadasWeb, setCotizadasWeb] = useState({});   // cotizaciones web con precio ya enviado
   // Colores que agregás desde el Manager (se suman a los del catálogo). config/colores = { lista: [{ nombre, recargo }] }
   const [coloresExtra, setColoresExtra] = useState([]);
   const [nuevoColor, setNuevoColor] = useState(null);   // { aplicar: (nombre) => ..., nombre, recargo }   // clave de cliente → cuándo se le escribió
@@ -746,7 +749,7 @@ export default function App() {
   useEffect(() => {
     if (!admin) return;
     const atender = pedidos.filter(p => p.estado === "enviado" || p.estado === "pago confirmado");
-    ponerNumerito(atender.length);
+    ponerNumerito(atender.filter(p => !cotizadaWeb(p)).length);
     if (!pedidosListos.current) return;          // todavía no llegó la primera carga
     if (avisados.current === null) {
       const previos = leerAvisados();
@@ -761,16 +764,50 @@ export default function App() {
     guardarAvisados(avisados.current);
     sonarCampana();
     setAvisoNuevo({ ...nuevos[0], otros: nuevos.length - 1 });
-  }, [pedidos, admin]);
+  }, [pedidos, admin, cotizadasWeb]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cambiarEstadoWeb = async (p, estado) => {
+  // ── Cotizaciones web: a cuáles ya les pasaste precio (config/cotizacionesWeb: { id del pedido: { at, precio } }) ──
+  const cotizadaWeb = (p) => p.tipo === "cotizacion" && p.estado === "enviado" ? cotizadasWeb[p.id] || null : null;
+  const marcarCotizada = (id, v) => { setCotizadasWeb(m => ({ ...m, [id]: v })); return setDoc(doc(db,"config","cotizacionesWeb"), { ...cotizadasWeb, [id]: v }, { merge:true }); };
+  const cambiarPedidoLocal = (id, cambios) => setPedidos(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x));
+
+  const ponerEstadoWeb = async (p, estado) => {
+    // Con vale: al volver a "enviado" se pasa antes por "cancelado", que es lo que le devuelve el saldo al vale
+    if (estado === "enviado" && p.estado !== "cancelado" && /^VALE/.test(p.codigo || "")) await cambiarEstadoPedido(p.id, "cancelado");
+    await cambiarEstadoPedido(p.id, estado);
+    cambiarPedidoLocal(p.id, { estado });
+  };
+  const cambiarEstadoWeb = async (p, estado, volviendo = false) => {
     try {
-      await cambiarEstadoPedido(p.id, estado);
-      setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado } : x));
-      if (p.tipo === "cotizacion" && p.estado === "enviado" && estado === "cancelado") toast_(`${numPedido(p)} pasó a Cotizaciones no aceptadas`, "ok", () => cambiarEstadoWeb({ ...p, estado }, p.estado));
-      else if (estado === "enviado") toast_(`${numPedido(p)} volvió a Cotizaciones abiertas`);
-      else toast_(`${numPedido(p)} → ${estado}. Avisale por WhatsApp desde la tarjeta`);
+      // Reabrir un pedido cancelado recupera también sus trabajos
+      const suyos = p.estado === "cancelado" ? cancelados.filter(j => j.webPedido === p.id) : [];
+      if (suyos.length) { estado = "en produccion"; await Promise.all(suyos.map(j => updateDoc(doc(db,"jobs",j.id), datosRecuperado(j)))); }
+      await ponerEstadoWeb(p, estado);
+      const eti = estado === "enviado" ? (p.tipo === "cotizacion" ? "Cotizaciones abiertas" : "Esperando pago") : ESTADO_WEB[estado]?.label || estado;
+      if (volviendo || p.estado === "cancelado") { toast_(`${numPedido(p)} volvió a «${eti}»`); return; }
+      const msg = p.tipo === "cotizacion" && p.estado === "enviado" && estado === "cancelado" ? `${numPedido(p)} pasó a Cotizaciones no aceptadas` : `${numPedido(p)} → ${eti}${estado === "cancelado" ? "" : ". Avisale por WhatsApp desde la tarjeta"}`;
+      toast_(msg, "ok", () => cambiarEstadoWeb({ ...p, estado }, p.estado, true));
     } catch (e) { toast_("No se pudo cambiar el estado: " + (e.message || e), "err"); }
+  };
+  // "Ya le pasé precio": queda guardado el monto y la cotización pasa a esperar respuesta
+  const pasarPrecioWeb = async (p, precio) => {
+    const antes = Number(p.total) || 0, marca = cotizadasWeb[p.id] || null;
+    try {
+      await actualizarPedido(p.id, { total: precio }); cambiarPedidoLocal(p.id, { total: precio });
+      marcarCotizada(p.id, { at: Date.now(), precio });
+      toast_(`${numPedido(p)}: precio enviado, ${fmtMoney(precio)}`, "ok", async () => {
+        try { await actualizarPedido(p.id, { total: antes }); cambiarPedidoLocal(p.id, { total: antes }); marcarCotizada(p.id, marca); toast_("Se deshizo el cambio"); } catch (e) { toast_("No se pudo deshacer: " + (e.message || e), "err"); }
+      });
+    } catch (e) { toast_("No se pudo guardar el precio: " + (e.message || e), "err"); }
+  };
+  // "Aceptó": con pago completo, adelanto o nada. Si es un carrito del catálogo entra directo a la cola; si no, abre el trabajo para completarlo
+  const aceptarCotizacion = async (p, { precio, adelanto }) => {
+    try {
+      if (precio !== (Number(p.total) || 0)) { await actualizarPedido(p.id, { total: precio }); cambiarPedidoLocal(p.id, { total: precio }); }
+      const q = { ...p, total: precio };
+      if (p.origen === "carrito" && p.items.length && p.items.every(it => Number(it.precio) > 0)) await pasarACola(q, { adelanto });
+      else anotarDesdeWeb(q, { precio, adelanto });
+    } catch (e) { toast_("No se pudo aceptar la cotización: " + (e.message || e), "err"); }
   };
 
   // Un pedido web pagado entra a la cola: un trabajo por ítem, con el pago ya registrado como adelanto
@@ -778,16 +815,18 @@ export default function App() {
   // el trabajo se anota a mano con su nombre corto y su precio real, o se relaciona con uno ya anotado.
   const esCotizacionWeb = (p) => p.tipo === "cotizacion" || p.origen === "formulario" || !p.items.some(it => Number(it.precio) > 0);
   const datoNota = (p, etiqueta) => { const m = new RegExp("^" + etiqueta + ":\\s*(.+)$", "im").exec(p.nota || ""); return m ? m[1].trim() : ""; };
-  const anotarDesdeWeb = (p) => {
+  const anotarDesdeWeb = (p, trato) => {
     const texto = (p.items[0]?.nombre || "").replace(/\s+/g, " ").trim();
     const sinLinks = texto.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
     const corto = (sinLinks.split(/[.:;!?]/)[0] || sinLinks).replace(/^(quiero|necesito|me gustar[ií]a|quisiera)\s+(cotizar\s+)?/i, "").replace(/^(un|una|unos|unas|este|esta|estos|estas)\s+/i, "").trim();
     const fotos = (Array.isArray(p.fotos) ? p.fotos : []).map(r => `https://swlmlwmjicsewwtudeah.supabase.co/storage/v1/object/public/ideas/${r}`);
-    const cant = parseInt(datoNota(p, "Cantidad"), 10);
+    const cant = parseInt(datoNota(p, "Cantidad"), 10), unid = cant > 0 ? cant : 1;
+    const plata = trato && trato.precio > 0 ? { price: String(trato.precio), unitPrice: String(Math.round(trato.precio / unid * 100) / 100), deposit: trato.adelanto > 0 ? String(trato.adelanto) : "" }
+      : trato && trato.adelanto > 0 ? { deposit: String(trato.adelanto) } : {};
     abrirNuevoTrabajo({
       fileName: corto ? corto.charAt(0).toUpperCase() + corto.slice(1, 60) : `Pedido web ${numPedido(p)}`,
       clientName: p.cliente_nombre || "", clientPhone: p.cliente_telefono || "",
-      quantity: String(cant > 0 ? cant : 1), color: datoNota(p, "Color"),
+      quantity: String(unid), color: datoNota(p, "Color"), ...plata,
       notes: [`Pedido web ${numPedido(p)}`, texto, datoNota(p, "Tamaño aproximado") && `Tamaño: ${datoNota(p, "Tamaño aproximado")}`, fotos.length ? `Fotos: ${fotos.join(" ")}` : ""].filter(Boolean).join("\n"),
       webPedido: p.id, webItem: 0,
     });
@@ -808,9 +847,9 @@ export default function App() {
       if (!viejos.length) toast_(`${numPedido(p)} relacionado con "${String(job.fileName).slice(0, 40)}"`);
     } catch (e) { toast_("No se pudo relacionar: " + (e.message || e), "err"); }
   };
-  const pasarACola = async (p) => {
+  const pasarACola = async (p, trato = null) => {   // trato: { adelanto } de una cotización aceptada; sin trato, ya está todo pagado
     if (jobs.some(j => j.webPedido === p.id)) { toast_(`${numPedido(p)} ya está en la cola`); return; }
-    if (esCotizacionWeb(p)) { anotarDesdeWeb(p); return; }
+    if (!trato && esCotizacionWeb(p)) { anotarDesdeWeb(p); return; }
     const pid = printers[0]?.id ?? "";
     const notaBase = [`Pedido web ${numPedido(p)}`, p.recepcion, p.nota].filter(Boolean).join(" · ");
     const items = p.items.filter(it => !/^vale:/.test(it.id || ""));
@@ -818,10 +857,12 @@ export default function App() {
     // Se reparte ese total entre los productos según su precio de lista; lo pagado con vale de regalo
     // (p.vale_monto) es plata ya cobrada cuando se vendió el vale, así que el pedido entra como pagado completo.
     const bruto = p.items.reduce((t, it) => t + (Number(it.precio) || 0) * (Number(it.cant) || 1), 0);
-    const factor = bruto > 0 && Number(p.total) >= 0 ? Math.min(1, Number(p.total) / bruto) : 1;
+    const factor = bruto > 0 && Number(p.total) >= 0 ? (trato ? Number(p.total) / bruto : Math.min(1, Number(p.total) / bruto)) : 1;
     const precios = items.map(it => Math.round((Number(it.precio) || 0) * (Number(it.cant) || 1) * factor * 100) / 100);
     const objetivo = Math.round(items.reduce((t, it) => t + (Number(it.precio) || 0) * (Number(it.cant) || 1), 0) * factor * 100) / 100;
     if (precios.length) precios[precios.length - 1] = Math.round((precios[precios.length - 1] + objetivo - precios.reduce((a, b) => a + b, 0)) * 100) / 100;  // que sume exacto
+    let quedaAdel = trato ? Number(trato.adelanto) || 0 : Infinity;
+    const adelantos = precios.map(t => { const a = Math.min(t, quedaAdel); quedaAdel -= a; return Math.round(a * 100) / 100; });
     try {
       await Promise.all(items.map((it, i) => {
         const { nombre, color } = partirNombre(it.nombre);
@@ -832,7 +873,7 @@ export default function App() {
           fileName: nombre, printer: pid, jobType: "print",
           material: prod?.material || "", color: COLORS.includes(color) ? color : (color || prod?.color || ""),
           weight: Number(prod?.weight) || 0, duration: dur, remaining: dur * cant,
-          price: total, unitPrice: unit, quantity: cant, deposit: total,
+          price: total, unitPrice: unit, quantity: cant, deposit: adelantos[i],
           notes: [notaBase, factor < 1 ? `Con descuento (lista ${fmtMoney((Number(it.precio)||0)*cant)})` : "", Number(p.vale_monto) > 0 && i === 0 ? `Pagado en parte con vale ${p.codigo || ""} (${fmtMoney(p.vale_monto)})` : "", it.det].filter(Boolean).join("\n"),
           status: "pending", clientName: p.cliente_nombre || "", clientPhone: p.cliente_telefono || "",
           deliveryAt: null, createdAt: Date.now(), startedAt: null, endedAt: null, shippedAt: null, priority: Date.now() + i,
@@ -847,19 +888,30 @@ export default function App() {
 
   // Sincronía automática: cuando todos los trabajos de un pedido web terminan, el pedido pasa a "listo";
   // cuando todos se entregan, a "entregado". Así el seguimiento del sitio se mueve solo.
-  const sincronizando = useRef(new Set());
+  // También vuelve atrás: si una pieza que estaba lista falla o vuelve a la cola, el pedido deja de decir "listo".
+  // Un diseño terminado no cuenta como listo: todavía falta imprimirlo.
+  const sincronizando = useRef(new Set()), etapasPrevias = useRef(null), bajarWeb = useRef(new Map());
   useEffect(() => {
+    const ETAPA = ["en produccion", "listo", "entregado"];
+    const etapaDe = (j) => j.status === "shipped" ? 2 : ["done", "shipping"].includes(j.status) && j.jobType !== "design" ? 1 : 0;
+    const etapas = {}; jobs.forEach(j => { if (j.webPedido) etapas[j.id] = etapaDe(j); });
+    const antes = etapasPrevias.current; etapasPrevias.current = etapas;
+    // Solo baja si acabamos de ver retroceder un trabajo: un "listo" puesto a mano en la pestaña Web se respeta
+    if (antes && alDia) jobs.forEach(j => { if (j.webPedido && antes[j.id] > etapas[j.id]) bajarWeb.current.set(j.webPedido, Date.now()); });
     pedidos.forEach(p => {
-      if (!["en produccion", "listo"].includes(p.estado) || sincronizando.current.has(p.id)) return;
+      const baja = Date.now() - (bajarWeb.current.get(p.id) || 0) < 60000;
+      if (!(["en produccion", "listo"].includes(p.estado) || (p.estado === "entregado" && baja)) || sincronizando.current.has(p.id)) return;
       const tj = jobs.filter(j => j.webPedido === p.id);
       if (!tj.length) return;
-      const todosListos = tj.every(j => ["done", "shipping", "shipped"].includes(j.status));
-      const todosEntregados = tj.every(j => j.status === "shipped");
-      const nuevo = todosEntregados ? "entregado" : todosListos ? "listo" : null;
-      if (!nuevo || nuevo === p.estado) return;
+      const va = Math.min(...tj.map(etapaDe)), esta = ETAPA.indexOf(p.estado), nuevo = ETAPA[va];
+      if (va === esta || (va < esta && !baja)) return;
+      if (va < esta) bajarWeb.current.delete(p.id);
       sincronizando.current.add(p.id);
       cambiarEstadoPedido(p.id, nuevo)
-        .then(() => { setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: nuevo } : x)); toast_(`${numPedido(p)} ${nuevo === "listo" ? "listo" : "entregado"} · avisale desde Web`); })
+        .then(() => {
+          setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: nuevo } : x));
+          if (va > esta) toast_(`${numPedido(p)} ${nuevo} · avisale desde Web`);
+        })
         .catch(() => {})
         .finally(() => sincronizando.current.delete(p.id));
     });
@@ -921,7 +973,11 @@ export default function App() {
   const abrirNuevoTrabajo = (prefill = {}) => {
     setMultiMode(false); setEditJob(null);
     const b = leerBorr(BORR.trabajo), conPrefill = Object.keys(prefill).length > 0;
-    if (b && b.form && (!conPrefill || normNombre(b.form.clientName) === normNombre(prefill.clientName))) { setForm({ ...J0, ...b.form }); setBorradorAviso(b.at); }
+    if (b && b.form && (!conPrefill || normNombre(b.form.clientName) === normNombre(prefill.clientName))) {
+      // Con el borrador de ese mismo pedido web: se conserva lo cargado, pero manda el precio que se acaba de acordar
+      const trato = prefill.webPedido && b.form.webPedido === prefill.webPedido ? Object.fromEntries(["price","unitPrice","deposit"].filter(k => prefill[k] !== undefined).map(k => [k, prefill[k]])) : {};
+      setForm({ ...J0, ...b.form, ...trato }); setBorradorAviso(b.at);
+    }
     else { setForm({ ...J0, printer:printers[0]?.id??"", ...prefill }); setBorradorAviso(null); }
     setShowForm(true);
   };
@@ -959,7 +1015,7 @@ export default function App() {
 
   useEffect(() => {
     if (!fbUser) return;
-    const unsubC = onSnapshot(collection(db,"config"),(snap) => { snap.docs.forEach(d => { if(d.id==="matCosts") setMatCosts(d.data()||{}); if(d.id==="operacion") setOperacion({...OP0, ...(d.data()||{})}); if(d.id==="recontactos") setRecontactos(d.data()||{}); if(d.id==="colores") setColoresExtra(Array.isArray(d.data()?.lista)?d.data().lista:[]); if(d.id==="puente" && !DEMO) setPuenteCfg(d.data()||{}); }); });
+    const unsubC = onSnapshot(collection(db,"config"),(snap) => { snap.docs.forEach(d => { if(d.id==="matCosts") setMatCosts(d.data()||{}); if(d.id==="operacion") setOperacion({...OP0, ...(d.data()||{})}); if(d.id==="recontactos") setRecontactos(d.data()||{}); if(d.id==="cotizacionesWeb") setCotizadasWeb(d.data()||{}); if(d.id==="colores") setColoresExtra(Array.isArray(d.data()?.lista)?d.data().lista:[]); if(d.id==="puente" && !DEMO) setPuenteCfg(d.data()||{}); }); });
     return () => unsubC();
   }, [fbUser]);
 
@@ -1052,7 +1108,8 @@ export default function App() {
     const u1 = escuchar("activos", query(col, where("status", "in", ACTIVOS)), true);
     const u2 = escuchar("recientes", query(col, where("shippedAt", ">=", Date.now() - HIST_DIAS * DIA)));
     const u3 = escuchar("deudas", query(col, where("debe", "==", true)));
-    const unsubJ = () => { u1(); u2(); u3(); };
+    const u4 = escuchar("cancelados", query(col, where("status", "==", "cancelled")));
+    const unsubJ = () => { u1(); u2(); u3(); u4(); };
     const unsubProd = onSnapshot(collection(db,"products"),(snap)=>{ setProducts(snap.docs.map(d=>({id:d.id,...d.data()}))); });
     const unsubStock = onSnapshot(collection(db,"stock"),(snap)=>{ const s={}; snap.docs.forEach(d=>{s[d.id]=d.data();}); setStock(s); });
     const unsubF = onSnapshot(collection(db,"fallas"),(snap)=>setFallas(snap.docs.map(d=>({id:d.id,...d.data()}))));
@@ -1366,6 +1423,7 @@ export default function App() {
     const pid = form.printer||(printers[0]?.id??"");
     const data = {...form, printer:form.jobType==="design"?"":pid, duration:Number(form.duration), weight:Number(form.weight), quantity:Number(form.quantity)||1, partes:Math.max(1, Number(form.partes)||1)};
     if(editJob) {
+      const deDiseno = editJob.jobType==="design" && data.jobType!=="design";
       await updateDoc(doc(db,"jobs",editJob.id),{...data,
         // Si sigue en marcha o en pausa, se conserva lo que falta; si no, se recalcula para todas las unidades
         ...(["printing","paused"].includes(editJob.status)&&data.status===editJob.status
@@ -1373,8 +1431,11 @@ export default function App() {
             : {remaining:data.status==="done"||data.status==="shipping"||data.status==="shipped"?0:minutosTotales(data), runStart:data.status==="printing"?Date.now():null}),
         // Al cambiar el estado desde el formulario también se registran las fechas
         ...(data.status!==editJob.status&&["done","shipping","shipped"].includes(data.status)&&!editJob.endedAt?{endedAt:Date.now()}:{}),
-        ...(data.status==="shipped"&&editJob.status!=="shipped"?{shippedAt:Date.now()}:{})});
-      toast_("Trabajo actualizado");
+        ...(data.status==="shipped"&&editJob.status!=="shipped"?{shippedAt:Date.now()}:{}),
+        // Un diseño que pasa a impresión empieza de nuevo en la cola; quedan guardados el tiempo y la fecha del diseño
+        ...(deDiseno&&["pending","printing","paused"].includes(data.status)?{startedAt:data.status==="pending"?null:Date.now(),endedAt:null,finAuto:null,priority:Date.now(),
+            disenoMin:Number(editJob.duration)||0,disenoInicio:editJob.startedAt||null,disenoListoAt:editJob.endedAt||Date.now()}:{})});
+      toast_(deDiseno ? "Pasó a la cola de impresión" : "Trabajo actualizado");
     } else {
       // Se puede anotar ya empezado, terminado o entregado: van las fechas de ese estado. Sin shippedAt, un entregado
       // no lo trae ninguna de las escuchas en vivo y no se ve hasta la próxima bajada del historial.
@@ -1443,7 +1504,7 @@ export default function App() {
     const j=jobs.find(x=>x.id===id);
     // Pedido de varias piezas: no se da todo por hecho de una; se pregunta cuántas van (por defecto, lo de esta impresión)
     if (j && piezasDe(j)>1 && j.jobType!=="design") { setCuantas({ j, listo:true }); return; }
-    cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null,...(j&&piezasDe(j)>1?{hechas:piezasDe(j)}:{})}, "Listo para entregar");
+    cambiarEstadoJ(id, {status:"done",endedAt:Date.now(),remaining:0,runStart:null,...(j&&piezasDe(j)>1?{hechas:piezasDe(j)}:{})}, j?.jobType==="design" ? "Diseño terminado" : "Listo para entregar");
   };
   // Cuántas piezas van hechas (a mano: sin puente, o para corregir). Todas → listo; menos → queda en pausa con lo que falta.
   const [cuantas, setCuantas] = useState(null);   // { j, listo }
@@ -1509,15 +1570,72 @@ export default function App() {
     await addDoc(collection(db,"jobs"),{...rest,fileName:job.fileName+" (copia)",createdAt:Date.now(),startedAt:null,endedAt:null,shippedAt:null,status:"pending",remaining:minutosTotales(job),runStart:null,webPedido:null,webItem:null,priority:Date.now()});
     toast_("Trabajo duplicado");
   };
+  const datosForm = (job) => ({ fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", zona:job.zona||"", price:job.price||"", quantity:job.quantity||"1", partes:job.partes||"", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" });
+  // Diseño terminado → impresión: es el mismo pedido (cliente, precio, adelanto), solo faltan los datos de la impresión
+  const pasarAImpresion = (job) => {
+    const f = { ...datosForm(job), jobType:"print", status:"pending", printer:job.printer||(printers[0]?.id??""), duration:"", weight:"" };
+    setKioskMode(false); setKioskSel(null); setMultiMode(false); setBorradorAviso(null);
+    setToast(null);   // que el aviso no tape el botón de guardar
+    formOriginal.current = JSON.stringify(f); setEditJob(job); setForm(f); setShowForm(true);
+  };
+  // ── Cancelar un pedido: queda en Cola › Cancelados. price y deposit pasan a ser lo que te quedaste (0 si devolviste el
+  // adelanto), así lo cobrado y la utilidad dan bien en todos lados; lo original queda en precioAntes / adelantoAntes. ──
+  const [cancelar, setCancelar] = useState(null);   // { ids, elegidos, pedido }
+  const abrirCancelar = (job) => {
+    const ids = job.orderId ? jobs.filter(j => j.orderId === job.orderId && j.status !== "shipped").map(j => j.id) : [job.id];
+    setConfirmDel(null); setCancelar({ ids, elegidos: ids, uno: job.id });
+  };
+  const abrirCancelarWeb = (p) => { const ids = jobs.filter(j => j.webPedido === p.id && j.status !== "shipped").map(j => j.id); setCancelar({ ids, elegidos: ids }); };
+  const adelantoDe = (j) => Math.min(Number(j.deposit) || 0, Number(j.price) || Infinity);
+  // Pedidos web que se quedan sin ningún trabajo si se cancelan estos
+  const webDeCancelar = (ids) => [...new Set(jobs.filter(j => ids.includes(j.id) && j.webPedido).map(j => j.webPedido))]
+    .filter(w => !jobs.some(j => j.webPedido === w && !ids.includes(j.id))).map(w => pedidos.find(p => p.id === w)).filter(p => p && !["cancelado", "entregado"].includes(p.estado));
+  // Lo pagado con vale no es plata para devolver: el saldo vuelve solo al vale
+  const valeDeCancelar = (ids) => webDeCancelar(ids).reduce((t, p) => t + (Number(p.vale_monto) || 0), 0);
+  const resolverCancelar = async (devuelto) => {
+    if (!cancelar) return;
+    const ids = cancelar.elegidos, lista = ids.map(id => jobsDb.find(j => j.id === id)).filter(Boolean), webs = webDeCancelar(ids), t = Date.now();
+    let vale = valeDeCancelar(ids);
+    setCancelar(null);
+    try {
+      const previos = [];
+      await Promise.all(lista.map(j => {
+        const adel = adelantoDe(j), conVale = Math.min(adel, vale); vale -= conVale;
+        const queda = devuelto ? 0 : Math.round((adel - conVale) * 100) / 100;
+        previos.push([j.id, { status:j.status, price:j.price ?? "", deposit:j.deposit ?? "", remaining:j.remaining ?? 0, runStart:j.runStart ?? null, canceladoAt:null, canceladoDesde:null, precioAntes:null, adelantoAntes:null, adelantoDevuelto:null }]);
+        return updateDoc(doc(db,"jobs",j.id), { status:"cancelled", canceladoAt:t, canceladoDesde:j.status, precioAntes:j.price ?? "", adelantoAntes:j.deposit ?? "", adelantoDevuelto: adel > 0 ? !!devuelto : null,
+          price:queda, deposit:queda, remaining:0, runStart:null });
+      }));
+      const progs = programadas.filter(x => x.estado === "pendiente" && ids.includes(x.jobId));
+      progs.forEach(x => updateDoc(doc(db,"programadas",x.id), { estado:"cancelada", canceladaAt:t }));
+      for (const p of webs) await ponerEstadoWeb(p, "cancelado");
+      toast_(`${lista.length > 1 ? `${lista.length} trabajos cancelados` : "Pedido cancelado"}${progs.length ? " · también su impresión programada" : ""}`, "ok", async () => {
+        await Promise.all(previos.map(([id, d]) => updateDoc(doc(db,"jobs",id), d)));
+        for (const p of webs) { try { await ponerEstadoWeb({ ...p, estado:"cancelado" }, p.estado); } catch (e) {} }
+        toast_("Se deshizo la cancelación");
+      });
+    } catch (e) { toast_("No se pudo cancelar: " + (e.message || e), "err"); }
+  };
+  const datosRecuperado = (j) => {
+    const est = ["done","shipping"].includes(j.canceladoDesde) ? j.canceladoDesde : "pending";
+    return { status:est, price:j.precioAntes ?? j.price ?? "", deposit:j.adelantoAntes ?? j.deposit ?? "", remaining: est === "pending" ? minutosTotales(j) : 0, runStart:null, ...(est === "pending" ? { startedAt:null, endedAt:null, priority:Date.now() } : {}),
+      canceladoAt:null, canceladoDesde:null, precioAntes:null, adelantoAntes:null, adelantoDevuelto:null };
+  };
+  const recuperarCancelado = async (j) => {
+    await updateDoc(doc(db,"jobs",j.id), datosRecuperado(j));
+    const p = j.webPedido && pedidos.find(x => x.id === j.webPedido);
+    if (p && p.estado === "cancelado") { try { await ponerEstadoWeb(p, "en produccion"); } catch (e) {} }
+    toast_(`"${String(j.fileName).slice(0, 40)}" volvió a la cola`);
+  };
   const openEJ = (job) => {
     setEditJob(job); setMultiMode(false);
-    const original = { fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", zona:job.zona||"", price:job.price||"", quantity:job.quantity||"1", partes:job.partes||"", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" };
+    const original = datosForm(job);
     formOriginal.current = JSON.stringify(original);
     // Borrador de edición: solo si es de este trabajo y el trabajo no cambió de estado mientras tanto
     const b = leerBorr(BORR.edicion);
     if (b && b.jobId===job.id && b.status===job.status && b.form) { setForm(b.form); setBorradorAviso(b.at); setShowForm(true); return; }
     setBorradorAviso(null);
-    setForm({ fileName:job.fileName, printer:job.printer, material:job.material||"", jobType:job.jobType||"print", weight:job.weight||"", duration:job.duration||"", notes:job.notes||"", status:job.status, color:job.color||"", clientName:job.clientName||"", clientPhone:job.clientPhone||"", zona:job.zona||"", price:job.price||"", quantity:job.quantity||"1", partes:job.partes||"", unitPrice:job.unitPrice||"", deliveryAt:job.deliveryAt||null, deposit:job.deposit||"" });
+    setForm(original);
     setShowForm(true);
   };
   const openEP = (p) => { setEditP(p); setPForm({name:p.name,type:p.type,brand:p.brand,connected:p.connected,img:p.img||"",imgBg:p.imgBg||"#1e1e1e"}); setShowPForm(true); };
@@ -1543,7 +1661,8 @@ export default function App() {
   const pPend    = (pid) => jobs.filter(j=>j.printer===pid&&j.status==="pending").length;
   // ── Cobrado: la plata que entró de verdad ──
   // El adelanto se cuenta el día que se tomó el pedido; el saldo (precio − adelanto), el día que se entregó.
-  const cobradoEntre = (desde, hasta = Infinity) => jobs.reduce((s,j) => {
+  // De un pedido cancelado solo queda (como adelanto) lo que no se devolvió.
+  const cobradoEntre = (desde, hasta = Infinity) => [...jobs, ...cancelados].reduce((s,j) => {
     const precio = Number(j.price)||0, adel = Math.min(Number(j.deposit)||0, precio || Infinity);
     const tPedido = j.createdAt||0, tSaldo = j.saldoCobradoAt||j.shippedAt||j.endedAt||j.createdAt||0;
     if (adel>0 && tPedido>=desde && tPedido<hasta) s += adel;
@@ -1637,7 +1756,7 @@ export default function App() {
   useEffect(() => {
     if (DEMO || !fbUser || !alDia) return;
     jobsDb.forEach(j => {
-      if (j.status === "shipped" || !j.clientName) return;
+      if (["shipped", "cancelled"].includes(j.status) || !j.clientName) return;
       const n = sellosDeCliente(claveCliente(j), j.orderId || j.id);
       if (j.sellosPrevios !== n) updateDoc(doc(db,"jobs",j.id), { sellosPrevios: n }).catch(() => {});
     });
@@ -1897,6 +2016,7 @@ export default function App() {
       if(job.status==="pending")   return {label:isDesign?"Iniciar diseño":"Iniciar impresión",fn:()=>startJ(job),bg:naranja,shadow:sombra};
       if(job.status==="printing")  return {label:isDesign?"Diseño terminado":"Marcar como listo",fn:()=>completeJ(job.id),bg:"#E9521E",color:"#191513",shadow:"0 4px 20px rgba(233,82,30,0.30)"};
       if(job.status==="paused")    return {label:"Reanudar",fn:()=>resumeJ(job.id),bg:naranja,shadow:sombra};
+      if(job.status==="done"&&isDesign) return {label:"Pasar a impresión",fn:()=>pasarAImpresion(job),bg:naranja,shadow:sombra};
       if(job.status==="done")      return {label:"Listo para envío",fn:()=>toShipJ(job.id),bg:"#FFF0DE",color:"#191513",shadow:"none"};
       if(job.status==="shipping")  return {label:"Marcar como entregado",fn:()=>shippedJ(job.id,job),bg:"#FFF7F3",color:"#191513",shadow:"none"};
       if(job.status==="shipped"&&job.debe) return {label:`Cobrar saldo ${fmtMoney(saldoDe(job))}`,fn:()=>cobrarDeuda(job),bg:naranja,shadow:sombra};
@@ -2147,6 +2267,11 @@ export default function App() {
               </button>
               {resumida && isPrinting && <button onClick={()=>pauseJ(job.id)} aria-label="Pausar impresión" title="Pausar" style={{ width:52, marginBottom:8, display:"flex", alignItems:"center", justifyContent:"center", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, cursor:"pointer" }}><Pause size={20} aria-hidden="true" /></button>}
               </div>
+            )}
+            {isDesign && job.status==="done" && (
+              <button onClick={()=>shippedJ(job.id,job)} style={{ width:"100%", minHeight:44, background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer", marginBottom:8 }}>
+                Solo era el diseño: entregado
+              </button>
             )}
             {!resumida && isPrinting && (
               <button onClick={()=>pauseJ(job.id)} style={{ width:"100%", padding:"10px 0", background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:700, cursor:"pointer", marginBottom:8 }}>
@@ -2558,6 +2683,7 @@ export default function App() {
       {key:"shipping", label:"Para entregar", count:shipping.filter(j=>j.jobType!=="design").length},
       {key:"shipped",  label:"Entregados",  count:null},
       {key:"design",   label:"Diseño",      count:designJobs.filter(j=>j.status!=="shipped").length},
+      {key:"cancelled",label:"Cancelados",  count:null},
     ];
     const etapaActiva = fStatus==="listos" ? "done" : fStatus;
     const SORT_OPTIONS = [
@@ -2610,6 +2736,7 @@ export default function App() {
       if(job.status==="pending")  return {label:"Iniciar",   fn:()=>startJ(job),           bg:C.orange,  color:"#191513"};
       if(job.status==="printing") return {label:isDes?"Terminado":"Listo", fn:()=>completeJ(job.id), bg:"#E9521E", color:"#191513"};
       if(job.status==="paused")   return {label:"Reanudar",  fn:()=>resumeJ(job.id),       bg:C.orange,  color:"#191513"};
+      if(job.status==="done"&&isDes) return {label:"Imprimir", fn:()=>pasarAImpresion(job), bg:C.orange, color:"#191513"};
       if(job.status==="done")     return {label:"Enviar",    fn:()=>toShipJ(job.id),       bg:"#FFF0DE", color:"#191513"};
       if(job.status==="shipping") return {label:"Entregado", fn:()=>shippedJ(job.id,job),  bg:"#FFF7F3", color:"#191513"};
       return null;
@@ -2680,7 +2807,22 @@ export default function App() {
         <div style={{ height:6 }} />
 
         {/* ── CALENDAR VIEW ── */}
-        {queueViewMode==="calendar" && (()=>{
+        {/* ── CANCELADOS: lo que no se hizo, con lo que pasó con el adelanto ── */}
+        {fStatus==="cancelled" && (()=>{
+          const l = cancelados.filter(searchFilter);
+          if (!l.length) return <Empty icon="🔍" title={queueSearch?"Sin resultados":"Ningún pedido cancelado"} sub={queueSearch?`Nada coincide con "${queueSearch}"`:"Para cancelar uno, abrí el pedido y tocá el tacho"} />;
+          return (<><div className="cards-grid">{l.slice(0, lim("cancelados")).map(j => (
+            <div key={j.id} style={{ background:C.bg2, border:`1px solid ${C.bg4}`, borderRadius:C.r, padding:16 }}>
+              <div style={{ fontSize:"var(--fs-bt)", fontWeight:900, color:C.t1 }}>{j.fileName}{Number(j.quantity)>1?` ×${j.quantity}`:""}</div>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginTop:2 }}>{[vNom(j.clientName), j.canceladoAt && `cancelado ${new Date(j.canceladoAt).toLocaleDateString("es-ES",{day:"numeric",month:"short"})}`].filter(Boolean).join(" · ")}</div>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t2, marginTop:8 }}>{Number(j.precioAntes)>0?`Era de ${fmtMoney(j.precioAntes)} · `:""}{j.adelantoDevuelto===true?`devolviste ${fmtMoney(j.adelantoAntes)}`:Number(j.deposit)>0?<b style={{ color:C.orange }}>te quedaste {fmtMoney(j.deposit)}</b>:"sin adelanto"}</div>
+              <div style={{ display:"flex", gap:8, marginTop:12 }}>
+                <button onClick={()=>recuperarCancelado(j)} style={{ flex:1, minHeight:44, display:"flex", alignItems:"center", justifyContent:"center", gap:6, background:C.bg3, color:C.t1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}><Undo2 size={16} aria-hidden="true" />Volver a la cola</button>
+                <button onClick={()=>setConfirmDel(j.id)} aria-label={`Eliminar ${j.fileName}`} style={{ width:44, minHeight:44, background:C.redBg, color:C.red, border:"1px solid #4A1A10", borderRadius:C.rSm, cursor:"pointer" }}><Icono e="🗑" /></button>
+              </div>
+            </div>))}</div>{VerMas("cancelados", l.length)}</>);
+        })()}
+        {fStatus!=="cancelled" && queueViewMode==="calendar" && (()=>{
           const DAYS_ES = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
           const MONTHS_ES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 
@@ -2853,7 +2995,7 @@ export default function App() {
         })()}
 
         {/* ── SUMMARY VIEW (Kanban) ── */}
-        {queueViewMode==="summary" && (
+        {fStatus!=="cancelled" && queueViewMode==="summary" && (
           <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
             {KANBAN_GROUPS.filter(g=>fStatus==="design"||fStatus==="all"||g.key===fStatus||(fStatus==="listos"&&(g.key==="done"||g.key==="shipping"))||((g.key==="printing"||g.key==="paused")&&(fStatus==="printing"||fStatus==="paused"))).map(group=>(
               group.jobs.length===0 ? null :
@@ -2902,7 +3044,7 @@ export default function App() {
         )}
 
         {/* ── DETAIL VIEW: separado por secciones ── */}
-        {queueViewMode==="detail" && (()=>{
+        {fStatus!=="cancelled" && queueViewMode==="detail" && (()=>{
           const pintar = (lista, clave) => { const rendered = new Set(); return (<>
             <div className="cards-grid">{lista.slice(0, lim(clave)).map(j=>{
               if(j.orderId) {
@@ -2974,7 +3116,8 @@ export default function App() {
 
     // Sort both lists by date desc
     // Por entregar = listos en el taller + marcados para envío (lo mismo que cuenta la tarjeta de Inicio)
-    const pendingSorted = applySearch([...shipping, ...done].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
+    const porEntregarL = [...shipping, ...done].filter(j=>j.jobType!=="design");   // un diseño listo pasa a impresión, no a entrega
+    const pendingSorted = applySearch([...porEntregarL].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
     const deliveredSorted = applySearch([...shipped].sort((a,b)=>(b.shippedAt||b.createdAt||0)-(a.shippedAt||a.createdAt||0)));
 
     // Group delivered by date
@@ -2995,7 +3138,7 @@ export default function App() {
         {/* Stats cards */}
         <div style={{ display:"grid", gridTemplateColumns: isDesktop?"1fr 1fr 1fr":"1fr 1fr", gap:10, marginBottom:14 }}>
           <div onClick={()=>setShipFilter("pending")} style={{ background:STATUS.shipping.bg, border:`2px solid ${shipFilter==="pending"?C.purple:STATUS.shipping.border}`, borderRadius:C.r, padding:"18px", cursor:"pointer", transition:"border-color .15s" }}>
-            <div style={{ fontSize:32, fontWeight:900, color:C.t1 }}>{shipping.length+done.length}</div>
+            <div style={{ fontSize:32, fontWeight:900, color:C.t1 }}>{porEntregarL.length}</div>
             <div style={{ fontSize:"var(--fs-aux)", color:C.purple, fontWeight:800, marginTop:6 }}>Por entregar</div>
             {shipFilter==="pending" && <div style={{ width:28, height:3, background:C.purple, borderRadius:3, marginTop:8 }} />}
           </div>
@@ -3445,7 +3588,9 @@ export default function App() {
   // ─── UTILITY CONTENT ────────────────────────────────────────────────────────
   const UtilityContent = () => {
     // Costo real: filamento + máquina (luz + desgaste) de cada trabajo, y aparte lo que se perdió en fallas
-    const jobsWithCost = jobs.map(job => { const c = costoDe(job); return {...job, matCost:c.mat, maqCost:c.maq}; });
+    // Cancelados: suma el adelanto que te quedaste, y su costo solo si la pieza ya estaba impresa
+    const jobsWithCost = [...jobs.map(job => { const c = costoDe(job); return {...job, matCost:c.mat, maqCost:c.maq}; }),
+      ...cancelados.map(job => { const c = ["done","shipping"].includes(job.canceladoDesde) ? costoDe(job) : { mat:0, maq:0 }; return {...job, matCost:c.mat, maqCost:c.maq}; })];
     const totalRevenue = jobsWithCost.filter(j=>j.price).reduce((s,j)=>s+Number(j.price),0);
     const totalFallas = fallas.reduce((s,f)=>s+(Number(f.costo)||0),0);
     const totalMatCost = jobsWithCost.reduce((s,j)=>s+j.matCost+j.maqCost,0)+totalFallas;
@@ -3459,7 +3604,7 @@ export default function App() {
     const pMatCost=pMat+pMaq+pFallas;
     const pProfit=pRevenue-pMatCost;
     const pMargin=pRevenue>0?(pProfit/pRevenue)*100:0;
-    const bajos = periodJobs2.filter(j=>Number(j.price)>0 && j.jobType!=="design" && !costoDe(j).sinDatos && (Number(j.price)-j.matCost-j.maqCost)/Number(j.price)*100 < (Number(operacion.margenMin)||30)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const bajos = periodJobs2.filter(j=>j.status!=="cancelled" && Number(j.price)>0 && j.jobType!=="design" && !costoDe(j).sinDatos && (Number(j.price)-j.matCost-j.maqCost)/Number(j.price)*100 < (Number(operacion.margenMin)||30)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     const porMotivo = {}; fallasP.forEach(f=>{ porMotivo[f.motivo]=(porMotivo[f.motivo]||0)+1; });
     const porImpresora = {}; fallasP.forEach(f=>{ const n=printers.find(x=>x.id===f.printer)?.name||"Sin máquina"; porImpresora[n]=(porImpresora[n]||0)+1; });
     const guardarOp = (campo, valor) => { const v = Number(valor); if (isNaN(v) || v<0) return; setDoc(doc(db,"config","operacion"), { ...operacion, [campo]:v }); };
@@ -3493,7 +3638,7 @@ export default function App() {
             </div>
           </div>
         )}
-        {(()=>{ const sp = periodJobs2.filter(j=>Number(j.price)>0 && costoDe(j).sinPeso).length, sm = periodJobs2.filter(j=>Number(j.price)>0 && costoDe(j).sinMat).length;
+        {(()=>{ const sp = periodJobs2.filter(j=>j.status!=="cancelled" && Number(j.price)>0 && costoDe(j).sinPeso).length, sm = periodJobs2.filter(j=>j.status!=="cancelled" && Number(j.price)>0 && costoDe(j).sinMat).length;
           return (sp||sm) ? <div style={{ background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 14px", marginBottom:16, fontSize:"var(--fs-sec)", color:C.yellow, fontWeight:700, lineHeight:1.5 }}>
             {sp>0 && <div>{sp} trabajo{sp>1?"s":""} sin peso: su filamento no se cuenta, la utilidad real es menor.</div>}
             {sm>0 && <div>{sm} trabajo{sm>1?"s":""} de un material sin costo por kg (configuralo abajo).</div>}
@@ -4348,6 +4493,7 @@ export default function App() {
     const accion = j.status==="pending" ? { l:j.jobType==="design"?"Empezar diseño":"Iniciar impresión", f:()=>startJ(j), I:Play }
       : j.status==="printing" ? { l:"Terminado", f:()=>completeJ(j.id), I:CheckCircle2 }
       : j.status==="paused" ? { l:"Reanudar", f:()=>resumeJ(j.id), I:Play }
+      : j.status==="done" && j.jobType==="design" ? { l:"Pasar a impresión", f:()=>pasarAImpresion(j), I:Printer }
       : j.status==="done" ? { l:"Para envío", f:()=>toShipJ(j.id), I:PackageOpen }
       : j.status==="shipping" ? { l:"Entregado", f:()=>shippedJ(j.id,j), I:Truck }
       : j.debe ? { l:`Cobrar ${fmtMoney(saldoDe(j))}`, f:()=>cobrarDeuda(j), I:Banknote } : null;
@@ -5083,7 +5229,8 @@ export default function App() {
                   {pau && <div style={{ flex:"1 1 100%", display:"flex" }}><BotonGrande onClick={()=>resumeJ(j.id)} bg={C.greenD}><Play size={22} aria-hidden="true" />Reanudar</BotonGrande></div>}
                   {imp && <button onClick={e=>{ e.stopPropagation(); pauseJ(j.id); }} style={{ flex:1, minHeight:52, display:"flex", alignItems:"center", justifyContent:"center", gap:8, background:C.bg3, color:C.t2, border:`1px solid ${C.bg5}`, borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}><Pause size={20} aria-hidden="true" />Pausar</button>}
                   {(imp||pau) && j.jobType!=="design" && <button onClick={e=>{ e.stopPropagation(); abrirFalla(j); }} style={{ flex:1, minHeight:52, padding:"0 10px", background:C.redBg, color:"#FF8A6B", border:"1px solid #5C1F14", borderRadius:C.rMd, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" }}>Falló</button>}
-                  {j.status==="done" && <BotonGrande onClick={()=>toShipJ(j.id)} bg={C.purpleBg} color={C.purple} borde="1px solid #4A3F36"><PackageOpen size={22} aria-hidden="true" />Para entregar</BotonGrande>}
+                  {j.status==="done" && j.jobType==="design" && <BotonGrande onClick={()=>pasarAImpresion(j)} bg={C.orange}><Printer size={22} aria-hidden="true" />Pasar a impresión</BotonGrande>}
+                  {j.status==="done" && j.jobType!=="design" && <BotonGrande onClick={()=>toShipJ(j.id)} bg={C.purpleBg} color={C.purple} borde="1px solid #4A3F36"><PackageOpen size={22} aria-hidden="true" />Para entregar</BotonGrande>}
                   {j.status==="shipping" && <BotonGrande onClick={()=>shippedJ(j.id,j)} bg={C.orange}><Truck size={22} aria-hidden="true" />Entregado{porCobrarDe(j)>0?` · cobrar ${fmtMoney(porCobrarDe(j))}`:""}</BotonGrande>}
                 </div>
               </article>
@@ -5114,7 +5261,7 @@ export default function App() {
 
 
   // Pedidos web que necesitan una mano: confirmar pago o pasar a la cola
-  const webAtencion = pedidos.filter(p => p.estado === "enviado" || p.estado === "pago confirmado").length;
+  const webAtencion = pedidos.filter(p => (p.estado === "enviado" && !cotizadaWeb(p)) || p.estado === "pago confirmado").length;
 
   // Navegación: 4 principales + "Más" en el celu (máx. 5 abajo); en iPad/compu la barra lateral muestra todas
   const TABS = [
@@ -5140,6 +5287,7 @@ export default function App() {
   const views = {
     web: () => <WebView privado={privado} pedidos={pedidos} cargando={pedidosCargando} error={pedidosError} recargar={recargarPedidos} jobs={jobs} printers={printers}
                   pasarACola={pasarACola} anotarDesdeWeb={anotarDesdeWeb} relacionarConTrabajo={relacionarConTrabajo} esCotizacionWeb={esCotizacionWeb}
+                  cotizadas={cotizadasWeb} pasarPrecio={pasarPrecioWeb} aceptarCotizacion={aceptarCotizacion} cancelarConTrabajos={abrirCancelarWeb}
                   cambiarEstado={cambiarEstadoWeb} goToJob={goToJob} sesion={sesion} salir={salir} />,
     dashboard:     DashboardView,
     queue:         QueueView,
@@ -5153,6 +5301,7 @@ export default function App() {
                   catalogo={products} colores={todosColores} materiales={MATERIALS} abrirPedido={abrirDesdeConsulta} toast={toast_} jobs={jobs} goToJob={goToJob} />,
   };
 
+  const aImprimir = editJob?.jobType==="design" && form.jobType==="print";   // un diseño que está pasando a impresión
   const overlayStyle = { position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:50, display:"flex", alignItems: isMobile?"flex-end":"center", justifyContent:"center" };
   const sheetStyle   = { background:C.bg2, width:"100%", maxWidth: isMobile?430:isDesktop?720:580, margin:"0 auto", borderRadius: isMobile?"24px 24px 0 0":C.r, padding:"24px 18px 32px", maxHeight:"94vh", overflowY:"auto", outline:"none", border:`1px solid ${C.bg4}`, ...(isMobile?{borderBottom:"none"}:{}) };
   const handleStyle  = { width:40, height:4, background:C.bg5, borderRadius:4, margin:"0 auto 20px" };
@@ -5160,7 +5309,7 @@ export default function App() {
   // Formulario de trabajo en 3 bloques plegables (Datos del pedido · Producción · Pago). En el celu arranca abierto
   // solo el primero; cerrados muestran un resumen, y si falta el precio lo avisan.
   const [bloquesF, setBloquesF] = useState({ pedido:true, produccion:true, pago:true });
-  useEffect(() => { if (showForm) setBloquesF({ pedido:true, produccion:!isMobile || !!editJob, pago:!isMobile || !!editJob }); }, [showForm]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (showForm) setBloquesF({ pedido:!(editJob?.jobType==="design" && form.jobType==="print"), produccion:!isMobile || !!editJob, pago:!isMobile || !!editJob }); }, [showForm]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Al abrir el formulario el foco entra a la hoja (sin abrir el teclado de pantalla): el primer Tab va a la primera casilla
   const hojaRef = useRef(null);
   useEffect(() => instalarTab(), []);   // Tab de casilla en casilla en los formularios (ver tab.js)
@@ -5373,6 +5522,44 @@ export default function App() {
     );
   };
 
+  // ── Cancelar un pedido: ¿qué pasó con el adelanto? ──
+  const ModalCancelar = () => {
+    if (!cancelar) return null;
+    const { ids, elegidos, uno } = cancelar, lista = jobs.filter(j => ids.includes(j.id)), sel = lista.filter(j => elegidos.includes(j.id));
+    if (!lista.length) return null;
+    const vale = valeDeCancelar(elegidos), plata = Math.max(0, sel.reduce((t,j) => t + adelantoDe(j), 0) - vale), webs = webDeCancelar(elegidos);
+    const btn = { flex:1, minHeight:60, padding:"8px 10px", borderRadius:C.rSm, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer" };
+    return (
+      <div onClick={e=>{ if(e.target===e.currentTarget) setCancelar(null); }} className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.85)", zIndex:70, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="cancelar-titulo" style={{ background:C.bg2, borderRadius:C.r, padding:"22px 20px", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto", border:`1px solid ${C.bg4}` }}>
+          <div style={{ fontSize:"var(--fs-aux)", color:C.t3, fontWeight:800, textTransform:"uppercase", letterSpacing:.7, marginBottom:4 }}>Cancelar pedido</div>
+          <div id="cancelar-titulo" style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1 }}>{vNom(lista[0].clientName) || lista[0].fileName}</div>
+          <ul style={{ margin:"8px 0 0", paddingLeft:18, color:C.t2, fontSize:"var(--fs-sec)", lineHeight:1.6 }}>{sel.map(j => <li key={j.id}>{j.fileName}</li>)}</ul>
+          {uno && ids.length > 1 && (
+            <div style={{ display:"flex", gap:6, marginTop:12 }}>
+              {[[ids,`Todo el pedido (${ids.length})`],[[uno],"Solo este producto"]].map(([v,l]) => { const on = v.length === elegidos.length; return (
+                <button key={l} aria-pressed={on} onClick={()=>setCancelar({ ...cancelar, elegidos:v })} style={{ flex:1, minHeight:44, borderRadius:C.rSm, border:`1.5px solid ${on?C.orange:C.bg5}`, background:on?C.orangeBg:C.bg3, color:on?C.orange:C.t2, fontSize:"var(--fs-sec)", fontWeight:800, cursor:"pointer" }}>{l}</button>); })}
+            </div>
+          )}
+          {sel.some(j => j.status === "printing") && <div style={{ marginTop:12, background:C.yellowBg, border:"1px solid #4A3F36", borderRadius:C.rSm, padding:"10px 12px", color:C.yellow, fontSize:"var(--fs-sec)", fontWeight:700 }}>Se está imprimiendo: pará la impresora vos, esto solo cambia el pedido.</div>}
+          {webs.length > 0 && <div style={{ marginTop:12, color:C.t3, fontSize:"var(--fs-sec)" }}>También se cancela el pedido web {webs.map(numPedido).join(", ")}.{vale > 0 ? ` El vale (${fmtMoney(vale)}) recupera su saldo solo.` : ""}</div>}
+          {plata > 0 ? (<>
+            <div style={{ background:C.bg1, border:`1px solid ${C.bg5}`, borderRadius:C.rSm, padding:"14px", margin:"16px 0", textAlign:"center" }}>
+              <div style={{ fontSize:"var(--fs-base)", color:C.t2, fontWeight:700 }}>Te había pagado</div>
+              <div style={{ fontSize:32, fontWeight:900, color:C.yellow, letterSpacing:-.5 }}>{fmtMoney(plata)}</div>
+              <div style={{ fontSize:"var(--fs-sec)", color:C.t3 }}>¿Qué hiciste con esa plata?</div>
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              <button onClick={()=>resolverCancelar(true)} style={{ ...btn, background:"#FFF0DE", color:"#191513", border:"none" }}>Se la devolví</button>
+              <button onClick={()=>resolverCancelar(false)} style={{ ...btn, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none" }}>Me la quedé</button>
+            </div>
+          </>) : <button onClick={()=>resolverCancelar(true)} style={{ ...btn, width:"100%", marginTop:18, background:C.redBg, color:"#FF8A6B", border:"1px solid #5C1F14" }}>Sí, cancelar</button>}
+          <button onClick={()=>setCancelar(null)} style={{ width:"100%", minHeight:46, marginTop:8, background:"transparent", color:C.t2, border:"none", fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Volver</button>
+        </div>
+      </div>
+    );
+  };
+
   // ── Anotar una falla ──
   const ModalFalla = () => {
     if (!falla) return null;
@@ -5460,7 +5647,7 @@ export default function App() {
   };
 
   return (
-    kioskMode ? <Fragment key={"k"+vueltaPriv}>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalFalla()}{ModalAsignarM()}{ModalProgramar()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</Fragment> :
+    kioskMode ? <Fragment key={"k"+vueltaPriv}>{KioskView()}{DetalleKiosco()}{CartelPedido()}{ModalCobro()}{ModalCancelar()}{ModalFalla()}{ModalAsignarM()}{ModalProgramar()}{ModalPlaca()}{ModalCuantas()}{VisorCamara()}</Fragment> :
     <div key={"v"+vueltaPriv} style={{ fontFamily:FUENTE_TEXTO, background:C.bg1, minHeight:"100vh", color:C.t1, display:"flex", flexDirection:"column" }}>
       {/* ── HEADER ── */}
       <div ref={cabRef} style={{ background:C.bg0, padding:"14px 18px 12px", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.bg4}` }}>
@@ -5609,8 +5796,8 @@ export default function App() {
         <div className="w3d-fondo" style={overlayStyle} onClick={e=>{if(e.target===e.currentTarget) cerrarForm(false);}}>
           <div ref={hojaRef} style={sheetStyle} {...HOJA_TAB}>
             <div style={handleStyle} />
-            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{editJob?"Editar trabajo":"➕ Nuevo trabajo"}</div>
-            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:16 }}>{editJob?"Modifica los datos del trabajo":"Completa los datos para agregar a la cola"}</div>
+            <div style={{ fontSize:"var(--fs-card-l)", fontWeight:900, color:C.t1, marginBottom:4 }}>{aImprimir?"Pasar a impresión":editJob?"Editar trabajo":"➕ Nuevo trabajo"}</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:16 }}>{aImprimir?"Es el mismo pedido, con su precio y su adelanto. Completa máquina, tiempo y gramos":editJob?"Modifica los datos del trabajo":"Completa los datos para agregar a la cola"}</div>
             {borradorAviso && (
               <div role="status" style={{ display:"flex", alignItems:"center", gap:10, background:C.orangeBg, border:`1px solid ${C.orange}55`, borderRadius:C.rSm, padding:"10px 10px 10px 14px", marginBottom:16 }}>
                 <div style={{ flex:1, fontSize:"var(--fs-sec)", color:C.t1, fontWeight:700 }}>Seguís con tu borrador <span style={{ color:C.t3, fontWeight:600 }}>({new Date(borradorAviso).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}{Date.now()-borradorAviso>DIA?`, ${haceDias(borradorAviso)}`:""})</span></div>
@@ -5923,7 +6110,7 @@ export default function App() {
             </>)}
             <div style={{ position:"sticky", bottom:-32, margin:"8px -18px -32px", padding:"12px 18px calc(env(safe-area-inset-bottom) + 16px)", background:`linear-gradient(180deg, ${C.bg2}00, ${C.bg2} 18px)`, zIndex:5 }}>
             <button data-tab="guardar" onClick={submitJob} disabled={guardando} aria-busy={guardando||undefined} style={{ opacity:guardando?.6:1, cursor:guardando?"wait":"pointer", width:"100%", padding:"16px", background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.r, fontSize:"var(--fs-bt)", fontWeight:900, cursor:"pointer", marginTop:4, boxShadow:`0 6px 24px rgba(241,132,27,.4)` }}>
-              {editJob?"Guardar cambios":"Agregar a la cola"}
+              {aImprimir?"Pasar a la cola":editJob?"Guardar cambios":"Agregar a la cola"}
             </button>
             <button onClick={()=>cerrarForm(true)} style={{ width:"100%", padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.r, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer", marginTop:8 }}>Cancelar</button>
             </div>
@@ -6204,19 +6391,21 @@ export default function App() {
       {confirmDel && (
         <div className="w3d-fondo" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.88)", zIndex:60, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
           <div style={{ background:C.bg2, borderRadius:C.r, padding:"26px 22px", width:"100%", maxWidth:320, border:`1px solid ${C.bg4}`, textAlign:"center" }}>
+            {(()=>{ const j = jobsDb.find(x=>x.id===confirmDel), vivo = j && !["shipped","cancelled"].includes(j.status); return (<>
             <div style={{ fontSize:42, marginBottom:12 }}><Icono e="🗑️" size={44} /></div>
-            <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginBottom:8 }}>¿Eliminar este trabajo?</div>
-            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:24 }}>Esta acción no se puede deshacer</div>
-            <div style={{ display:"flex", gap:10 }}>
-              <button onClick={()=>setConfirmDel(null)} style={{ flex:1, padding:"14px", background:C.bg4, color:C.t2, border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Cancelar</button>
-              <button onClick={()=>deleteJ(confirmDel)} style={{ flex:1, padding:"14px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>Eliminar</button>
-            </div>
+            <div style={{ fontSize:"var(--fs-card)", fontWeight:900, color:C.t1, marginBottom:8 }}>{vivo?"¿Qué pasó con este pedido?":"¿Eliminar este trabajo?"}</div>
+            <div style={{ fontSize:"var(--fs-sec)", color:C.t3, marginBottom:20 }}>{j?.fileName}{j?.clientName?` · ${vNom(j.clientName)}`:""}</div>
+            {vivo && <button onClick={()=>abrirCancelar(j)} style={{ width:"100%", minHeight:60, padding:"10px 14px", marginBottom:10, background:`linear-gradient(135deg,${C.orange},${C.orangeD})`, color:"#191513", border:"none", borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:900, cursor:"pointer" }}>El cliente canceló<span style={{ display:"block", fontSize:"var(--fs-aux)", fontWeight:700, marginTop:2 }}>Queda registrado en Cancelados</span></button>}
+            <button onClick={()=>deleteJ(confirmDel)} style={{ width:"100%", minHeight:vivo?60:50, padding:"10px 14px", background:C.redBg, color:C.red, border:`1px solid #4A1A10`, borderRadius:C.rSm, fontSize:"var(--fs-base)", fontWeight:800, cursor:"pointer" }}>{vivo?"Borrarlo":"Eliminar"}{vivo && <span style={{ display:"block", fontSize:"var(--fs-aux)", fontWeight:700, marginTop:2 }}>Lo anoté por error o está repetido</span>}</button>
+            <button onClick={()=>setConfirmDel(null)} style={{ width:"100%", minHeight:46, marginTop:8, background:"transparent", color:C.t2, border:"none", fontSize:"var(--fs-base)", fontWeight:700, cursor:"pointer" }}>Volver</button>
+            </>); })()}
           </div>
         </div>
       )}
 
       {BuscadorRapido()}
       {ModalCobro()}
+      {ModalCancelar()}
       {ModalFalla()}
       {ModalAsignarM()}
       {ModalProgramar()}

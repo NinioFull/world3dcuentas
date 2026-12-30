@@ -31,6 +31,8 @@ async function lista(col) {
 // Etapa que ve el cliente
 const ETAPA = { pending: "recibido", paused: "en produccion", printing: "en produccion", done: "listo", shipping: "listo", shipped: "entregado" };
 const ORDEN = ["recibido", "en produccion", "listo", "entregado"];
+// Un diseño terminado todavía no es la pieza: para el cliente sigue en producción (también cuando espera su turno para imprimirse)
+const etapaDe = (j) => (j.jobType === "design" && ["done", "shipping"].includes(j.status)) || (j.disenoListoAt && j.status === "pending") ? "en produccion" : ETAPA[j.status] || "recibido";
 const primerNombre = (n) => { const x = String(n || "").trim().split(/\s+/)[0] || ""; return x ? x[0].toUpperCase() + x.slice(1) : ""; };
 
 async function armar(jobs) {
@@ -49,7 +51,7 @@ async function armar(jobs) {
     }
   }
   const items = jobs.map((j) => {
-    const etapa = ETAPA[j.status] || "recibido", it = { nombre: j.fileName || "Pedido", cant: Math.max(1, Number(j.quantity) || 1), etapa };
+    const etapa = etapaDe(j), it = { nombre: j.fileName || "Pedido", cant: Math.max(1, Number(j.quantity) || 1), etapa };
     if (j.color) it.color = j.color;
     if (j.status === "paused") {   // entre tandas o pausa: se sigue mostrando cuántas van listas, nunca "en pausa"
       const partes = Math.max(1, Number(j.partes) || 1), u = Math.max(1, Number(j.quantity) || 1) * partes, hechas = Math.min(u, Number(j.hechas) || 0);
@@ -79,7 +81,7 @@ async function armar(jobs) {
   const momentos = (campo) => jobs.map((j) => Number(j[campo]) || 0).filter(Boolean);
   const cuando = {
     recibido: Math.min(...momentos("createdAt")) || null,
-    "en produccion": momentos("startedAt").length ? Math.min(...momentos("startedAt")) : null,
+    "en produccion": [...momentos("startedAt"), ...momentos("disenoInicio")].length ? Math.min(...momentos("startedAt"), ...momentos("disenoInicio")) : null,
     listo: etapa === "listo" || etapa === "entregado" ? Math.max(...momentos("endedAt"), 0) || null : null,
     entregado: etapa === "entregado" ? Math.max(...momentos("shippedAt"), 0) || null : null,
   };
