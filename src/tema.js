@@ -61,6 +61,7 @@ export const STATUS = {
   paused:   { label: "Pausado",     color: "#E53212", bg: "#2E0F09", border: "#6B1F12", dot: "#E53212" },
   shipping: { label: "Para envío",  color: "#FFF7F3", bg: "#2B2523", border: "#5C4F47", dot: "#FFF7F3" },
   shipped:  { label: "Entregado",   color: "#B3A59C", bg: "#221D1B", border: "#372F2C", dot: "#9C8E85" },
+  cancelled:{ label: "Cancelado",   color: "#B3A59C", bg: "#221D1B", border: "#372F2C", dot: "#6B5A4C" },
 };
 
 // Isotipo oficial (hexágono rojo con la W en crema), el mismo que usa el sitio

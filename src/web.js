@@ -85,11 +85,12 @@ export const normalizarPedido = (p) => ({
   items: Array.isArray(p.items) ? p.items : [],
 });
 
-export const cambiarEstadoPedido = async (id, estado) => {
-  if (DEMO) { const p = PEDIDOS_DEMO.find(x => x.id === id); if (p) p.estado = estado; return; }
-  const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
+export const actualizarPedido = async (id, cambios) => {
+  if (DEMO) { const p = PEDIDOS_DEMO.find(x => x.id === id); if (p) Object.assign(p, cambios); return; }
+  const { error } = await sb.from("pedidos").update(cambios).eq("id", id);
   if (error) throw error;
 };
+export const cambiarEstadoPedido = (id, estado) => actualizarPedido(id, { estado });
 
 export const numPedido = (p) => "#" + String(p.id).padStart(5, "0");
 

@@ -1,6 +1,6 @@
 // Pestaña "Web": los pedidos que entran por world3d.com.bo, con un toque pasan a la cola de impresión.
 import { useState, useRef } from "react";
-import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus, Link2, PencilLine, RotateCcw } from "lucide-react";
+import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus, Link2, PencilLine, RotateCcw, Send, Undo2 } from "lucide-react";
 import { C, STATUS } from "./tema";
 import { ESTADO_WEB, numPedido, cotizacionNoAceptada } from "./web";
 import { esSoloVale, telWa, mensajeEstado, mensajeSinPago, mensajeRecordatorio } from "./mensajes-estado";
@@ -14,7 +14,7 @@ const hace = (iso) => { const d = Math.floor((Date.now() - new Date(iso).getTime
 const waLink = (p, texto) => { const t = telWa(p.cliente_telefono); return t ? `https://wa.me/${t}?text=${encodeURIComponent(texto)}` : ""; };
 
 const Btn = ({ children, onClick, href, bg = C.bg3, color = C.t1, border = C.bg5, grow, ocupado, label }) => {
-  const st = { background: bg, color, border: `1px solid ${border}`, borderRadius: C.rSm, padding: "0 16px", minHeight: 44, minWidth: 44, fontSize:"var(--fs-base)", fontWeight: 800, cursor: ocupado ? "wait" : "pointer", opacity: ocupado ? 0.6 : 1, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: grow ? 1 : "none", whiteSpace: "nowrap", transition: "opacity .15s, transform .1s" };
+  const st = { background: bg, color, border: `1px solid ${border}`, borderRadius: C.rSm, padding: "0 16px", minHeight: 44, minWidth: 44, fontSize:"var(--fs-base)", fontWeight: 800, cursor: ocupado ? "wait" : "pointer", opacity: ocupado ? 0.6 : 1, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: grow ? "1 1 auto" : "none", whiteSpace: "nowrap", transition: "opacity .15s, transform .1s" };
   if (href) return <a href={href} target="_blank" rel="noopener noreferrer" style={st} aria-label={label}>{children}</a>;
   return <button onClick={onClick} disabled={ocupado} aria-busy={ocupado || undefined} aria-label={label} style={st}>{ocupado ? <><Spinner />Guardando…</> : children}</button>;
 };
@@ -34,9 +34,10 @@ const Seccion = ({ titulo, sub, color, children, vacio, Icono }) => (
   </section>
 );
 
-export default function WebView({ privado, pedidos, cargando, error, recargar, jobs, printers, pasarACola, anotarDesdeWeb, relacionarConTrabajo, esCotizacionWeb, cambiarEstado, goToJob, sesion, salir }) {
+export default function WebView({ privado, pedidos, cargando, error, recargar, jobs, printers, pasarACola, anotarDesdeWeb, relacionarConTrabajo, esCotizacionWeb, cotizadas = {}, pasarPrecio, aceptarCotizacion, cancelarConTrabajos, cambiarEstado, goToJob, sesion, salir }) {
   PRIVADO = !!privado;
   const [confirmar, setConfirmar] = useState(null); // {p, estado}
+  const [precioDe, setPrecioDe] = useState(null);   // { p, modo: "precio" | "acepto", precio, pago: "todo" | "adelanto" | "nada", adelanto }
   const [relacionar, setRelacionar] = useState(null); // pedido web que se está relacionando con un trabajo ya anotado
   const [buscaRel, setBuscaRel] = useState("");
   const [busca, setBusca] = useState("");
@@ -56,7 +57,8 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
   const lista = pedidos.filter(filtra);
   const compras = lista.filter(p => p.tipo === "compra");
   const esperando = compras.filter(p => p.estado === "enviado");
-  const cotizaciones = lista.filter(p => p.tipo === "cotizacion" && p.estado === "enviado");
+  const abiertas = lista.filter(p => p.tipo === "cotizacion" && p.estado === "enviado");
+  const porResponder = abiertas.filter(p => !cotizadas[p.id]), conPrecio = abiertas.filter(p => cotizadas[p.id]);
   const pagados = lista.filter(p => p.estado === "pago confirmado");
   const produccion = lista.filter(p => p.estado === "en produccion");
   const listos = lista.filter(p => p.estado === "listo");
@@ -68,14 +70,30 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
   const pedir = (p, estado) => {
     const pagadosE = ["pago confirmado", "en produccion", "listo", "entregado"];
     if (p.tipo === "compra" && !pagadosE.includes(p.estado) && pagadosE.includes(estado)) { setConfirmar({ p, estado }); return; }
+    // Si ya tiene trabajos en marcha se cancelan juntos, preguntando qué pasó con la plata
+    if (estado === "cancelado" && cancelarConTrabajos && trabajosDe(p).some(j => j.status !== "shipped")) { cancelarConTrabajos(p); return; }
     if (estado === "cancelado") { setConfirmar({ p, estado }); return; }
     correr(p, () => cambiarEstado(p, estado));
   };
 
+  // A qué estado se puede volver si se tocó sin querer. Si el pedido tiene trabajos y ya están en esa etapa,
+  // manda la cola: se vuelve atrás desde el trabajo y el pedido lo sigue solo.
+  const anteriorDe = (p, tj) => {
+    if (p.estado === "cancelado") return [...(Array.isArray(p.historial) ? p.historial : [])].map(h => h?.estado).filter(e => e && e !== "cancelado").pop() || "enviado";
+    const lista = tj.every(j => ["done", "shipping", "shipped"].includes(j.status) && (j.jobType !== "design" || j.status === "shipped")), entregada = tj.every(j => j.status === "shipped");
+    if (p.estado === "pago confirmado") return tj.length ? null : "enviado";
+    if (p.estado === "en produccion") return tj.length ? null : p.tipo === "cotizacion" ? "enviado" : "pago confirmado";
+    if (p.estado === "listo") return tj.length && lista ? null : "en produccion";
+    if (p.estado === "entregado") return tj.length && entregada ? null : "listo";
+    return null;
+  };
+  const abrirPrecio = (p, modo) => setPrecioDe({ p, modo, precio: Number(p.total) > 0 ? String(Number(p.total)) : "", pago: modo === "acepto" ? "todo" : null, adelanto: "" });
+
   const Tarjeta = ({ p }) => {
     const e = ESTADO_WEB[p.estado] || ESTADO_WEB.enviado;
     const vale = esSoloVale(p), noAcep = cotizacionNoAceptada(p);
-    const estadoTxt = noAcep ? "No aceptada" : p.tipo === "cotizacion" && p.estado === "enviado" ? "Por cerrar" : e.label;
+    const estadoTxt = noAcep ? "No aceptada" : p.tipo === "cotizacion" && p.estado === "enviado" ? (cotizadas[p.id] ? `Precio enviado ${hace(cotizadas[p.id].at)}` : "Por responder") : e.label;
+    const abierta = p.tipo === "cotizacion" && p.estado === "enviado", cotizada = abierta && !!cotizadas[p.id];
     const tj = trabajosDe(p);
     const hechos = tj.filter(j => ["done", "shipping", "shipped"].includes(j.status)).length;
     const envio = /^Envío a /i.test(p.recepcion || "");
@@ -126,8 +144,11 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {p.estado === "enviado" && p.tipo === "compra" && <Btn ocupado={oc} onClick={() => pedir(p, "pago confirmado")} bg={C.greenBg} color={C.green} border={C.greenD + "66"} grow><CheckCircle2 size={16} aria-hidden="true" />Pago confirmado</Btn>}
-          {p.estado === "enviado" && p.tipo === "cotizacion" && <Btn ocupado={oc} onClick={() => pedir(p, "pago confirmado")} bg={C.greenBg} color={C.green} border={C.greenD + "66"} grow><CheckCircle2 size={16} aria-hidden="true" />Cotizada y pagada</Btn>}
-          {p.estado === "enviado" && <Btn href={waLink(p, p.tipo === "cotizacion" ? mensajeRecordatorio(p) : mensajeSinPago(p))} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Recordar</Btn>}
+          {abierta && !cotizada && <Btn ocupado={oc} onClick={() => abrirPrecio(p, "precio")} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><Send size={16} aria-hidden="true" />Ya le pasé precio</Btn>}
+          {abierta && <Btn ocupado={oc} onClick={() => abrirPrecio(p, "acepto")} bg={cotizada ? `linear-gradient(135deg,${C.orange},${C.orangeD})` : C.greenBg} color={cotizada ? "#191513" : C.green} border={cotizada ? "transparent" : C.greenD + "66"} grow><CheckCircle2 size={16} aria-hidden="true" />Aceptó</Btn>}
+          {abierta && !cotizada && waLink(p, "") && <Btn href={`https://wa.me/${telWa(p.cliente_telefono)}`} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Escribirle</Btn>}
+          {cotizada && <Btn ocupado={oc} onClick={() => abrirPrecio(p, "precio")}><PencilLine size={16} aria-hidden="true" />Precio</Btn>}
+          {p.estado === "enviado" && (!abierta || cotizada) && <Btn href={waLink(p, p.tipo === "cotizacion" ? mensajeRecordatorio(p) : mensajeSinPago(p))} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Recordar</Btn>}
           {p.estado === "pago confirmado" && !vale && tj.length === 0 && (esCotizacionWeb && esCotizacionWeb(p)
             ? <Btn onClick={() => anotarDesdeWeb(p)} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><PencilLine size={16} aria-hidden="true" />Anotar trabajo</Btn>
             : <Btn ocupado={oc} onClick={() => correr(p, () => pasarACola(p))} bg={`linear-gradient(135deg,${C.orange},${C.orangeD})`} color="#191513" border="transparent" grow><ListPlus size={16} aria-hidden="true" />Pasar a la cola</Btn>)}
@@ -138,7 +159,8 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
           {p.estado !== "enviado" && p.estado !== "cancelado" && <Btn href={waLink(p, mensajeEstado(p, p.estado))} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Avisar</Btn>}
           {p.estado === "enviado" && p.tipo === "cotizacion" && <Btn ocupado={oc} label={`Marcar la cotización ${numPedido(p)} como no aceptada`} onClick={() => correr(p, () => cambiarEstado(p, "cancelado"))} bg={C.bg3} color={C.t1}><X size={16} aria-hidden="true" />No aceptada</Btn>}
           {noAcep && <Btn ocupado={oc} label={`Volver a abrir la cotización ${numPedido(p)}`} onClick={() => correr(p, () => cambiarEstado(p, "enviado"))} bg={C.bg3} color={C.t1}><RotateCcw size={16} aria-hidden="true" />Volver a abrir</Btn>}
-          {(p.estado === "pago confirmado" || (p.estado === "enviado" && p.tipo !== "cotizacion")) && <Btn ocupado={oc} label={`Cancelar pedido ${numPedido(p)}`} onClick={() => pedir(p, "cancelado")} bg={C.bg3} color={C.t3}><X size={18} aria-hidden="true" /></Btn>}
+          {!noAcep && anteriorDe(p, tj) && <Btn ocupado={oc} label={`${numPedido(p)}: volver a ${(ESTADO_WEB[anteriorDe(p, tj)] || {}).label}`} onClick={() => correr(p, () => cambiarEstado(p, anteriorDe(p, tj), true))} color={C.t3}><Undo2 size={16} aria-hidden="true" />{p.estado === "cancelado" ? "Volver a abrir" : `Volver a ${anteriorDe(p, tj) === "enviado" ? "sin pagar" : (ESTADO_WEB[anteriorDe(p, tj)] || {}).label.toLowerCase()}`}</Btn>}
+          {(["pago confirmado", "en produccion", "listo"].includes(p.estado) || (p.estado === "enviado" && p.tipo !== "cotizacion")) && <Btn ocupado={oc} label={`Cancelar pedido ${numPedido(p)}`} onClick={() => pedir(p, "cancelado")} bg={C.bg3} color={C.t3}><X size={18} aria-hidden="true" /></Btn>}
         </div>
       </div>
     );
@@ -164,6 +186,12 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
       <Seccion Icono={CreditCard} titulo="Esperando pago" sub="pidieron por QR, verificá en la app del banco" color={C.yellow} vacio="Nadie está esperando que confirmes un pago.">
         {esperando.map(p => <Tarjeta key={p.id} p={p} />)}
       </Seccion>
+      <Seccion Icono={FileText} titulo="Cotizaciones por responder" sub="todavía no les pasaste precio" color={C.purple} vacio="No le debés precio a nadie.">
+        {porResponder.map(p => <Tarjeta key={p.id} p={p} />)}
+      </Seccion>
+      <Seccion Icono={Send} titulo="Precio enviado" sub="esperando que el cliente conteste" color={C.purple} vacio="Ninguna cotización esperando respuesta.">
+        {conPrecio.map(p => <Tarjeta key={p.id} p={p} />)}
+      </Seccion>
       <Seccion Icono={CheckCircle2} titulo="Pagados, por fabricar" sub="un toque y entran a la cola" color={C.green} vacio="Todo lo pagado ya está en la cola.">
         {pagados.map(p => <Tarjeta key={p.id} p={p} />)}
       </Seccion>
@@ -173,10 +201,6 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
       <Seccion Icono={PartyPopper} titulo="Listos para entregar" color={C.blue} vacio="Sin pedidos web listos.">
         {listos.map(p => <Tarjeta key={p.id} p={p} />)}
       </Seccion>
-      <Seccion Icono={FileText} titulo="Cotizaciones abiertas" sub="consultas sin cerrar" color={C.purple} vacio="No hay cotizaciones pendientes.">
-        {cotizaciones.map(p => <Tarjeta key={p.id} p={p} />)}
-      </Seccion>
-
       <button onClick={() => setVerNoAcep(v => !v)} aria-expanded={verNoAcep} style={{ display: "block", minHeight: 44, background: "transparent", border: "none", color: C.t2, fontSize:"var(--fs-sec)", fontWeight: 800, cursor: "pointer", padding: "6px 0", textAlign: "left" }}>
         {verNoAcep ? "▾" : "▸"} Cotizaciones no aceptadas (últimos 30 días) · {noAceptadas.length}
       </button>
@@ -185,6 +209,40 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
         {verCerrados ? "▾" : "▸"} Entregados y cancelados (últimos 30 días) · {cerrados.length}
       </button>
       {verCerrados && <div className="cards-grid" style={{ marginTop: 10 }}>{cerrados.map(p => <Tarjeta key={p.id} p={p} />)}</div>}
+
+      {precioDe && (() => {
+        const { p, modo, precio, pago, adelanto } = precioDe, num = (t) => Math.max(0, Number(String(t).replace(",", ".")) || 0);
+        const monto = num(precio), adel = pago === "todo" ? monto : pago === "adelanto" ? num(adelanto) : 0;
+        const falta = !(monto > 0) ? "Escribí el precio" : pago === "adelanto" && !(adel > 0) ? "Escribí cuánto te dio" : pago === "adelanto" && adel > monto ? "El adelanto es más que el precio" : "";
+        const campo = { width: "100%", minHeight: 52, padding: "0 14px", borderRadius: C.rSm, border: `1.5px solid ${C.bg5}`, background: C.bg3, color: C.t1, fontSize: "var(--fs-card)", fontWeight: 800, fontFamily: "inherit", outline: "none" };
+        const cerrar = () => setPrecioDe(null);
+        const listo = () => { if (falta) return; cerrar(); correr(p, () => modo === "precio" ? pasarPrecio(p, monto) : aceptarCotizacion(p, { precio: monto, adelanto: adel })); };
+        return (
+          <div className="w3d-fondo" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", zIndex: 60, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={e => { if (e.target === e.currentTarget) cerrar(); }}>
+            <form role="dialog" aria-modal="true" aria-labelledby="precio-titulo" onSubmit={e => { e.preventDefault(); listo(); }} style={{ background: C.bg2, borderRadius: C.r, padding: "22px 20px", maxWidth: 420, width: "100%", maxHeight: "92vh", overflowY: "auto", border: `1px solid ${C.bg4}` }}>
+              <div style={{ fontSize:"var(--fs-aux)", color: C.t3, fontWeight: 800 }}>{numPedido(p)} · {vNom(p.cliente_nombre) || "Sin nombre"}</div>
+              <div id="precio-titulo" style={{ fontSize:"var(--fs-card)", fontWeight: 900, color: C.t1, margin: "2px 0 14px" }}>{modo === "precio" ? "¿Qué precio le pasaste?" : "¿Cómo quedaron?"}</div>
+              <label style={{ display: "block", fontSize:"var(--fs-sec)", fontWeight: 800, color: C.t2, marginBottom: 14 }}>Precio total (Bs)
+                <input autoFocus={!(monto > 0)} inputMode="decimal" value={precio} onChange={e => setPrecioDe({ ...precioDe, precio: e.target.value })} placeholder="150" style={{ ...campo, marginTop: 6 }} />
+              </label>
+              {modo === "acepto" && <>
+                <div style={{ fontSize:"var(--fs-sec)", fontWeight: 800, color: C.t2, marginBottom: 6 }}>¿Ya te pagó?</div>
+                <div role="radiogroup" aria-label="Pago" style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+                  {[["todo", "Todo"], ["adelanto", "Un adelanto"], ["nada", "Nada aún"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={pago === k} onClick={() => setPrecioDe({ ...precioDe, pago: k })} style={{ flex: 1, minHeight: 48, borderRadius: C.rSm, border: `1.5px solid ${pago === k ? C.orange : C.bg5}`, background: pago === k ? C.orangeBg : C.bg3, color: pago === k ? C.orange : C.t2, fontSize:"var(--fs-sec)", fontWeight: 800, cursor: "pointer" }}>{l}</button>)}
+                </div>
+                {pago === "adelanto" && <label style={{ display: "block", fontSize:"var(--fs-sec)", fontWeight: 800, color: C.t2, marginBottom: 12 }}>Adelanto (Bs)
+                  <input autoFocus inputMode="decimal" value={adelanto} onChange={e => setPrecioDe({ ...precioDe, adelanto: e.target.value })} placeholder={monto > 0 ? String(Math.round(monto / 2)) : "75"} style={{ ...campo, marginTop: 6 }} />
+                  {monto > adel && adel > 0 && <span style={{ display: "block", marginTop: 6, color: C.t3, fontWeight: 700 }}>Quedan por cobrar {bs(monto - adel)}</span>}
+                </label>}
+                {pago !== "nada" && <div style={{ fontSize:"var(--fs-aux)", color: C.t3, marginBottom: 12 }}>Fijate que el dinero ya esté en tu cuenta: las capturas se pueden falsificar.</div>}
+              </>}
+              <button type="submit" disabled={!!falta} style={{ width: "100%", minHeight: 54, background: falta ? C.bg4 : `linear-gradient(135deg,${C.orange},${C.orangeD})`, color: falta ? C.t3 : "#191513", border: "none", borderRadius: C.rSm, fontSize:"var(--fs-bt)", fontWeight: 900, cursor: falta ? "not-allowed" : "pointer" }}>{falta || (modo === "precio" ? "Guardar" : "Anotar trabajo")}</button>
+              {modo === "acepto" && relacionarConTrabajo && <button type="button" onClick={() => { cerrar(); setBuscaRel(""); setRelacionar(p); }} style={{ width: "100%", minHeight: 46, marginTop: 8, background: C.bg3, color: C.t1, border: `1px solid ${C.bg5}`, borderRadius: C.rSm, fontSize:"var(--fs-base)", fontWeight: 800, cursor: "pointer" }}>Ya lo tengo anotado en la cola</button>}
+              <button type="button" onClick={cerrar} style={{ width: "100%", minHeight: 44, marginTop: 4, background: "transparent", color: C.t3, border: "none", fontSize:"var(--fs-base)", fontWeight: 700, cursor: "pointer" }}>Volver</button>
+            </form>
+          </div>
+        );
+      })()}
 
       {relacionar && (() => {
         const p = relacionar, dig = (t) => String(t || "").replace(/\D/g, "").slice(-8), tel = dig(p.cliente_telefono);
