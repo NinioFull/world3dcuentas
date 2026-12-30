@@ -767,7 +767,9 @@ export default function App() {
     try {
       await cambiarEstadoPedido(p.id, estado);
       setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado } : x));
-      toast_(`${numPedido(p)} → ${estado}. Avisale por WhatsApp desde la tarjeta`);
+      if (p.tipo === "cotizacion" && p.estado === "enviado" && estado === "cancelado") toast_(`${numPedido(p)} pasó a Cotizaciones no aceptadas`, "ok", () => cambiarEstadoWeb({ ...p, estado }, p.estado));
+      else if (estado === "enviado") toast_(`${numPedido(p)} volvió a Cotizaciones abiertas`);
+      else toast_(`${numPedido(p)} → ${estado}. Avisale por WhatsApp desde la tarjeta`);
     } catch (e) { toast_("No se pudo cambiar el estado: " + (e.message || e), "err"); }
   };
 

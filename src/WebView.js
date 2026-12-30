@@ -1,8 +1,8 @@
 // Pestaña "Web": los pedidos que entran por world3d.com.bo, con un toque pasan a la cola de impresión.
 import { useState, useRef } from "react";
-import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus, Link2, PencilLine } from "lucide-react";
+import { CreditCard, CheckCircle2, Printer, PartyPopper, FileText, MessageCircle, RefreshCw, Ticket, Truck, X, Globe, ListPlus, Link2, PencilLine, RotateCcw } from "lucide-react";
 import { C, STATUS } from "./tema";
-import { ESTADO_WEB, numPedido } from "./web";
+import { ESTADO_WEB, numPedido, cotizacionNoAceptada } from "./web";
 import { esSoloVale, telWa, mensajeEstado, mensajeSinPago, mensajeRecordatorio } from "./mensajes-estado";
 
 let PRIVADO = false;   // modo privado del Manager: plata y datos de clientes tapados en pantalla
@@ -41,6 +41,7 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
   const [buscaRel, setBuscaRel] = useState("");
   const [busca, setBusca] = useState("");
   const [verCerrados, setVerCerrados] = useState(false);
+  const [verNoAcep, setVerNoAcep] = useState(false);
   // Un pedido a la vez: mientras se guarda, sus botones quedan bloqueados (evita duplicar trabajos con un doble toque)
   const [ocupados, setOcupados] = useState({});
   const enCurso = useRef(new Set());
@@ -59,7 +60,8 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
   const pagados = lista.filter(p => p.estado === "pago confirmado");
   const produccion = lista.filter(p => p.estado === "en produccion");
   const listos = lista.filter(p => p.estado === "listo");
-  const cerrados = lista.filter(p => p.estado === "entregado" || p.estado === "cancelado");
+  const cerrados = lista.filter(p => p.estado === "entregado" || (p.estado === "cancelado" && !cotizacionNoAceptada(p)));
+  const noAceptadas = lista.filter(cotizacionNoAceptada);
 
   const trabajosDe = (p) => jobs.filter(j => j.webPedido === p.id);
 
@@ -72,7 +74,8 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
 
   const Tarjeta = ({ p }) => {
     const e = ESTADO_WEB[p.estado] || ESTADO_WEB.enviado;
-    const vale = esSoloVale(p);
+    const vale = esSoloVale(p), noAcep = cotizacionNoAceptada(p);
+    const estadoTxt = noAcep ? "No aceptada" : p.tipo === "cotizacion" && p.estado === "enviado" ? "Por cerrar" : e.label;
     const tj = trabajosDe(p);
     const hechos = tj.filter(j => ["done", "shipping", "shipped"].includes(j.status)).length;
     const envio = /^Envío a /i.test(p.recepcion || "");
@@ -83,7 +86,7 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize:"var(--fs-base)", fontWeight: 900, color: C.t1 }}>{numPedido(p)}</span>
-              <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.orange, background: C.orangeBg, border: `1px solid ${C.orange}44`, borderRadius: C.rPill, padding: "2px 9px" }}>{e.label}</span>
+              <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.orange, background: C.orangeBg, border: `1px solid ${C.orange}44`, borderRadius: C.rPill, padding: "2px 9px" }}>{estadoTxt}</span>
               {p.tipo === "cotizacion" && <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.purple, background: C.purpleBg, borderRadius: C.rPill, padding: "2px 9px" }}>Cotización</span>}
               {vale && <span style={{ fontSize:"var(--fs-aux)", fontWeight: 800, color: C.yellow, background: C.yellowBg, borderRadius: C.rPill, padding: "2px 9px" }}>Vale</span>}
             </div>
@@ -133,7 +136,9 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
           {p.estado === "en produccion" && <Btn ocupado={oc} onClick={() => pedir(p, "listo")} bg={C.blueBg} color={C.blue} border={C.blueD + "66"} grow><PartyPopper size={16} aria-hidden="true" />Marcar listo</Btn>}
           {p.estado === "listo" && <Btn ocupado={oc} onClick={() => pedir(p, "entregado")} bg={C.tealBg} color={C.teal} border={C.teal + "55"} grow><Truck size={16} aria-hidden="true" />Entregado</Btn>}
           {p.estado !== "enviado" && p.estado !== "cancelado" && <Btn href={waLink(p, mensajeEstado(p, p.estado))} bg={C.waBg} color={C.wa} border={C.wa + "55"}><MessageCircle size={16} aria-hidden="true" />Avisar</Btn>}
-          {["enviado", "pago confirmado"].includes(p.estado) && <Btn ocupado={oc} label={`Cancelar pedido ${numPedido(p)}`} onClick={() => pedir(p, "cancelado")} bg={C.bg3} color={C.t3}><X size={18} aria-hidden="true" /></Btn>}
+          {p.estado === "enviado" && p.tipo === "cotizacion" && <Btn ocupado={oc} label={`Marcar la cotización ${numPedido(p)} como no aceptada`} onClick={() => correr(p, () => cambiarEstado(p, "cancelado"))} bg={C.bg3} color={C.t1}><X size={16} aria-hidden="true" />No aceptada</Btn>}
+          {noAcep && <Btn ocupado={oc} label={`Volver a abrir la cotización ${numPedido(p)}`} onClick={() => correr(p, () => cambiarEstado(p, "enviado"))} bg={C.bg3} color={C.t1}><RotateCcw size={16} aria-hidden="true" />Volver a abrir</Btn>}
+          {(p.estado === "pago confirmado" || (p.estado === "enviado" && p.tipo !== "cotizacion")) && <Btn ocupado={oc} label={`Cancelar pedido ${numPedido(p)}`} onClick={() => pedir(p, "cancelado")} bg={C.bg3} color={C.t3}><X size={18} aria-hidden="true" /></Btn>}
         </div>
       </div>
     );
@@ -172,6 +177,10 @@ export default function WebView({ privado, pedidos, cargando, error, recargar, j
         {cotizaciones.map(p => <Tarjeta key={p.id} p={p} />)}
       </Seccion>
 
+      <button onClick={() => setVerNoAcep(v => !v)} aria-expanded={verNoAcep} style={{ display: "block", minHeight: 44, background: "transparent", border: "none", color: C.t2, fontSize:"var(--fs-sec)", fontWeight: 800, cursor: "pointer", padding: "6px 0", textAlign: "left" }}>
+        {verNoAcep ? "▾" : "▸"} Cotizaciones no aceptadas (últimos 30 días) · {noAceptadas.length}
+      </button>
+      {verNoAcep && <div className="cards-grid" style={{ margin: "10px 0 16px" }}>{noAceptadas.map(p => <Tarjeta key={p.id} p={p} />)}</div>}
       <button onClick={() => setVerCerrados(v => !v)} style={{ background: "transparent", border: "none", color: C.t3, fontSize:"var(--fs-sec)", fontWeight: 800, cursor: "pointer", padding: "6px 0" }}>
         {verCerrados ? "▾" : "▸"} Entregados y cancelados (últimos 30 días) · {cerrados.length}
       </button>
