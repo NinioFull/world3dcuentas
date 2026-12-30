@@ -32,6 +32,11 @@ export const ESTADO_WEB = {
   "cancelado":       { label: "Cancelado",       icon: "✕" },
 };
 
+// Cotización que no se concretó (el cliente no aceptó o no la tomamos). En la base es un "cancelado" de tipo cotización que
+// nunca se pagó: así el seguimiento, las ventas y el panel del sitio la siguen tratando como cerrada.
+export const cotizacionNoAceptada = (p) => p.tipo === "cotizacion" && p.estado === "cancelado" &&
+  !(Array.isArray(p.historial) ? p.historial : []).some(h => ["pago confirmado", "en produccion", "listo", "entregado"].includes(h?.estado));
+
 // Entrar con Google (misma cuenta admin que en el panel del sitio)
 export const entrarConGoogle = () =>
   sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + window.location.pathname } });
